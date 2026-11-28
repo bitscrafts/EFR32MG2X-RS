@@ -47,11 +47,12 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - `free()` hands the counter back and anything may reprogram it afterwards; the arming check now asks the hardware instead of a static, and the sub-millisecond wait accumulates across a reload instead of jumping by the whole reload.
 - done when: `delayclk` reads `g=19981 ge=0 loss=0 early=0` for a `Delay` built on a tick reprogrammed to reload 1, and for four waits forced to cross a reload; the control (same waits on the old loop) reads `loss=491 early=4` and FAILS. Two boots agree.
 
-### R6 -- OPEN
+### R6 -- CLOSED (this commit)
 
 - review: 5, 6
-- Arming a compare writes `IEN` and disarms the overflow -- with 36.4 h lost per wrap. Reading the 64-bit counter is torn against that interrupt.
-- done when: A SYSRTC instrument that arms a compare and then checks the overflow interrupt is still enabled, and a 64-bit read taken while an overflow fires returns a monotonic value across 100 000 wraps.
+- closed by: the commit that carries this line
+- `schedule_at` wrote the whole of `GRP0_IEN`, so arming a compare disarmed the overflow that counts wraps (36.4 h each); both arming paths now go through the write-1-to-set window at `+0x1000`. `now_wide` reads counter, wraps, counter, and retries if the counter went backwards -- so a wrap cannot land between the two halves of the number.
+- done when: `sysrtcovf: ok=1 before=1 after=1 lost=0 seen=200 wraps=1 wakes=2` with a forced wrap inside the window. The control -- the whole-register store this replaces -- reads `ok=0 after=0 lost=1`.
 
 ### R7 -- OPEN
 

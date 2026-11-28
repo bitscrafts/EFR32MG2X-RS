@@ -76,6 +76,10 @@ mod off {
     pub const GRP0_IEN: usize = 0x44;
     pub const GRP0_CTRL: usize = 0x48;
     pub const GRP0_CMP0VALUE: usize = 0x4C;
+    /// `GRP0_IEN`'s write-1-to-set alias: `0x44 + 0x1000`. One store that enables a source without touching the bits
+    /// another source set -- which is what `|` on a read-modify-write cannot promise against an interrupt, and what a
+    /// plain store to `0x44` gets wrong outright: it disarms everything it does not name.
+    pub const GRP0_IEN_SET: usize = 0x1044;
 }
 
 mod bits {
@@ -152,6 +156,27 @@ fn now_wide_from(counter: u32) -> u64 {
         );
     }
     critical_section::with(|cs| WIDE.borrow(cs).borrow_mut().update(counter))
+}
+
+/// The wide tick, with the counter read either side of the wrap count so that a wrap cannot land in the middle.
+///
+/// When the overflow interrupt is armed, the high word comes from [`WRAPS`] and the low one from the counter. Read in
+/// that order -- high word, then counter -- a wrap between the two produces a tick one whole 36.4 h too small: the
+/// counter has restarted, the high word still says the old era, and the number goes backwards. Reading the counter,
+/// then the wraps, then the counter again costs one extra register read every 30 us and makes that impossible: if the
+/// second reading is smaller than the first, a wrap landed between them, and the pair is simply read again.
+fn now_wide_consistent(read: impl Fn() -> u32) -> u64 {
+    if !WRAPS_ARE_COUNTED.load(core::sync::atomic::Ordering::Relaxed) {
+        return now_wide_from(read());
+    }
+    loop {
+        let first = read();
+        let wraps = WRAPS.load(core::sync::atomic::Ordering::Relaxed);
+        let second = read();
+        if second >= first {
+            return crate::cores::sysrtc::wide_from_wraps(wraps, second);
+        }
+    }
 }
 
 static WIDE: critical_section::Mutex<core::cell::RefCell<crate::cores::sysrtc::WideTick>> =
@@ -379,7 +404,7 @@ impl Sysrtc {
     }
 
     /// Write the counter, across a synchronisation wait.
-    fn set_counter_raw(&self, value: u32) {
+    pub fn set_counter_raw(&self, value: u32) {
         self.wait_sync();
         // SAFETY: `CNT` is the full 32-bit counter and any value is a legal place to start counting; the write is
         // bracketed by `wait_sync` because the register crosses clock domains.
@@ -415,7 +440,7 @@ impl Sysrtc {
     /// turns a polled widening into a free-running clock, and it is the difference between "call this every 36.4
     /// hours" and "call this whenever you like".
     pub fn now_wide(&self) -> u64 {
-        now_wide_from(self.now())
+        now_wide_consistent(|| self.now())
     }
 
     /// How many wraps have been counted, by whichever mechanism is armed.
@@ -495,11 +520,20 @@ impl Sysrtc {
         // SAFETY: `CMP0VALUE` is a 32-bit compare point and any 32-bit value is legal -- the deadline is produced by
         // the same wrapping arithmetic the counter uses.
         regs.grp0_cmp0value().write(|w| unsafe { w.bits(target) });
-        regs.grp0_ien()
-            // SAFETY: a single bit from `bits::GRP0_CMP0`, written as the whole mask -- the only interrupt this driver
-            // enables at this point.
-            .write(|w| unsafe { w.bits(bits::GRP0_CMP0) });
+        // Same set-window as `schedule_at`: this path arms the compare on a module that may already be counting wraps
+        // for somebody else, and a whole-register store would take that away.
+        wr(base + off::GRP0_IEN_SET, bits::GRP0_CMP0);
         passed
+    }
+
+    /// Whether the overflow interrupt is unmasked, which is what makes [`Self::now_wide`] a free-running clock.
+    ///
+    /// The question a caller cannot otherwise ask: arming a compare used to disarm this, silently, and the wide tick
+    /// then lost 36.4 h per wrap. A product that wants a clock rather than a polled counter has to be able to check
+    /// that the thing it relies on is still armed.
+    #[inline]
+    pub fn overflow_interrupt_armed(&self) -> bool {
+        rd(self.regs as usize + off::GRP0_IEN) & bits::GRP0_OVF != 0
     }
 
     /// True while the module is enabled.    /// True while the module is enabled.
@@ -519,7 +553,10 @@ impl Sysrtc {
         // testa; este crate e' so' cross-compilado, logo aritmetica aqui nunca seria exercida. H25/B8.
         let (target, passed) = crate::cores::sysrtc::compare_target(self.now(), deadline);
         wr(self.regs as usize + off::GRP0_CMP0VALUE, target);
-        wr(self.regs as usize + off::GRP0_IEN, bits::GRP0_CMP0);
+        // SET-window, not a store: arming this compare used to write `GRP0_IEN` as `CMP0` alone, which disarmed the
+        // overflow interrupt that counts wraps -- and a 32-bit counter at 32.768 kHz wraps every 36.4 h, so the wide
+        // tick then lost one and jumped backwards by exactly that. Measured in `examples/hal_sysrtc_overflow.rs`.
+        wr(self.regs as usize + off::GRP0_IEN_SET, bits::GRP0_CMP0);
         passed
     }
 

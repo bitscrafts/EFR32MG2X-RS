@@ -56,6 +56,7 @@ Every synchronised register is read or written across a `SYNCBUSY` wait.
 | `GRP0_CMP1` | const | Compare channel 1's flag, same shift. |
 | `GRP0_CTRL` | const | — |
 | `GRP0_IEN` | const | — |
+| `GRP0_IEN_SET` | const | `GRP0_IEN`'s write-1-to-set alias: one store that enables a source without disarming another. |
 | `GRP0_IF` | const | **Group 0, at the offsets the vendor header gives.** Group 1 (`0x60`) is what the RAIL blob drives, and its events arrive on IRQ 68, whose handler RAIL defines — an application timer in that group takes RAIL's interrupt. |
 | `GRP0_OVF` | const | The counter wrapped past 2^32 (GRP0_IF bit 0). |
 | `STATUS_RUNNING` | const | `SYSRTC_STATUS.RUNNING`. |
@@ -70,9 +71,11 @@ Every synchronised register is read or written across a `SYNCBUSY` wait.
 | `now` | fn | — |
 | `now_wide` | fn | The monotonic **64-bit** tick, widened from the 32-bit counter by counting its wraps. |
 | `now_wide_global` | fn | The monotonic 64-bit tick **without a handle**. |
+| `overflow_interrupt_armed` | fn | Whether the overflow interrupt is unmasked, which is what makes `now_wide` a free-running clock. |
 | `schedule_at` | fn | — |
 | `schedule_at_global` | fn | Arm the comparator **without a handle**, the companion of [`Sysrtc::now_wide_global`]. |
 | `schedule_in` | fn | — |
+| `set_counter_raw` | fn | Write the counter, across a synchronisation wait. |
 | `service_interrupts` | fn | Clear whichever of the two events are pending, and count an overflow. |
 | `set_counter` | fn | Move the counter, for a bench test that cannot wait 36.4 hours for a wrap. |
 | `take` | fn | Take the peripheral and put it in a known state: LFRCO, compare channel 0 armed, counter running. |
