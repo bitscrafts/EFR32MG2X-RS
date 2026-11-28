@@ -282,7 +282,7 @@ echo "Part 4:"; yq '.parts[3].chapters | length' book/TOC.yml
 **Error**: `! LaTeX Error: File 'chapter-NN.tex' not found`
 
 **Solution**: Ensure:
-1. File exists in `book/latex/` directory
+1. File exists in `docs/06-book/latex/` directory
 2. File name matches exactly (including case)
 3. File is included in `main.tex`
 
@@ -570,7 +570,7 @@ Note: `-shell-escape` required for minted syntax highlighting and external tools
 ## Sync Method
 
 ```bash
-rsync -avz --progress book/latex/ remote:/build/
+rsync -avz --progress docs/06-book/latex/ remote:/build/
 ```
 
 **Purpose**: Synchronize LaTeX source to remote build environment before compilation.

@@ -152,7 +152,7 @@ else
   fail "root README counts: $(grep -m1 '^FAIL' /tmp/gate-root-readme.log | sed 's/^FAIL //')"
 fi
 
-# Every crate that ships gets its README generated from templates/readme-<name>.tmpl, and the gate refuses a README
+# Every crate that ships gets its README generated from scripts/templates/readme-<name>.tmpl, and the gate refuses a README
 # that has drifted from it. The list of "crates that ship" comes from check-publishable.py, so adding a crate to the
 # published set immediately requires a template for it -- the rule cannot be forgotten, only enforced.
 if python3 scripts/gen-crate-readme.py --all --check >/tmp/gate-readmes.log 2>&1; then

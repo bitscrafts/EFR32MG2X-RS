@@ -560,7 +560,7 @@ Each peripheral chapter includes:
 ### Example Structure
 
 ```
-book/project/
+docs/06-book/project/
 ├── chapter-03-gpio/              # Chapter 3 examples
 │   ├── examples/
 │   │   ├── 01_basic_output.rs
@@ -585,7 +585,7 @@ book/project/
 
 Since actual implementation evolves while book is written:
 
-1. **Initial Copy**: Copy working code to book/project/
+1. **Initial Copy**: Copy working code to docs/06-book/project/
 2. **Adaptation**: Simplify/remove project-specific complexity
 3. **Documentation**: Add extensive comments
 4. **Verification**: Ensure examples compile independently
@@ -1082,7 +1082,7 @@ book/
 ```bash
 # For chapters heavily tied to actual code
 ln -s /Users/${FLASH_USER:-$(id -un)}/Private/20250626_rust_projects/2025-10-29/EFR32MG24/efr32mg2x-hal/src/gpio \
-      book/project/chapter-03-gpio/src/gpio
+      docs/06-book/project/chapter-03-gpio/src/gpio
 ```
 
 **Selective Copy Strategy (Recommended):**
@@ -1090,7 +1090,7 @@ ln -s /Users/${FLASH_USER:-$(id -un)}/Private/20250626_rust_projects/2025-10-29/
 # Copy only what we need
 rsync -av --include='*.rs' --include='*.toml' --exclude='*' \
       efr32mg2x-hal/src/gpio/ \
-      book/project/chapter-03-gpio/src/
+      docs/06-book/project/chapter-03-gpio/src/
 ```
 
 ### Documentation Cross-References
@@ -1261,7 +1261,7 @@ cp README.md book/
 
 # Add to gitignore
 echo "book/output/" >> .gitignore
-echo "book/project/*/target/" >> .gitignore
+echo "docs/06-book/project/*/target/" >> .gitignore
 
 # Start writing!
 cd book/latex

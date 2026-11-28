@@ -136,7 +136,7 @@ EFR32MG24/
 │   └── examples/                   # 9 BSP examples (blink + BLE + microphone streaming)
 ├── crates/efr32mg24-bootloader/           # Gecko bootloader integration (workspace-excluded)
 ├── crates/bootloader-test-app/            # Bootloader test application (workspace-excluded)
-├── book/                           # mdBook-generated documentation
+├── docs/06-book/                      # the book: LaTeX sources (the built PDF stays at the root)
 ├── docs/                           # Workspace documentation (SSOT-organized)
 │   ├── INDEX.md                    # Complete documentation index
 │   ├── 01-getting-started/         # Flashing, recovery, safety procedures

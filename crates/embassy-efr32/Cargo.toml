@@ -23,6 +23,15 @@ cortex-m = "0.7"
 cortex-m = { workspace = true, features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 panic-halt = "0.2"
+# The memory layout, and the reason it is a real dependency rather than a comment: `build.rs` deliberately does not ship
+# a `memory.x`, on the ground that `efr32mg2x-pac` provides exactly one. That claim was false for this crate's own
+# examples -- nothing pulled the PAC in, so `link.x` could not find `memory.x` at all and `platform_skeleton` failed to
+# link with `cannot find linker script memory.x`. Declared here, the claim holds: the PAC's build script puts its layout
+# on the search path, and there is still only one candidate.
+# No `rt` feature: this crate's examples install their own vector table through `cortex-m-rt`, and taking the PAC's
+# would mean two. All that is wanted here is the layout on the search path, which the PAC's build script provides
+# whether or not `rt` is on.
+efr32mg2x-pac = { path = "../efr32mg2x-pac" }
 
 [features]
 default = []

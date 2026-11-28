@@ -8,15 +8,15 @@ Linux host, reached over SSH as `$BUILD_HOST`:
 
 ```bash
 # 1. copy the sources over. --strip-components=1 is NOT optional: without it the
-#    archive lands as efr32book/book/latex/ while the container compiles
-#    efr32book/latex/, and every build silently compiles the previous copy.
+#    archive lands as efr32book/docs/06-book/latex/ while the container compiles
+#    efr32docs/06-book/latex/, and every build silently compiles the previous copy.
 tar cf - book/latex | ssh "$BUILD_HOST" \
     'cd ~/podman/latex-remote/efr32book && tar xf - --strip-components=1'
 
 # 2. prove the copy landed before compiling anything
 ssh "$BUILD_HOST" 'cd ~/podman/latex-remote/efr32book && md5sum \
     latex/chapters/chapter-01-introduction/01.08-layer-boundaries.tex'
-md5sum book/latex/chapters/chapter-01-introduction/01.08-layer-boundaries.tex   # must match
+md5sum docs/06-book/latex/chapters/chapter-01-introduction/01.08-layer-boundaries.tex   # must match
 
 # 3. refuse the mistakes this book has already paid for (cheap, and it names the line)
 python3 book/check-tex.py           # must print "0 defect(s)"
@@ -26,7 +26,7 @@ ssh "$BUILD_HOST" 'podman exec --workdir /workspace/efr32book/latex latex-compil
     xelatex -shell-escape -interaction=nonstopmode main.tex'
 
 # 5. bring the PDF back
-scp "$BUILD_HOST":~/podman/latex-remote/efr32book/latex/main.pdf .
+scp "$BUILD_HOST":~/podman/latex-remote/efr32docs/06-book/latex/main.pdf .
 ```
 
 If the container is stopped: `ssh "$BUILD_HOST" 'podman start latex-compiler-shared'`.
@@ -47,8 +47,8 @@ Current: **136 pages, 0 errors, 0 missing characters, 0 check-tex defects**.
 ## Two traps, both of which produced a green build and a wrong PDF
 
 1. **A stale source tree** (2026-11-12). The copy command omitted `--strip-components=1`, so the
-   new sources went to `efr32book/book/latex/` and the container kept compiling
-   `efr32book/latex/`. Every build reported success, and the PDF was one revision behind — a new
+   new sources went to `efr32book/docs/06-book/latex/` and the container kept compiling
+   `efr32docs/06-book/latex/`. Every build reported success, and the PDF was one revision behind — a new
    section "built" without appearing. Step 2 above exists because of this: a build that succeeds
    is not evidence that it compiled what you wrote.
 2. **`\codeinline{}` inside an argument** (`\caption{}`, `\textbf{}`, a section title). It is a

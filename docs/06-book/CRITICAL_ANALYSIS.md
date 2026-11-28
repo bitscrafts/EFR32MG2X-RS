@@ -29,7 +29,7 @@ This analysis evaluates the current structure, organization, and approach of the
 
 **Latex Folder Structure**:
 ```
-book/latex/
+docs/06-book/latex/
 ├── chapters/
 │   └── chapter-01-introduction/
 │       ├── 01.01-why-rust.tex
@@ -185,7 +185,7 @@ part-4:
 
 **Current**:
 ```
-book/latex/
+docs/06-book/latex/
 ├── chapters/
 │   ├── chapter-01-introduction/        ← Good: modular
 │   └── chapter-01-introduction.tex     ← Duplicate? Confusing!
@@ -308,7 +308,7 @@ recurring_example:
 
 **Recommended Structure**:
 ```
-book/latex/
+docs/06-book/latex/
 ├── main.tex                          # Root document
 ├── preamble.tex                      # Package imports, settings
 ├── chapters/

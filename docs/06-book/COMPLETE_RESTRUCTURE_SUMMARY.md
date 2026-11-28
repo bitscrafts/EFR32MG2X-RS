@@ -54,8 +54,8 @@ parts:
     chapters: [15, 16, 17, 18, 19]  # Chapter 19 doesn't exist!
 
 book_structure:
-  diagrams_dir: "book/latex/diagrams/"  # Empty folder
-  figures_dir: "book/latex/figures/"    # Empty folder
+  diagrams_dir: "docs/06-book/latex/diagrams/"  # Empty folder
+  figures_dir: "docs/06-book/latex/figures/"    # Empty folder
 ```
 
 #### After:
@@ -127,7 +127,7 @@ book_structure:
 
 #### Before:
 ```
-book/latex/
+docs/06-book/latex/
 ├── main.tex
 ├── preamble.tex
 ├── chapters/
@@ -149,7 +149,7 @@ book/latex/
 
 #### After:
 ```
-book/latex/
+docs/06-book/latex/
 ├── main.tex                            ✓
 ├── preamble.tex                        ✓
 └── chapters/
@@ -247,7 +247,7 @@ progressive_example:
 + diagrams_organization: "chapter_folders"
 ```
 
-### book/latex/main.tex
+### docs/06-book/latex/main.tex
 ```diff
 + Part III: Removed Chapter 10
 + Part IV: Added Chapter 10 first
@@ -256,7 +256,7 @@ progressive_example:
 + \input{chapters/chapter-01-introduction/chapter-01-introduction}
 ```
 
-### book/latex/chapters/chapter-01-introduction.tex
+### docs/06-book/latex/chapters/chapter-01-introduction.tex
 ```diff
 - \input{chapters/chapter-01-introduction/01.07-pac-generation}
 - \input{chapters/chapter-01-introduction/01.08-hal-abstractions}
@@ -270,21 +270,21 @@ progressive_example:
 
 ### Deprecated Chapter 1 Sections (4 files)
 ```
-✗ book/latex/chapters/chapter-01-introduction/01.07-pac-generation.tex
-✗ book/latex/chapters/chapter-01-introduction/01.08-hal-abstractions.tex
-✗ book/latex/chapters/chapter-01-introduction/01.09-bsp.tex
-✗ book/latex/chapters/chapter-01-introduction/01.10-complete-project-example.tex
+✗ docs/06-book/latex/chapters/chapter-01-introduction/01.07-pac-generation.tex
+✗ docs/06-book/latex/chapters/chapter-01-introduction/01.08-hal-abstractions.tex
+✗ docs/06-book/latex/chapters/chapter-01-introduction/01.09-bsp.tex
+✗ docs/06-book/latex/chapters/chapter-01-introduction/01.10-complete-project-example.tex
 ```
 
 ### Backup Files (2 files)
 ```
-✗ book/latex/chapter-01-introduction-with-exercises.tex.backup
-✗ book/latex/preamble.tex.backup
+✗ docs/06-book/latex/chapter-01-introduction-with-exercises.tex.backup
+✗ docs/06-book/latex/preamble.tex.backup
 ```
 
 ### Deprecated Files (1 file)
 ```
-✗ book/latex/chapter-02-examples.tex
+✗ docs/06-book/latex/chapter-02-examples.tex
 ```
 
 ---
@@ -293,19 +293,19 @@ progressive_example:
 
 ### Chapter Coordinator
 ```bash
-# From: book/latex/chapters/chapter-01-introduction.tex
-# To:   book/latex/chapters/chapter-01-introduction/chapter-01-introduction.tex
+# From: docs/06-book/latex/chapters/chapter-01-introduction.tex
+# To:   docs/06-book/latex/chapters/chapter-01-introduction/chapter-01-introduction.tex
 ✓ Moved to nested structure
 ```
 
 ### TikZ Diagrams
 ```bash
-# From: book/latex/tikz/01.03-pac-hal-bsp-architecture.tex
-# To:   book/latex/chapters/chapter-01-introduction/diagrams/01.03-architecture.tikz
+# From: docs/06-book/latex/tikz/01.03-pac-hal-bsp-architecture.tex
+# To:   docs/06-book/latex/chapters/chapter-01-introduction/diagrams/01.03-architecture.tikz
 ✓ Moved to chapter folder, renamed for clarity
 
-# From: book/latex/tikz/01.04.1-directory-tree.tex
-# To:   book/latex/chapters/chapter-01-introduction/diagrams/01.04-directory-tree.tikz
+# From: docs/06-book/latex/tikz/01.04.1-directory-tree.tex
+# To:   docs/06-book/latex/chapters/chapter-01-introduction/diagrams/01.04-directory-tree.tikz
 ✓ Moved to chapter folder, renamed for clarity
 ```
 
@@ -314,9 +314,9 @@ progressive_example:
 ## Folders Removed (3 folders)
 
 ```
-✗ book/latex/tikz/          # Empty after moving diagrams to chapter folders
-✗ book/latex/diagrams/      # Empty, not needed with chapter-based organization
-✗ book/latex/figures/       # Empty, not needed yet
+✗ docs/06-book/latex/tikz/          # Empty after moving diagrams to chapter folders
+✗ docs/06-book/latex/diagrams/      # Empty, not needed with chapter-based organization
+✗ docs/06-book/latex/figures/       # Empty, not needed yet
 ```
 
 ---
@@ -405,15 +405,15 @@ progressive_example:
 
 1. **Create Chapter Structure**:
 ```bash
-mkdir -p book/latex/chapters/chapter-XX-name/diagrams
-touch book/latex/chapters/chapter-XX-name/chapter-XX-name.tex
-touch book/latex/chapters/chapter-XX-name/XX.01-section.tex
+mkdir -p docs/06-book/latex/chapters/chapter-XX-name/diagrams
+touch docs/06-book/latex/chapters/chapter-XX-name/chapter-XX-name.tex
+touch docs/06-book/latex/chapters/chapter-XX-name/XX.01-section.tex
 ```
 
 2. **Add Diagrams**:
 ```bash
 # Create TikZ diagrams in chapter folder
-touch book/latex/chapters/chapter-XX-name/diagrams/XX.YY-diagram-name.tikz
+touch docs/06-book/latex/chapters/chapter-XX-name/diagrams/XX.YY-diagram-name.tikz
 ```
 
 3. **Update main.tex**:
@@ -428,16 +428,16 @@ When ready to implement progressive examples:
 ```bash
 # Create code examples
 mkdir -p book/project
-touch book/project/bare_metal_blink.rs
-touch book/project/pac_blink.rs
-touch book/project/hal_blink.rs
-touch book/project/bsp_blink.rs
+touch docs/06-book/project/bare_metal_blink.rs
+touch docs/06-book/project/pac_blink.rs
+touch docs/06-book/project/hal_blink.rs
+touch docs/06-book/project/bsp_blink.rs
 
 # Create section files
-touch book/latex/chapters/chapter-01-introduction/01.02a-progressive-bare-metal.tex
-touch book/latex/chapters/chapter-02-pac-generation/02.04a-progressive-pac.tex
-touch book/latex/chapters/chapter-04-gpio/04.07a-progressive-hal.tex
-touch book/latex/chapters/chapter-15-bsp/15.04a-progressive-bsp.tex
+touch docs/06-book/latex/chapters/chapter-01-introduction/01.02a-progressive-bare-metal.tex
+touch docs/06-book/latex/chapters/chapter-02-pac-generation/02.04a-progressive-pac.tex
+touch docs/06-book/latex/chapters/chapter-04-gpio/04.07a-progressive-hal.tex
+touch docs/06-book/latex/chapters/chapter-15-bsp/15.04a-progressive-bsp.tex
 ```
 
 ---

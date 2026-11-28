@@ -59,7 +59,7 @@ TOC.yml (lines 65-106): Lists 6 sections
   - id: "01-06" → Building First Binary
 
 Latex folder (actual files):
-  book/latex/chapters/chapter-01-introduction/
+  docs/06-book/latex/chapters/chapter-01-introduction/
     01.01-why-rust.tex
     01.02-bare-metal-program.tex
     01.03-pac-hal-bsp-architecture.tex
@@ -188,7 +188,7 @@ metadata:
       - level: "bare_metal"
         chapter: 1
         section: "01-02"
-        file: "book/project/bare_metal_blink.rs"
+        file: "docs/06-book/project/bare_metal_blink.rs"
         complexity_score: 10  # Highest complexity
         lines_of_code: ~50
         safety_features: "none"
@@ -196,7 +196,7 @@ metadata:
       - level: "pac"
         chapter: 2
         section: "02-04"
-        file: "book/project/pac_blink.rs"
+        file: "docs/06-book/project/pac_blink.rs"
         complexity_score: 7
         lines_of_code: ~35
         safety_features: "type_safe_registers"
@@ -204,7 +204,7 @@ metadata:
       - level: "hal"
         chapter: 4
         section: "04-07"
-        file: "book/project/hal_blink.rs"
+        file: "docs/06-book/project/hal_blink.rs"
         complexity_score: 3
         lines_of_code: ~15
         safety_features: "type_state_pattern,embedded_hal_traits"
@@ -212,7 +212,7 @@ metadata:
       - level: "bsp"
         chapter: 15
         section: "15-04"
-        file: "book/project/bsp_blink.rs"
+        file: "docs/06-book/project/bsp_blink.rs"
         complexity_score: 1  # Lowest complexity
         lines_of_code: ~8
         safety_features: "board_specific_abstractions,zero_config"
@@ -277,17 +277,17 @@ metadata:
 **Files to Remove/Relocate**:
 ```bash
 # These files should NOT be in Chapter 1:
-book/latex/chapters/chapter-01-introduction/01.07-pac-generation.tex
-→ Move to: book/latex/chapters/chapter-02-pac-generation/02-07-practical-generation.tex
+docs/06-book/latex/chapters/chapter-01-introduction/01.07-pac-generation.tex
+→ Move to: docs/06-book/latex/chapters/chapter-02-pac-generation/02-07-practical-generation.tex
 
-book/latex/chapters/chapter-01-introduction/01.08-hal-abstractions.tex
-→ Move to: book/latex/chapters/chapter-04-gpio/04-08-hal-abstractions.tex
+docs/06-book/latex/chapters/chapter-01-introduction/01.08-hal-abstractions.tex
+→ Move to: docs/06-book/latex/chapters/chapter-04-gpio/04-08-hal-abstractions.tex
 
-book/latex/chapters/chapter-01-introduction/01.09-bsp.tex
-→ Move to: book/latex/chapters/chapter-15-bsp/15-05-bsp-principles.tex
+docs/06-book/latex/chapters/chapter-01-introduction/01.09-bsp.tex
+→ Move to: docs/06-book/latex/chapters/chapter-15-bsp/15-05-bsp-principles.tex
 
-book/latex/chapters/chapter-01-introduction/01.10-complete-project-example.tex
-→ Move to: book/latex/chapters/chapter-18-walkthrough/18-07-complete-example.tex
+docs/06-book/latex/chapters/chapter-01-introduction/01.10-complete-project-example.tex
+→ Move to: docs/06-book/latex/chapters/chapter-18-walkthrough/18-07-complete-example.tex
 ```
 
 **Rationale**: Chapter 1 is "Introduction to Embedded Rust and Project Architecture". It should provide:
@@ -333,13 +333,13 @@ validation:
       implementation: |
         for chapter in chapters:
           for section in chapter.sections:
-            expected_file = f"book/latex/chapters/chapter-{chapter.id}/{section.id}-*.tex"
+            expected_file = f"docs/06-book/latex/chapters/chapter-{chapter.id}/{section.id}-*.tex"
             assert file_exists(expected_file), f"Section {section.id} file missing"
 
     - rule: "no_orphan_files"
       description: "All .tex files in chapters/ must be referenced in TOC"
       implementation: |
-        for tex_file in glob("book/latex/chapters/*/*.tex"):
+        for tex_file in glob("docs/06-book/latex/chapters/*/*.tex"):
           section_id = extract_section_id(tex_file)
           assert section_id in TOC.all_section_ids, f"Orphan file: {tex_file}"
 ```
@@ -362,7 +362,7 @@ validation:
 - [ ] **Add section 02-04a** "Progressive Example Part 2: PAC-Based Blink"
 - [ ] **Update section 04-07** with progressive_example: true metadata
 - [ ] **Update section 15-04** with progressive_example: true metadata
-- [ ] **Create placeholder files** in book/project/ for each level
+- [ ] **Create placeholder files** in docs/06-book/project/ for each level
 
 ### Phase 3: Chapter 1 Cleanup (Priority 3)
 - [ ] **Relocate 01.07-pac-generation.tex** to Chapter 2

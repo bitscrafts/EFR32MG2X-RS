@@ -260,12 +260,19 @@ When adding or updating documentation:
 
 | Section | Files | Last Major Update |
 |---------|-------|-------------------|
-| 01-getting-started | 13 | 2026-05-16 |
-| 02-architecture | 6 | 2026-05-16 |
-| 03-development | 11 | 2026-05-16 |
-| 04-reference | 13 | 2026-05-16 |
-| 99-archive | 8 | 2026-05-16 |
-| **Total** | **51** | **2026-05-16** |
+| 01-getting-started | 12 | 2026-11-28 |
+| 02-architecture | 10 | 2026-11-28 |
+| 02-guides | 3 | 2026-11-28 |
+| 03-development | 28 | 2026-11-28 |
+| 04-reference | 97 | 2026-11-28 |
+| 05-operations | 18 | 2026-11-28 |
+| 06-book | 84 | 2026-11-28 |
+| 99-archive | 31 | 2026-11-28 |
+| **Total** | **283** | **2026-11-28** |
+
+Two sections are numbered `02-` (`02-architecture` and `02-guides`). It is a real collision, kept until the
+documents are read and one of them is renumbered: renaming a folder that forty links point at, without moving the
+links, is a worse state than a repeated number.
 
 ## License
 

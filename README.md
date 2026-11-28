@@ -66,6 +66,8 @@ EFR32MG24/
 ├── crates/efr32mg24-bluetooth-sys/    # Bluetooth 5.3 LE stack (BGAPI FFI bindings)
 ├── crates/efr32mg24-rail-sys/         # RAIL radio abstraction (FFI bindings)
 ├── crates/xiao-mg24-bsp/              # Board Support Package (XIAO MG24 Sense)
+├── apps/                       # NOT part of the HAL: product firmwares built from these crates,
+│                               # excluded from the workspace (see apps/README.md)
 ├── docs/                       # Documentation, plans, and findings
 ├── CLAUDE.md                   # Project instructions for Claude Code
 └── README.md                   # This file
@@ -320,7 +322,8 @@ See [docs/03-development/PLAN.md](docs/03-development/PLAN.md) for the complete 
 ### The book
 
 **[Rust Embedded Hardware Support — A Complete Guide Using the Silicon Labs EFR32MG24](Rust-Embedded-Hardware-Support.pdf)**
--- 170 pages, built from the sources under [`book/`](book) on every push. Every code listing in it is parsed by CI and
+-- 170 pages, built from the sources under [`docs/06-book/`](docs/06-book) on every push. The examples that the book
+quotes are runnable from [`efr32mg2x-examples`](https://github.com/bitscrafts/efr32mg2x-examples). Every code listing in it is parsed by CI and
 every reference is checked against a real label and a real file, so the PDF cannot quietly rot away from the code.
 
 ### Quick Links

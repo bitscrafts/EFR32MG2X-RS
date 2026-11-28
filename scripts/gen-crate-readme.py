@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a crate README from templates/readme-<kind>.tmpl, so no line of it can lie about the tree.
+"""Render a crate README from scripts/templates/readme-<kind>.tmpl, so no line of it can lie about the tree.
 
 Why the whole file and not just the Usage block: measured, the PAC README had a hand-written peripheral list with 17
 names that do not exist and 37 that were missing, a dependency section that invented two crates and a version, a module
@@ -86,7 +86,7 @@ def block_usage(crate, name, version):
     note = ""
     if lib:
         note = f"The package is `{name}`; the **library** it exports is `{lib.group(1)}`, so the `use` line is not a typo.\n\n"
-    tpl = "\n".join(l for l in (ROOT / "templates/crate-usage.tmpl").read_text().splitlines()
+    tpl = "\n".join(l for l in (ROOT / "scripts/templates/crate-usage.tmpl").read_text().splitlines()
                     if not l.startswith("//")).lstrip()
     return (tpl.replace("{{package}}", name).replace("{{version}}", version)
                .replace("{{extra_deps}}", extra).replace("{{name_note}}", note)
@@ -400,9 +400,9 @@ def render(crate, check):
     else:
         kind = "hal"
     # a crate may carry its own template (the two BSPs do: same kind, different prose)
-    tpl_path = ROOT / f"templates/readme-{name}.tmpl"
+    tpl_path = ROOT / f"scripts/templates/readme-{name}.tmpl"
     if not tpl_path.exists():
-        tpl_path = ROOT / f"templates/readme-{kind}.tmpl"
+        tpl_path = ROOT / f"scripts/templates/readme-{kind}.tmpl"
     tpl = tpl_path.read_text()
 
     for key, fn in BLOCKS.items():

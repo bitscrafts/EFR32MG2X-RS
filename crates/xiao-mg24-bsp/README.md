@@ -6,6 +6,8 @@ Board Support Package for **Seeed Studio XIAO MG24 Sense** (EFR32MG24B220F1536IM
 guarded flash, one crate per layer (PAC, HAL, radio, board, Expansion Base). They are not published to crates.io: an
 examples-only crate has no binary, so it installs only with `--example`, and its crate page would render nothing.
 
+**The book that explains this crate**: [`Rust-Embedded-Hardware-Support.pdf`](https://github.com/bitscrafts/EFR32MG2X-RS/blob/master/Rust-Embedded-Hardware-Support.pdf) — the reasoning behind the layers, the mistakes that shaped them, and the measurements they rest on. Sources in [`docs/06-book/`](https://github.com/bitscrafts/EFR32MG2X-RS/tree/master/docs/06-book), rebuilt on every push.
+
 ## Where this crate sits
 
 ```

@@ -1,7 +1,7 @@
 # Registo da fila
 
 Uma entrada por invocação do runner. O que conta é o veredicto do gate, não o relatório do worker.
-- 2026-11-18T19:56:49Z **16:-[]C1** sem spec (specs/09-one-core-moves-and-the-pattern-proves-itself.md) — fila parada, nada foi feito.
+- 2026-11-18T19:56:49Z **16:-[]C1** sem spec (docs/05-operations/QUEUE-ITEM-C1-one-core-moves.md) — fila parada, nada foi feito.
 
 ## 2026-11-18T20:04:19Z — C1
 mover spi-core para dentro do HAL e provar que só existe uma cópia

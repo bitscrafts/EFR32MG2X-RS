@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build the book, the same way CI does.
 #
-#   bash book/build.sh              # local XeLaTeX if present, else the TeX Live image
-#   bash book/build.sh --local      # force local XeLaTeX
-#   bash book/build.sh --container  # force the image (podman or docker)
-#   bash book/build.sh --no-copy    # leave the PDF in book/latex/ only
+#   bash docs/06-book/build.sh              # local XeLaTeX if present, else the TeX Live image
+#   bash docs/06-book/build.sh --local      # force local XeLaTeX
+#   bash docs/06-book/build.sh --container  # force the image (podman or docker)
+#   bash docs/06-book/build.sh --no-copy    # leave the PDF in docs/06-book/latex/ only
 #
 # Order matters and mirrors the workflow: check the sources, check that the printed code parses, check that the
 # references point at something, compile twice so the contents and cross-references settle, then refuse an
@@ -13,7 +13,9 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO="$(dirname "${HERE}")"
+# Two levels: `docs/06-book/` -> the repository root. The built PDF belongs at the root, beside the README, because that
+# is the file a reader looks for; the sources live under docs/ with the rest of the documentation.
+REPO="$(dirname "$(dirname "${HERE}")")"
 TEXLIVE_IMAGE="${TEXLIVE_IMAGE:-docker.io/texlive/texlive:latest}"
 OUT_NAME="Rust-Embedded-Hardware-Support.pdf"
 

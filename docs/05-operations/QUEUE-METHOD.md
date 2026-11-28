@@ -16,7 +16,10 @@ the whole conversation again.
 | file | who writes it | what it is |
 |---|---|---|
 | `docs/05-operations/QUEUE.md` | anyone, by hand | the ordered list of work |
-| `specs/NN-<slug>.md` or `docs/05-operations/QUEUE-ITEM-<ID>-<slug>.md` | whoever adds the item | what "done" means for that item |
+| `docs/05-operations/QUEUE-ITEM-<ID>-<slug>.md` | whoever adds the item | what "done" means for that item |
+
+**One home.** A top-level `specs/` folder was tried and removed: it held a single item, and a second place to
+put an item is a second place to look for one. Closed items stay here, beside the queue that closes them.
 | `scripts/queue-run-once.sh` | the repository | does exactly one item, then exits |
 | `docs/05-operations/QUEUE-RUN-LOG.md` | the runner | what happened, with the gate verdict |
 | `_tmp/queue/state.json` | the runner | consecutive reds; nothing else |

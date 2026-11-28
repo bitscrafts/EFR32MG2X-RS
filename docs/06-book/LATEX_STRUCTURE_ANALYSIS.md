@@ -7,7 +7,7 @@
 ## Current Structure
 
 ```
-book/latex/
+docs/06-book/latex/
 ├── main.tex                              ✓ Main document
 ├── preamble.tex                          ✓ Package definitions
 ├── chapters/
@@ -117,8 +117,8 @@ tikz/
 
 **TOC.yml Specifies**:
 ```yaml
-diagrams_dir: "book/latex/diagrams/"
-figures_dir: "book/latex/figures/"
+diagrams_dir: "docs/06-book/latex/diagrams/"
+figures_dir: "docs/06-book/latex/figures/"
 ```
 
 **Questions**:
@@ -173,7 +173,7 @@ figures_dir: "book/latex/figures/"
 ### Professional LaTeX Book Organization
 
 ```
-book/latex/
+docs/06-book/latex/
 ├── main.tex                      ✓ Main document
 ├── preamble.tex                  ✓ Package definitions
 │
@@ -214,7 +214,7 @@ book/latex/
 ### Alternative: Keep Central TikZ Folder
 
 ```
-book/latex/
+docs/06-book/latex/
 ├── main.tex
 ├── preamble.tex
 ├── chapters/
@@ -289,8 +289,8 @@ book/latex/
 **Action Required**:
 ```bash
 # Move coordinator file into chapter folder
-mv book/latex/chapters/chapter-01-introduction.tex \
-   book/latex/chapters/chapter-01-introduction/chapter-01-introduction.tex
+mv docs/06-book/latex/chapters/chapter-01-introduction.tex \
+   docs/06-book/latex/chapters/chapter-01-introduction/chapter-01-introduction.tex
 
 # Update main.tex input path (if needed)
 # Change: \input{chapters/chapter-01-introduction}
@@ -303,19 +303,19 @@ mv book/latex/chapters/chapter-01-introduction.tex \
 
 **Option A: Move to chapter folders**
 ```bash
-mkdir -p book/latex/chapters/chapter-01-introduction/diagrams
-mv book/latex/tikz/01.03-pac-hal-bsp-architecture.tex \
-   book/latex/chapters/chapter-01-introduction/diagrams/01.03-architecture.tikz
-mv book/latex/tikz/01.04.1-directory-tree.tex \
-   book/latex/chapters/chapter-01-introduction/diagrams/01.04-directory-tree.tikz
+mkdir -p docs/06-book/latex/chapters/chapter-01-introduction/diagrams
+mv docs/06-book/latex/tikz/01.03-pac-hal-bsp-architecture.tex \
+   docs/06-book/latex/chapters/chapter-01-introduction/diagrams/01.03-architecture.tikz
+mv docs/06-book/latex/tikz/01.04.1-directory-tree.tex \
+   docs/06-book/latex/chapters/chapter-01-introduction/diagrams/01.04-directory-tree.tikz
 ```
 
 **Option B: Rename in tikz/ folder**
 ```bash
-mv book/latex/tikz/01.03-pac-hal-bsp-architecture.tex \
-   book/latex/tikz/ch01-architecture.tex
-mv book/latex/tikz/01.04.1-directory-tree.tex \
-   book/latex/tikz/ch01-directory-tree.tex
+mv docs/06-book/latex/tikz/01.03-pac-hal-bsp-architecture.tex \
+   docs/06-book/latex/tikz/ch01-architecture.tex
+mv docs/06-book/latex/tikz/01.04.1-directory-tree.tex \
+   docs/06-book/latex/tikz/ch01-directory-tree.tex
 ```
 
 ---
@@ -338,8 +338,8 @@ mv book/latex/tikz/01.04.1-directory-tree.tex \
 **Option B: Remove if not needed**
 ```bash
 # If diagrams and figures won't be used separately from tikz
-rmdir book/latex/diagrams
-rmdir book/latex/figures
+rmdir docs/06-book/latex/diagrams
+rmdir docs/06-book/latex/figures
 
 # Update TOC.yml to remove references
 ```

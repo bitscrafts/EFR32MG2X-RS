@@ -98,7 +98,7 @@ After:  "The no_std environment runs without heap allocation..."
 
 ## Files Modified
 
-1. `book/latex/preamble.tex` - Complete reorganization and enhancement
+1. `docs/06-book/latex/preamble.tex` - Complete reorganization and enhancement
 2. `.claude/skills/technical-book-writer/scripts/build-book-remote.sh` - Path fixes
 3. Chapter 01 section titles - Escoped underscores in subsection names
 

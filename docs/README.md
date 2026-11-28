@@ -319,4 +319,4 @@ All documents should include:
 - `05-operations/QUEUE-RUN-LOG.md` — what the gate said, per attempt.
 - `05-operations/SCHEDULER-STATE-2026-11-18.md` — what the scheduler does, its four open holes,
   and why it is parked: four orchestrators written here, none of them moved a HAL line.
-- `specs/09-one-core-moves-and-the-pattern-proves-itself.md` — the C1 spec, model for C2..C6.
+- `05-operations/QUEUE-ITEM-C1-one-core-moves.md` — the C1 spec, model for C2..C6.

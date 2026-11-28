@@ -10,11 +10,11 @@ on:
   push:
     branches: [master, main]
     paths:
-      - "book/**"
+      - "docs/06-book/**"
       - ".github/workflows/book.yml"
   pull_request:
     paths:
-      - "book/**"
+      - "docs/06-book/**"
   workflow_dispatch:
 
 jobs:
@@ -25,22 +25,22 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check the sources before compiling
-        run: python3 book/check-tex.py
+        run: python3 docs/06-book/check-tex.py
 
       - name: Check that the printed code parses
         # A book about bring-up that prints code nobody compiled is fiction, and the rot is silent: the PDF still
         # builds and the pages still look right. Fragments are expected to be fragments; the check is that they are
         # valid ones, and that the abridged listings say so.
-        run: python3 book/check-code-blocks.py
+        run: python3 docs/06-book/check-code-blocks.py
 
       - name: Check that the references point at something
         # A \ref with no \label prints "??" and LaTeX carries on, and a path named in prose can point at a file
         # that was renamed. Both are invisible in the PDF until a reader tries to use them.
-        run: python3 book/check-refs.py
+        run: python3 docs/06-book/check-refs.py
 
       - name: Compile twice so the contents and cross-references settle
         run: |
-          docker run --rm -v "$PWD":/work -w /work/book/latex \
+          docker run --rm -v "$PWD":/work -w /work/docs/06-book/latex \
             docker.io/texlive/texlive:latest \
             sh -c 'xelatex -shell-escape -interaction=nonstopmode main.tex > pass1.log 2>&1; \
                    xelatex -shell-escape -interaction=nonstopmode main.tex > pass2.log 2>&1; \
@@ -50,16 +50,16 @@ jobs:
         # A LaTeX run can exit 0 and still produce a title page with no book behind it. The "Output
         # written on main.pdf (N pages)" line is the compiler's own count.
         run: |
-          pages=$(sed -n 's/.*Output written on main\.pdf (\([0-9]*\) pages.*/\1/p' book/latex/pass2.log | tail -1)
+          pages=$(sed -n 's/.*Output written on main\.pdf (\([0-9]*\) pages.*/\1/p' docs/06-book/latex/pass2.log | tail -1)
           echo "pages=${pages:-none}"
-          test -n "${pages}" || { echo "no page count: the compile did not finish"; tail -40 book/latex/pass2.log; exit 1; }
+          test -n "${pages}" || { echo "no page count: the compile did not finish"; tail -40 docs/06-book/latex/pass2.log; exit 1; }
           test "${pages}" -gt 100 || { echo "implausible page count: ${pages}"; exit 1; }
 
       - name: Upload the PDF
         uses: actions/upload-artifact@v4
         with:
           name: EFR32MG24-Embedded-Rust-Book
-          path: book/latex/main.pdf
+          path: docs/06-book/latex/main.pdf
           retention-days: 90
 
       - name: Upload the LaTeX logs when it fails
@@ -67,6 +67,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: book-latex-log
-          path: book/latex/*.log
+          path: docs/06-book/latex/*.log
           if-no-files-found: ignore
           retention-days: 7
