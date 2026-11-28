@@ -195,12 +195,50 @@ fn main() -> ! {
     let mut doubled = Delay::with_sysclk(delay.free(), hz1.saturating_mul(2));
     let x = timed_us(&board, HFXO_HZ, || doubled.delay_ms(200));
 
+    // ---- 4. a tick reprogrammed behind the delay's back -------------------------------------------------------------
+    // `free()` hands the peripheral out, and from then on anything may reprogram it: a bootloader, a tick kept for
+    // another purpose, or a second `Delay` built from a different clock. The arming check asks the hardware rather
+    // than a static, so a `Delay` built after that still meets its deadline. Before that change this read a few
+    // hundred microseconds instead of twenty thousand.
+    let mut stolen = doubled.free();
+    stolen.set_reload(1);
+    stolen.clear_current();
+    stolen.enable_counter();
+    let mut after_steal = Delay::with_sysclk(stolen, hz1);
+    let g = timed_us(&board, HFXO_HZ, || after_steal.delay_us(20_000));
+
+    // ---- 5. a sub-millisecond wait that must cross the reload -------------------------------------------------------
+    // The counter restarts at the reload every millisecond, so a "start minus now" comparison jumps by the whole reload
+    // and returns at once. The phase is read first and the request is "the time left in this tick, plus 500 us": the
+    // wait then crosses the restart by construction, not by luck. `want - s` is how much of the request was lost.
+    let mut loss_max = 0u32;
+    let mut early = 0u32;
+    for _ in 0..4 {
+        while (cortex_m::peripheral::SYST::get_current() & 0x00FF_FFFF) > 15_000 {
+            core::hint::spin_loop();
+        }
+        let phase = cortex_m::peripheral::SYST::get_current() & 0x00FF_FFFF;
+        let want = phase / 39 + 500; // 39 ticks per microsecond at the crystal
+        let s = timed_us(&board, HFXO_HZ, || after_steal.delay_us(want)) as u32;
+        if s + 60 < want {
+            early += 1;
+        }
+        loss_max = loss_max.max(want.saturating_sub(s));
+    }
+    mailbox::info(b"delayclk: 4 reprogrammed and cross-reload measured");
+
+    let ge = per_mille(g, 20_000);
     let e1 = per_mille(d1, 200_000);
     let eu = per_mille(u1, 100_000);
     let ex = per_mille(x, 400_000);
-    let ok = hfxo_ok && e1 <= PER_MILLE_MAX && eu <= PER_MILLE_MAX && ex <= PER_MILLE_MAX;
+    let ok = hfxo_ok
+        && e1 <= PER_MILLE_MAX
+        && eu <= PER_MILLE_MAX
+        && ex <= PER_MILLE_MAX
+        && ge <= PER_MILLE_MAX
+        && early == 0;
 
-    let mut r = Record::<200>::new();
+    let mut r = Record::<260>::new();
     r.s(b"delayclk: ok=")
         .bit(ok)
         .s(b" hfxo=")
@@ -230,7 +268,15 @@ fn main() -> ! {
         .s(b" x=")
         .u(x)
         .s(b" ex=")
-        .u(ex);
+        .u(ex)
+        .s(b" g=")
+        .u(g)
+        .s(b" ge=")
+        .u(ge)
+        .s(b" loss=")
+        .u(loss_max)
+        .s(b" early=")
+        .u(early);
 
     if ok {
         mailbox::pass(r.bytes());

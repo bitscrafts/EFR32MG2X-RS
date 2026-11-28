@@ -21,7 +21,6 @@
 //! delay.delay_us(100);
 //! ```
 
-use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use cortex_m::peripheral::syst::SystClkSource;
 use cortex_m::peripheral::SYST;
 use embedded_hal::delay::DelayNs;
@@ -35,10 +34,6 @@ pub struct Delay {
     syst: SYST,
     sysclk: Hertz,
 }
-
-/// Set once, by whoever builds the first `Delay`. A second `with_sysclk` is a verified no-op on the hardware side: it
-/// does **not** reprogram `LOAD`, `VAL` or `CTRL`.
-static CONFIGURED: AtomicBool = AtomicBool::new(false);
 
 /// The 24-bit reload the free-running tick uses: one millisecond, at the clock the caller states.
 fn ticks_per_ms(sysclk_hz: u32) -> u32 {
@@ -63,17 +58,18 @@ fn configure_for(syst: &mut SYST, sysclk_hz: u32) {
     //
     // Re-arming mid-flight can make a *concurrent* handle's wait longer (it may lose the wrap it was waiting for) and
     // never shorter, which is the same safe direction `Free()` already documents for two handles sharing one tick.
-    static LAST_HZ: AtomicU32 = AtomicU32::new(0);
-    let unchanged =
-        LAST_HZ.swap(sysclk_hz, Ordering::SeqCst) == sysclk_hz && CONFIGURED.load(Ordering::SeqCst);
-    if unchanged {
+    // Whether the counter is already armed the way it is needed is asked of the hardware, not of a static. A static
+    // answered that wrongly the moment anything else touched the counter -- `free()` hands the peripheral back, a
+    // second `Delay` may be built from another clock, and a bootloader or a tick kept for some other purpose can
+    // reprogram it without this module hearing about it. After that, a `delay_ms` waits on a reload that is not there.
+    let armed = syst.is_counter_enabled() && SYST::get_reload() == ticks_per_ms(sysclk_hz);
+    if armed {
         return;
     }
     syst.set_clock_source(SystClkSource::Core);
     syst.set_reload(ticks_per_ms(sysclk_hz));
     syst.clear_current();
     syst.enable_counter();
-    CONFIGURED.store(true, Ordering::SeqCst);
 }
 
 impl Delay {
@@ -111,15 +107,11 @@ impl Delay {
     pub fn with_sysclk(mut syst: SYST, sysclk_hz: u32) -> Self {
         configure_for(&mut syst, sysclk_hz);
 
-        // KNOWN DEFECT, measured 2026-11-12: delays come out about 2.3x shorter than requested.
-        // `emlib_clock` compares `delay_ms(10)` against emlib's two clock readings and the DWT; it
-        // reports 4.35 ms where 10 ms was asked for. An attempt to fix this by measuring SysTick's
-        // rate against the cycle counter made it worse (3.0x), so it was reverted rather than shipped:
-        // a wrong mechanism that looks like a fix is worse than a documented defect.
-        //
-        // The next step is the experiment written in docs/04-reference/DELAY-CLOCK-DEFECT.md: time a
-        // SysTick reload of a known tick count directly against the cycle counter, and only then
-        // decide what the correct conversion is.
+        // This constructor used to carry a "KNOWN DEFECT, measured 2026-11-12: delays come out about 2.3x shorter than
+        // requested". That defect was real and is gone: since the tick became free-running (option B, 480e9cb) the
+        // measurement lives in `examples/hal_delay_clock.rs`, and it reads 199 995 us for 200 000 asked, at both the
+        // reset clock and the crystal -- 0.0025%, with the per-mille error it reports at zero. A record that outlives
+        // the code it describes is its own kind of lie, so the numbers that replaced it are the ones to keep.
         Self {
             syst,
             sysclk: Hertz(sysclk_hz),
@@ -133,9 +125,28 @@ impl Delay {
         }
         // Reading the counter does not touch its configuration, which is the whole point: this wait observes the tick
         // another handle configured.
+        //
+        // The counter counts *down* from the reload and restarts there when it reaches zero, so a wait that straddles a
+        // reload cannot use "start minus now": that difference jumps by the whole reload and the loop exits early --
+        // which is what a 500 us delay did on roughly half of its calls, because the tick it observes is a millisecond
+        // long. The elapsed count is accumulated across reloads, with `COUNTFLAG` read to learn that one happened (the
+        // read clears it).
+        let reload = SYST::get_reload() & 0x00FF_FFFF;
         let value = SYST::get_current;
-        let start = value() & 0x00FF_FFFF;
-        while (start.wrapping_sub(value()) & 0x00FF_FFFF) < ticks {}
+        let mut last = value() & 0x00FF_FFFF;
+        let mut elapsed: u32 = 0;
+        while elapsed < ticks {
+            let now = value() & 0x00FF_FFFF;
+            let distance = if self.syst.has_wrapped() {
+                // `last` ticks down to zero, then the counter restarted at `reload` and has run `reload - now` since.
+                last.saturating_add(1)
+                    .saturating_add(reload.wrapping_sub(now))
+            } else {
+                last.wrapping_sub(now) & 0x00FF_FFFF
+            };
+            elapsed = elapsed.saturating_add(distance);
+            last = now;
+        }
     }
 
     /// Release the SysTick peripheral

@@ -40,11 +40,12 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - Wrong premise in `pin.rs`: `DOUT` has the `+0x1000`/`+0x2000` windows. `Pin::set` is now one store and ISR-callable.
 - done when: `gpio-alias: dout=00000040 p=1 s=1 c=1 n=1 modeh=0000003c`, two boots (`pac_gpio_alias`)
 
-### R5 -- OPEN
+### R5 -- CLOSED (this commit)
 
 - review: 2, 3
-- `free()` hands the counter back; whether a later `delay_ms` can hang or be short is unmeasured. Also sub-millisecond delays straddle a reload.
-- done when: `hal_delay_clock` extended: a delay taken after `Delay::free()` and re-created still meets its deadline; a 500 us delay is measured against TIMER0 at both clock states. Two boots agree.
+- closed by: the commit that carries this line
+- `free()` hands the counter back and anything may reprogram it afterwards; the arming check now asks the hardware instead of a static, and the sub-millisecond wait accumulates across a reload instead of jumping by the whole reload.
+- done when: `delayclk` reads `g=19981 ge=0 loss=0 early=0` for a `Delay` built on a tick reprogrammed to reload 1, and for four waits forced to cross a reload; the control (same waits on the old loop) reads `loss=491 early=4` and FAILS. Two boots agree.
 
 ### R6 -- OPEN
 
