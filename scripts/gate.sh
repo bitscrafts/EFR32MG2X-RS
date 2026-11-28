@@ -187,6 +187,15 @@ else
   fail "crates.io: $(grep -m1 '^  ' /tmp/gate-publishable.log)"
 fi
 
+# Every example of every crate, built with the features it needs. This script existed since 2026-11-15 and was called by
+# nothing, which is how two crates shipped binaries that could not link (`_critical_section_1_0_acquire` missing in
+# both `-sys` crates) while the gate stayed green: a check that nothing runs is a comment with a shebang.
+if bash scripts/check-examples-build.sh >/tmp/gate-examples.log 2>&1; then
+  pass "examples: $(grep -m1 '^VERDICT' /tmp/gate-examples.log | sed 's/^VERDICT: PASS //')"
+else
+  fail "examples: $(grep -m1 'FAIL' /tmp/gate-examples.log | sed 's/^ *//')"
+fi
+
 # A handle that owns a peripheral block must not be duplicable. `Board::converter` hands the converter out once, and a
 # `Copy` on that handle walked straight past the claim table -- two owners of one IADC, last writer wins, nothing saying
 # so. Checked by shape (a public struct holding a block, with Copy or Clone) rather than by name, so the next one of

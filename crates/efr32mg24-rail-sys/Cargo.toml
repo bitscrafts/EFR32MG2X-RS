@@ -35,7 +35,7 @@ efr32mg2x-hal = { package = "efr32mg2x-hal", path = "../efr32mg2x-hal", features
 # The frame on the air is built by the domain crate that the host tests hold to the standard, not by
 # hand in the example: the thing that ships has to be the thing that was tested.
 efr32mg2x-ieee802154-mac-core = { path = "../../libraries/ieee802154-mac-core" }
-cortex-m = "0.7"
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 panic-halt = "0.2"
 

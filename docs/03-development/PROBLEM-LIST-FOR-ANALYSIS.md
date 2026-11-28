@@ -233,7 +233,7 @@ The consequences that follow and are worth an outside read:
 4. Where does the variant matrix belong so a product cannot silently pick a combination that does not exist (MG24
    normal + `base`, wanting an IMU)?
 
-## P15 — A binary in this workspace cannot link without a critical-section provider
+## P15 — A binary in this workspace cannot link without a critical-section provider — **CLOSED 2026-11-28**
 
 - **Severity**: major for whoever builds it; it is a link error, so at least it is loud.
 - **What**: `cargo build --example bt_version` in `crates/efr32mg24-bluetooth-sys` fails with
@@ -244,8 +244,13 @@ The consequences that follow and are worth an outside read:
   invocation, and concluding from it would be the parity mistake this workspace has already paid for. The same defect
   was found and fixed in the README snippet on 2026-11-28 (the library does not choose a provider; the application
   does), and the fix is the same here: the example's dependency set needs `critical-section-single-core`.
-- **Would settle it**: find the difference between the gate's invocation and the failing one, then either bring the
-  gate down to the failing case (so it catches this) or fix the example. Both, ideally.
+- **Closed how**: the two `-sys` crates that ship firmware examples had `cortex-m = "0.7"` in their dev-dependencies
+  without the provider feature; both carry `critical-section-single-core` now, and both link. Then the question the entry
+  asked -- *which invocation does the gate use* -- answered itself: **none**. `scripts/check-examples-build.sh` has
+  existed since 2026-11-15 and was called by no script in the tree, so it compiled 138 examples for nobody while the gate
+  stayed green past two broken crates. It is in the gate now, and the first run after wiring it says
+  `VERDICT: PASS (138 example(s) build, across 9 crate(s))` -- which is the first time that sentence has been true.
+  The lesson is the workspace's own: a check that nothing runs is a comment with a shebang.
 
 ## P16 — The HAL's source tree is organised by accident
 

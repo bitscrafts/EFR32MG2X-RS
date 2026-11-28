@@ -46,7 +46,7 @@ efr32mg2x-pac = { path = "../efr32mg2x-pac" }
 
 [dev-dependencies]
 # Required for examples
-cortex-m = "0.7"
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 panic-halt = "0.2"
 efr32mg2x-pac = { path = "../efr32mg2x-pac" }
