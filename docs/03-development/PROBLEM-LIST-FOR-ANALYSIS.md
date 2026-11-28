@@ -331,6 +331,36 @@ split `dma` (1501) and `cores` (3458), the two modules over the crate's own ~400
 
 ---
 
+### Measured 2026-11-28: which crate owns each part, and why the first move failed
+
+An attempt was made to empty the HAL of `display`, `sensors` and `pcf8563` in one move. It was reverted with the tree
+green, and the measurement it produced is worth more than the move would have been:
+
+- **`board.rs` touches `buzzer` (9 references) and `microphone` (8), and none of `display`, `sensors`, `pcf8563`.**
+- **47 of the HAL's 53 examples call `Board::take`.** `board` is not a leaf to be lifted out; it is the node that drags
+  the examples, so it moves last, not first.
+- **The parts' owner is decided by the hardware, not by taste.** The **module** (XIAO MG24 Sense) carries the
+  LSM6DS3TRC IMU and the MSM381 microphone; the **expansion base** carries the SSD1306 OLED, the BME680, the PCF8563
+  and the buzzer. Putting `sensors/` wholesale into the base — which is what the reverted attempt did — gives the base a
+  device that physically sits on the module, and the base would then have to depend on the module it is supposed to
+  sit under. The compiler refused it in four places, which is how the seam was found.
+- The only HAL dependency of those three modules is `crate::bus::{BusError, I2cBus}` — public. They move cleanly; it is
+  the *side of the seam* that has to be right first.
+
+**The order that follows from the measurement** (mechanical, no judgement left in it):
+
+1. Split `sensors/` by owner: `lsm6ds3trc` → module BSP, `bme68x` → base BSP.
+2. Move `display/`, `pcf8563.rs`, `buzzer.rs` and the base's `bme68x` into `xiao-expansion-base-bsp`; the base's IMU
+   examples take a dependency on `xiao-mg24-bsp` (base → module, the direction the hardware already has).
+3. Then — and only then — `board.rs` can shed its `buzzer` and `microphone` convenience APIs and move to the module BSP
+   with the 47 examples that call it.
+4. The HAL keeps what the chip owns. `microphone` stays until step 3, because `board.rs` holds it.
+
+Two of this pass's tools were wrong and are recorded so they are not repeated: `git checkout -- .` does not undo a
+**staged rename**, and `git clean -fdq` is the prohibited command — it destroyed the in-flight destination copies. Nothing
+was lost (the originals were in `HEAD`), the copies were parked in `_trash/`, and the tree was verified clean before
+anything else was touched.
+
 ## How this list is used
 
 The operator decides when an analysis pass runs and with which model. When it does, hand over **this file** and
