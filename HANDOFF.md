@@ -5,6 +5,45 @@ was found faulty on 2026-11-15 and is away for replacement (about a month); that
 anything already measured with it — those dates stand — and the examples that need the carrier say so
 until another one is on the bench. The board left running `hal_wdog_feed`, its record `PASS`.
 
+## Session 2026-11-28 (late) — a queue, and ten rows of it closed
+
+**State:** `master` clean, gate **PASS**, 105 host tests, HEAD `356830e`. The board is attached and idle. **Nothing was
+published**, and nothing in this session touched crates.io.
+
+The operator's words that started it: *"para haver 'production ready' tem de haver uma qualidade minima, um minimo de
+usabilidade no hal. algo que alguem sem muita duvida possa usar no seu produto"*. An outside review (Opus, 90 turns, 34
+findings: 6 blocker / 21 major / 4 minor / 2 note, 104 `file:line` citations) is filed verbatim at
+`docs/04-reference/PRODUCTION-READINESS-REVIEW-2026-11-28.md` with its provenance. The work it produced is a queue at
+`docs/03-development/PRODUCTION-READY-QUEUE.md`: one row per defect, each with the measurement that closes it.
+
+**Closed in this session, each with its own commit and its own measurement**
+
+| row | what it was | evidence |
+|---|---|---|
+| R1 R2 | `Delay::new` never started the tick; the reload ignored a clock change | `delayclk: d1=199995 e1=0`, control `x=400016` |
+| R3 | the front page neither compiled nor linked | `check-readme-snippet.sh` in the gate, with `--self-test` |
+| R4 | `pin.rs` said `DOUT` has no set/clear window; the silicon says otherwise | `pac_gpio_alias`: `p=1 s=1 c=1 n=1` |
+| R5 | a wait that crosses the SysTick reload lost 491 of 500 us; `free()` + reprogramming hung | `loss=0 early=0 g=19981`, control `loss=491 early=4` |
+| R6 | arming a compare disarmed the overflow, and the wide tick went backwards 36.4 h | `sysrtcovf: after=1 lost=0 wraps=1`, control `after=0 lost=1` |
+| R7 | a write that could not be synchronised was attempted anyway | `sysrtcsync: refused=1 nowrite=1 accepted=1 wrote=1` |
+| R8 | async I2C never recorded a waker; only busy-poll executors worked | `i2c-async: ... wakes=12`, control: no record |
+| R9 | a forgotten DMA guard let the controller write freed memory | `check-dma-soundness.sh` in the gate; stack buffer refused for the right reason |
+| R10 | `Board` kept the DMA controller to itself | `dmairq: ok=1 n=2047 am=2047` through `board.dma()` |
+| R19 | `Board` swallowed the core peripherals and gave none back | `Board::core_peripherals()`; both wrong orders measured first |
+
+**What the queue still holds**, in the order it should be attacked: R11 (`Board::adc` hands out an IADC whose clock may
+not be running), R12 (`Adc::read_on` returns `SINGLEDATA` without popping), R13 (`EdgeWatch::bind` keeps a
+`debug_assert` that release builds do not, and GPIO mode writes are read-modify-write), R14 (pins are not owned: two
+handles can drive one pin), R15 (nine bounded waits that do the write after failing), R16 (ACMP cannot wake the part;
+two EM2 doors), R17 (two drivers for one SYSRTC), R18 (unmangled globals with generic names), R20 (the HAL is a board
+crate), R21 (false SAFETY notes), R22 (README tables and the LDMA/microphone claim), R23 (`mg24` feature, second
+`device.x`), R24 (14 of 17 error types cannot be printed).
+
+**Two instruments earned their keep by being wrong first**, and both are now in the gate: the delay instrument's
+control read green until the request was sized from the counter's own phase, and the DMA soundness check passed once
+because `board.dma()` did not exist -- a different defect wearing the same verdict, which is why it now greps the
+compiler's *reason*.
+
 ## Session 2026-11-28 (night) — the parity audit closed, and a gate that went red on a green tree
 
 **State:** `master` clean, gate **PASS**, 105 host tests, tree building, board attached and idle. HEAD `2bf70e7`.
