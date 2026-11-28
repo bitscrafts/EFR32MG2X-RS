@@ -106,3 +106,71 @@ settle it. Where a claim is unproven it says so.
   last one a move rather than a rewrite.
 - **For the analysis run**: whether the `Handout`/claim shape is right for a chip crate at all, or whether ownership
   should be carried by the peripheral value (moved into the driver) with the claim as a compatibility bridge.
+
+## P14 — Where the parts live: three layers, an agnostic base, and a standard pinout
+
+- **Status**: **decision in progress**, discussed with the operator on 2026-11-28. Nothing implemented, nothing moved.
+  This entry is the record of the conversation so the analysis pass has the constraints and the options, not a summary
+  of one side of them.
+- **Severity**: architectural. It decides where five drivers live and what each crate is allowed to know.
+
+### The constraints the operator stated
+
+1. **The HAL is not a BSP** (*«o hal nao é um BSP»*). The chip crate may know a peripheral, a register, a clock tree and
+   a claim; it may not know a product.
+2. **The parts are concentrated in the BSP layer** (*«aceito que todos os perifericos estejam concentrados na versao do
+   bsp»*) — the buzzers, the microphone, the RTC, the display, the IMU.
+3. **The expansion base must be agnostic** (*«a expansion base tem de ser 'agnostica' pois pode levar modulos que nao
+   seja o mg24, como um esp32 ou nrf52»*).
+4. **The XIAO pinout is standard** (*«penso que o xiao tenha uma pinagem padrao»*) — and it is: every XIAO module shares
+   the same 14 pads, named `D0..D10`, `3V3`, `GND`, `5V`. That is why the base can carry any of them.
+
+### The state of the code, measured
+
+| what | where it is today | which constraint it breaks |
+|---|---|---|
+| `buzzer.rs` | HAL | 1 — a piezo on a board pad |
+| `microphone.rs` (529 lines, PC9 hard-coded) | HAL | 1 — the MSM381ACT001 of one board |
+| `display/ssd1306.rs` | HAL | 1 — a part with a datasheet |
+| `sensors/bme68x.rs`, `sensors/lsm6ds3trc.rs` | HAL | 1 — parts, one of them only on Sense |
+| `rtc/pcf8563.rs` | HAL | 1 — a calendar chip on the expansion base |
+| `rtc/` (SYSRTC) | HAL | none — that one is silicon and stays |
+| `Board` (1647 lines, 57 `pub fn`, names pads 31 times) | HAL | 1 — see P8 |
+| `xiao-expansion-base-bsp` | exposes `oled`, `rtc`, `environment`, `buzzer`, **`imu`, `microphone`** | 2 and 3 — it exposes parts that belong to the *module*, and it reaches into HAL types for all of them |
+| `xiao-mg24-bsp` | `sense = []`, an empty feature; 8 examples require it | the variant label does nothing: the part drivers compile for every product |
+| the parts' mapping table (`D2=PC02`, `D3=PC03`, `D8=PA03`, ...) | `docs/03-development/EXPANSION-BOARD-STATUS-2026-11-11.md`, prose | the knowledge exists but no crate owns it |
+
+### The candidate design (offered, not decided)
+
+Three layers:
+
+- **HAL** — silicon only: IADC, LDMA, I2C, TIMER, USART, SYSRTC, GPIO, plus the primitives the parts need (continuous
+  IADC + circular LDMA, PWM, an `I2cBus`). Never a part.
+- **module BSP** (`xiao-mg24-bsp`, and a future `xiao-esp32-bsp`) — the `D`-to-pad table, the module's own parts behind
+  variant features (`sense` for the MSM381 and the LSM6DS3TR-C), and the glue that wires the base to its pads.
+- **base BSP** (`expansion-base-bsp`, name without "xiao") — the parts the base carries (SSD1306, PCF8563, BME680,
+  buzzer, microSD, three Grove connectors), written in **`D`-numbers and `embedded-hal` traits**, taking its buses and
+  pins as **parameters** so it compiles beside any module.
+
+The consequences that follow and are worth an outside read:
+
+- **There is no inheritance in the base.** With an agnostic base the product composes module + base, and the mic/IMU
+  stay on the module object. (`module.imu()` beside `base.oled()`.)
+- **No `Module` trait of our own** is proposed: `embedded-hal` is the agnostic vocabulary, and a trait would be an
+  invention for a problem already solved. The `D`-to-pad table lives as a constructor in each module's crate.
+- **The base's `probe()`/`complete()`** become the union of what responded — it must ask the module what it has rather
+  than assume the Sense variant.
+- **One `take()`, one claim table.** The base takes the module; it does not take the peripherals a second time.
+
+### The questions for the analysis pass
+
+1. Is "parameters, no trait" right, or does the agnostic base need a vocabulary crate (a `xiao-pinout` with `D0..D10`)
+   shared by the base and every module?
+2. Do the part drivers live **inside** the BSP crates, or behind them in component crates the BSPs re-export? The
+   argument for inside is that a component layer only proves itself with a second consumer; the argument for separate is
+   the ESP32 will want the same SSD1306 on a different bus.
+3. Should `sense` be a feature of the module crate that *removes* the code, or a runtime probe only? (Today it is an
+   empty feature — a label with no effect.)
+4. Where does the variant matrix belong so a product cannot silently pick a combination that does not exist (MG24
+   normal + `base`, wanting an IMU)?
+
