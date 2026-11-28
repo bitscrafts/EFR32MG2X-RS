@@ -1,2 +1,2 @@
 # Portuguese markers this tree is still allowed to carry. A debt, not a permission: lower it in the same commit as every translation. The check in scripts/check-language.sh fails when the count goes above this number.
-888
+754
