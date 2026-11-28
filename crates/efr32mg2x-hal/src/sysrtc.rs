@@ -28,6 +28,23 @@
 //! bus clocks, clock select, wait, `CFG`, group config, interrupts off and cleared, `EN_SET`, `CMD = START`.
 //! Every synchronised register is read or written across a `SYNCBUSY` wait.
 
+//! ## Who owns the counter
+//!
+//! There are two ways to reach this block, and the difference between them is deliberate:
+//!
+//! * **One handle.** [`Sysrtc::take`] (through `Board::sysrtc`) is the only way to *configure* the counter, and the
+//!   claim table hands it out once. Every setter -- `schedule_at`, `enable_overflow_interrupt`, `set_counter_raw` --
+//!   is a method on that handle.
+//! * **The global path.** `now_wide_global`, `schedule_at_global` and `acknowledge_compare_interrupt` are free
+//!   functions that work without a handle, because an async time driver has nowhere to keep one: it is a trait
+//!   implementation, not a value. They are gated on [`Sysrtc::take`] having happened -- `REGS_BASE` is zero until then,
+//!   and every one of them returns early or reports a timeout while it is.
+//!
+//! So the answer to "two drivers for one counter" is: one owner of the configuration, and a read/schedule/acknowledge
+//! path that exists for the executor and cannot configure anything else. What the globals *can* do is move the compare,
+//! which is why a program that uses both a handle and a time driver has to decide which of them schedules deadlines --
+//! this module will not decide for it, and it says so here instead of leaving it to be discovered.
+
 use efr32mg2x_pac::{
     cmu_ns::RegisterBlock as CmuBlock, sysrtc0_ns::RegisterBlock, CmuNs, Sysrtc0Ns,
 };
@@ -739,6 +756,11 @@ impl Sysrtc {
     /// It does not read anything back: whether the flag was set is the caller's business, and a handler that cared
     /// would be a handler doing work it could have deferred.
     pub fn acknowledge_compare_interrupt() {
+        // The global path exists for the async time driver, and it is only meaningful once somebody has taken the
+        // counter: before that, `REGS_BASE` is zero and the flags are not this module's to clear.
+        if REGS_BASE.load(core::sync::atomic::Ordering::Relaxed) == 0 {
+            return;
+        }
         // SAFETY: `Sysrtc0Ns::steal` is the PAC's raw view; the peripheral exists (this crate was taken from the
         // same silicon) and the write is the documented write-1-to-clear alias at +0x2000. A second view of a
         // flag register whose only operation is "clear these bits" cannot corrupt anything a `Sysrtc` holds.

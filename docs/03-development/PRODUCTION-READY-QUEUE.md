@@ -187,11 +187,20 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
   the one whose flag was armed before it -- with a control where the flag is cleared first and the part stays asleep
   until reset.
 
-### R17 -- OPEN
+### R17 -- CLOSED: one owner of the configuration, and the global path named for what it is
 
 - review: 24
-- Two drivers for one SYSRTC, and the second claims a clock this part refuses.
-- done when: One SYSRTC driver: the second is gone or is the only one, and the example that used it still measures the same tick.
+- closed by: the commit that carries this line
+- There is one driver. What looked like a second is the **global path** -- `now_wide_global`, `schedule_at_global`,
+  `acknowledge_compare_interrupt` -- which exists because an async time driver is a trait implementation and has
+  nowhere to keep a handle. It was gated on `REGS_BASE != 0` (i.e. "somebody took the counter") in two of the three
+  functions; `acknowledge_compare_interrupt` built a `Sysrtc0Ns::steal()` view with no gate at all, so a program that
+  had never taken the counter could still clear its flags. It returns early now.
+- The module documents the split instead of leaving it to be discovered: one owner of the configuration (the handle and
+  the claim), and a read/schedule/acknowledge path for the executor that cannot configure anything else -- except the
+  compare, which is why a program using both has to choose which one schedules deadlines.
+- done when: `sysrtcsync: ok=1 armed=1 window=1 refused=1 nowrite=1 accepted=1 wrote=1 before=35648 after=35648 w1=1
+  w2=1 polls=1` -- unchanged after the guard, so the path the time driver uses still works.
 
 ### R18 -- OPEN
 

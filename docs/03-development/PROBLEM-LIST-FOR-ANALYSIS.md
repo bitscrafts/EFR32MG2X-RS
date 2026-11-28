@@ -64,15 +64,19 @@ settle it. Where a claim is unproven it says so.
 - **Would settle it**: read `GRP0_IF`/`GRP0_IEN` either side of the sleep; clear the flag first and prove the part
   stays asleep until reset.
 
-## P6 — Two drivers for one SYSRTC
+## P6 — Two drivers for one SYSRTC — **resolved 2026-11-28**, kept for review
 
-- **Severity**: major (two owners of one counter, one compare channel set).
-- **What**: the claim table gives one `Slot::Sysrtc`, but the driver is reachable through `Board::sysrtc()` and through
-  the Embassy time driver, and the SYSRTC is also what `hal_em2_sleep` wakes on. Whether those are two owners or one
-  is not written down anywhere.
-- **Measured**: not measured.
-- **Would settle it**: an instrument that takes the SYSRTC through both doors in one image and records what the second
-  one is told; the answer is either a refusal or a documented sharing rule with a test.
+- **Severity**: was major.
+- **What it was**: the claim table gives one `Slot::Sysrtc`, but the driver is reachable through `Board::sysrtc()` and
+  through a set of free functions (`now_wide_global`, `schedule_at_global`, `acknowledge_compare_interrupt`) that exist
+  for the async time driver, which has nowhere to keep a handle.
+- **What was found**: the globals were gated on the counter having been taken in two of three; the third
+  (`acknowledge_compare_interrupt`) built its own `steal()` view with no gate and could clear a flag for a program that
+  never took the counter. It returns early now, and the module documents the split: one owner of the configuration, a
+  read/schedule/acknowledge path for the executor that can move nothing but the compare.
+- **For the analysis run**: the remaining question is whether "one handle + a global compare" is the right shape at
+  all, or whether the executor should be handed a token instead. That is a design opinion worth an outside read; the
+  defect (a gate that was not there) is closed, and `sysrtcsync` still measures what it did.
 
 ## P7 — Unmangled globals with generic names
 
