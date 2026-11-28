@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Refuses Portuguese prose in this repository.
+#
+# The rule is the operator's, verbatim: "NADA em portugues, apenas em ingles e' permitido". It is a rule about the
+# repository, not about the conversation: the conversation with the operator is in Portuguese, the deliverables sent to
+# him are in Portuguese, and every line that lands in the tree is English.
+#
+# Two exemptions, both about evidence rather than language:
+#
+#   1. A quotation of the operator inside guillemets («...») is kept in the words he used. Translating a quotation makes
+#      it a paraphrase, and a paraphrase cannot be checked against what he said.
+#   2. `_trash/` is not read: those files are parked, not published.
+#
+# The word list is deliberately Portuguese-only markers, not a language detector: words like "a", "e", "para" and "com"
+# either collide with English ("a", "e" as in e-mail) or appear inside code samples. The markers below are accented or
+# unmistakably Portuguese, so a hit is a sentence, not a coincidence.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT" || exit 1
+
+# Markers chosen for zero false positives in this tree: accented forms, and words that are Portuguese only.
+MARKERS='não|são|está|é |à |às |dos |das |uma |isso |pelo |pela |porque |quando |também |já |ainda |só |ficheiro|árvore|página|próprio|número|dúvida|regra|parada|feito|sessão|nada |muito |cada |depois |antes |sempre |nunca |agora |então |assim '
+
+hits=0
+files=0
+report=""
+
+while IFS= read -r f; do
+    case "$f" in _trash/*) continue ;; esac
+    # The marker list lives in this file, so it cannot be measured by it.
+    [ "$f" = "scripts/check-language.sh" ] && continue
+    # Only files that carry prose or comments: sources of the tree, not the generated PDF.
+    case "$f" in
+        *.md|*.sh|*.py|*.toml|*.rs|*.yml|*.tex) ;;
+        *) continue ;;
+    esac
+    # Strip the guillemet quotations before counting: his words stay in his words.
+    clean=$(sed 's/«[^»]*»//g' "$f" 2>/dev/null | tr -d '\000')
+    n=$(printf '%s' "$clean" | grep -ioE "$MARKERS" | wc -l)
+    if [ "$n" -gt 0 ]; then
+        hits=$((hits + n))
+        files=$((files + 1))
+        report="$report$(printf '  %-56s %4d\n' "$f" "$n")"$'\n'
+    fi
+done < <(git ls-files 2>/dev/null)
+
+BUDGET_FILE="scripts/language-budget.txt"
+budget=$(sed -n 's/^[[:space:]]*\([0-9]\+\)[[:space:]]*$/\1/p' "$BUDGET_FILE" 2>/dev/null | head -1)
+[ -n "${budget:-}" ] || budget=0
+
+if [ "$hits" -eq 0 ]; then
+    echo "  PASS  language: tracked prose is English"
+    exit 0
+fi
+
+if [ "$hits" -le "$budget" ]; then
+    echo "  PASS  language: $hits Portuguese marker(s) in $files file(s), within the budget of $budget"
+    if [ "$hits" -lt "$budget" ]; then
+        echo "        (the tree improved: lower scripts/language-budget.txt from $budget to $hits)"
+    fi
+    exit 0
+fi
+
+echo "  FAIL  language: $hits Portuguese marker(s) in $files file(s), over the budget of $budget"
+printf '%s' "$report" | sort -k2 -nr | head -15
+cat <<'EOF'
+
+The rule, and its two exemptions:
+
+  - prose in the tree is English: documents, comments, commit messages, READMEs;
+  - a quotation inside «...» keeps the operator's own words, untranslated;
+  - `_trash/` is not read.
+
+Translate the file, or move what is no longer published to `_trash/` with a one-line reason.
+
+`scripts/language-budget.txt` holds the number of markers the tree is allowed to carry. It is a debt, not a permission:
+the number may only go down, and every translation lowers it in the same commit. A budget that can rise is a budget that
+will.
+EOF
+exit 1

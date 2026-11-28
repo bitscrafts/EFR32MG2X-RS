@@ -146,6 +146,18 @@ else
   fail "hal README says ${stated_mods:-?} modules and ${stated_examples:-?} examples; the tree has $real_mods and $real_examples"
 fi
 
+# Prose in this repository is English. The conversation with the operator is Portuguese and the deliverables sent to
+# him are Portuguese, but nothing that lands in the tree is: a stranger reading docs.rs or GitHub cannot be asked to
+# read Portuguese. A quotation inside guillemets is exempt, because translating a quotation makes it a paraphrase.
+# The tree is not there yet -- 59 markers sit on the published surface and ~1000 in session records -- so the check runs
+# against a budget that may only fall: translations lower it in the same commit, and nothing silently raises it.
+if bash scripts/check-language.sh >/tmp/gate-language.log 2>&1; then
+    pass "$(sed -n 's/^ *PASS *language: //p' /tmp/gate-language.log | head -1)"
+else
+    fail "$(sed -n 's/^ *FAIL *language: //p' /tmp/gate-language.log | head -1)"
+    sed -n '3,8p' /tmp/gate-language.log | sed 's/^/        /'
+fi
+
 if python3 scripts/check-root-readme.py >/tmp/gate-root-readme.log 2>&1; then
   pass "root README counts: $(tail -1 /tmp/gate-root-readme.log | sed 's/^PASS //')"
 else
