@@ -36,14 +36,15 @@
 //!
 //! let started = Rc::new(Cell::new(0));
 //! let stopped = Rc::new(Cell::new(0));
-//! let mut buffer = [0u8; 16];
+//! // `'static`, because a DMA destination is: memory the controller writes into cannot be handed out twice.
+//! let buffer: &'static mut [u8; 16] = Box::leak(Box::new([0u8; 16]));
 //! {
 //!     let transfer = Transfer::new(
 //!         Counting {
 //!             started: started.clone(),
 //!             stopped: stopped.clone(),
 //!         },
-//!         &mut buffer,
+//!         buffer,
 //!     );
 //!     assert_eq!(transfer.len_bytes(), 16, "the whole buffer is covered");
 //!     assert_eq!(

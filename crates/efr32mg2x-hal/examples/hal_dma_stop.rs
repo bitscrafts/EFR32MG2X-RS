@@ -99,15 +99,20 @@ fn main() -> ! {
         }
     };
     etapa(2, 1);
-    let mut ch0 = dma.channel0();
-    let mut buffer = [0u8; 64];
+    let mut ch0 = dma.channel0().expect("channel 0 is taken once");
+    // A DMA destination is `static`: a buffer that lives for the whole program cannot be handed to anything else while
+    // the controller is still writing into it, which is what makes `mem::forget` on the guard harmless.
+    static mut BUFFER: [u8; 64] = [0u8; 64];
+    // SAFETY: this example is single-threaded and this is the only reference to `BUFFER` anywhere in it.
+    let buffer: &'static mut [u8; 64] = unsafe { &mut *core::ptr::addr_of_mut!(BUFFER) };
 
     let stat_before = channel_enabled(0);
     etapa(3, stat_before as u32 + 10);
 
     // Arm and KEEP the guard: dropping it is the operation under test. `None` means software-triggered only, so
     // nothing requests a byte until the `trigger` below.
-    let guard = ch0.start_peripheral_to_memory(0x2000_0000, &mut buffer, PeripheralRequest::None);
+    let guard =
+        ch0.start_peripheral_to_memory(0x2000_0000, &mut buffer[..], PeripheralRequest::None);
     let armed = guard.is_ok();
     etapa(4, armed as u32 + 20);
 

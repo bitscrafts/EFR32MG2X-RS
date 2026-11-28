@@ -20,9 +20,14 @@ const MSC_LOCKKEY_UNLOCK: u16 = 0x1B71;
 
 /// Everything an application needs from the XIAO MG24 Sense + Expansion Base.
 pub struct Board {
-    /// Held so `cortex_m::Peripherals::take()` cannot succeed a second time. SysTick stays
-    /// inside it; `delay()` borrows it back.
-    _cp: cortex_m::Peripherals,
+    /// Held so `cortex_m::Peripherals::take()` cannot succeed a second time. SysTick stays inside it; `delay()`
+    /// borrows it back and [`Board::core_peripherals`] hands what is left to the application.
+    ///
+    /// It was `_cp` -- taken and never given back -- which meant a product could not reach `NVIC`, `SCB` or `SYST` at
+    /// all, and could not take them itself either: `Peripherals::take()` returns `None` once the board exists, so an
+    /// example that took them first made `Board::take()` return `None` instead. Measured both ways in
+    /// `examples/hal_dma_irq.rs`, which is where the review's finding 30 stopped being a theory.
+    cp: core::cell::RefCell<Option<cortex_m::Peripherals>>,
     dp: pac::Peripherals,
     /// The SYSCLK in force, as far as this board has configured it.
     ///
@@ -62,7 +67,7 @@ impl Board {
         dp.cmu_s.clken0().modify(|_r, w| w.gpio().set_bit());
         Some(Self {
             dp,
-            _cp: cp,
+            cp: core::cell::RefCell::new(Some(cp)),
             // Reset brings the part up on HFRCO at 19 MHz; `boost` is the only thing here that moves it.
             sysclk_hz: core::cell::Cell::new(crate::clock::DEFAULT_SYSCLK_HZ),
             slots: core::cell::Cell::new(crate::cores::slots::Slots::new()),
@@ -793,6 +798,40 @@ impl Board {
             &self.dp.cmu_ns,
             &self.dp.sysrtc0_ns,
         ))
+    }
+
+    /// Take the Cortex-M core peripherals: `SYST`, `NVIC`, `SCB`, `MPU`, `CPUID`, `DCB`, `DWT`, `ITM`, `FPU`.
+    ///
+    /// The board takes them so that nobody has to `steal()` one, and used to keep them for ever -- which left a product
+    /// with no way at all to install an interrupt priority, program a deadline on SysTick, or read the fault registers.
+    /// `delay()` borrows `SYST` back while a `Delay` exists, so take these after it is dropped, or keep to `NVIC` and
+    /// `SCB` while it lives.
+    ///
+    /// `None` means they have already been taken from the board; there is one set.
+    pub fn core_peripherals(&self) -> Option<cortex_m::Peripherals> {
+        self.cp.borrow_mut().take()
+    }
+
+    /// The DMA controller, which `Board` used to keep to itself.
+    ///
+    /// It was reachable from the raw peripherals and from nothing else: a program that took a `Board` -- the only entry
+    /// point this crate offers -- could not obtain the controller at all, so the DMA examples all reached for the PAC
+    /// directly. That is the shape of a HAL that has not handed out what it owns, and it only became visible when a
+    /// compile-time soundness check tried to write `board.dma()` and the method did not exist.
+    ///
+    /// The clock gate is part of the hand-out: the LDMA's bus clock is shut at reset, and a write to an unclocked
+    /// peripheral on this family is a bus fault.
+    pub fn dma(&self) -> Result<crate::dma::Dma, Handout<()>> {
+        self.claim(crate::cores::slots::Slot::Dma)
+            .map_err(Handout::Taken)?;
+        // `Dma::new` gates LDMA **and** its crossbar, which are separate bits, and the crossbar is the one that makes
+        // the first `REQSEL` write a bus fault when it is shut. Nothing is gated here: the constructor owns that, and
+        // doing it twice in two places is how one of them drifts.
+        // SAFETY: `LdmaS` is a zero-sized singleton that carries no state beyond the fixed peripheral address, and
+        // `core::ptr::read` is how the PAC's own `clone`-free hand-off is written elsewhere in this crate. The board
+        // holds `dp` for the program's life and hands this slot out once, so there is one reader of it.
+        let ldma = unsafe { core::ptr::read(&self.dp.ldma_s as *const _) };
+        Ok(crate::dma::Dma::new(ldma))
     }
 
     /// The low-energy timer: 24-bit counter, two compare channels, and the only timer here that runs in EM2.

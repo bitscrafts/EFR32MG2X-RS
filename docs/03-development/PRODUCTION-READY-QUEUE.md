@@ -69,20 +69,22 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - done when: `i2c-async: who=0x6a pending=12 irq=12 wfi=12 wakes=12`, two runs, under an executor that sleeps until the *waker* says a poll is due. The control -- the driver without the waker -- hangs and leaves no record.
 - open: finding 16 (the latched event is cleared before it is armed) is **not** closed here. The order in `poll` is still clear-then-arm, and the review rates it medium confidence because it depends on which waits are fed by latched `IF` bits. It needs its own instrument.
 
-### R9 -- OPEN
+### R9 -- CLOSED (this commit)
 
 - review: 9, 11
-- Safe code can make the LDMA write freed memory through a forgotten guard; `Channel<0>` can be handed out any number of times.
-- done when: A host test that `mem::forget`s a transfer guard and proves the buffer is not written afterwards; `Dma::channel0` can be taken once.
+- closed by: the commit that carries this line
+- `Transfer` and `Pending` held `&'a mut [T]` and stopped the channel in `Drop`. `core::mem::forget` is safe, it removes the `Drop`, and the borrow ends anyway -- so safe code could leave the controller writing into memory it had already handed to something else. Both now require `&'static mut [T]`: memory that lives for the whole program cannot be handed out twice. `Dma::channel0` returns `Option`, so the channel that programs the registers is handed out once.
+- done when: `scripts/check-dma-soundness.sh` in the gate with `--self-test`: a `static` buffer compiles and a stack buffer is **refused for the right reason** (`does not live long enough`). Runtime unchanged, measured on the board after the change: `dmairq: ok=1 n=2047 am=2047 irq=1 sp=1 ...` and `dma-stop: armed=1 stA=1 busyA=0 stS=0 ctl=1`.
 
 
 ## Group B -- the API cannot do the job, or is unsound
 
-### R10 -- OPEN
+### R10 -- CLOSED (this commit)
 
 - review: 10
-- `Board` keeps `dp.dma` and hands nothing back, so the controller is unreachable from the only entry point the crate offers.
-- done when: An example that takes the DMA controller inside a `Board` program, links, and moves bytes with it -- built by the gate.
+- closed by: the commit that carries this line
+- `Board::dma()` hands the controller out, with its slot and its clock gate, and `examples/hal_dma_irq.rs` now runs entirely through the board instead of `Dma::take()` on the raw peripherals.
+- done when: `dmairq: ok=1 n=2047 am=2047 irq=1 sp=1 tk=0 g=1 ad=1 af=0 cm=2047 cirq=0 csp=6 ctk=6 cg=0 cd=0 cf=1` -- the same numbers as before the change, with the copy, the gate and the control all intact.
 
 ### R11 -- OPEN
 
@@ -135,11 +137,12 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - The library exports `#[no_mangle]` globals with generic names -- a collision waiting in a product with two HALs.
 - done when: `nm` on a release build shows no unmangled symbols with generic names from this crate; the debugging counters are behind a feature.
 
-### R19 -- OPEN
+### R19 -- PARTLY CLOSED (this commit)
 
 - review: 30
-- `Board` swallows the Cortex-M core peripherals and gives none back.
-- done when: A `Board::core()` (or equivalent) hands out `SYST`/`NVIC`/`SCB`; an example uses it. With RTIC the PAC singleton is not burnt.
+- closed by: the commit that carries this line, for the first half
+- `Board` held `_cp` -- taken, never given back. Both orders were wrong: taking `cortex_m::Peripherals` before the board made `Board::take()` return `None`; taking it after made `Peripherals::take()` return `None`. Measured both ways in `examples/hal_dma_irq.rs`, which hung with no record at all.
+- done when: `Board::core_peripherals()` hands them out -- and `hal_dma_irq` takes `SYST` from it and passes. **Open**: with RTIC the PAC singleton is still burnt by `Board::take`, and there is no way to construct a board without a PAC singleton. That needs its own row.
 
 ### R21 -- OPEN
 

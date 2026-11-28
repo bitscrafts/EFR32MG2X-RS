@@ -21,6 +21,8 @@
 /// Every peripheral this crate hands out. One value each, for the life of the program.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Slot {
+    /// `LDMA` — one channel set, one descriptor table; a second owner reprograms channel 0 under the first.
+    Dma,
     /// `WDOG0` — reloading a watchdog from two owners is a watchdog nobody can reason about.
     Wdog,
     /// The `EMU` — energy mode transitions from two owners fight each other.
@@ -100,10 +102,11 @@ pub const SLOTS: [Slot; SLOT_COUNT] = [
     Slot::Acmp0,
     Slot::Aes,
     Slot::Eusart1,
+    Slot::Dma,
 ];
 
 /// How many slots there are, so the table and the enum cannot drift apart.
-pub const SLOT_COUNT: usize = 22;
+pub const SLOT_COUNT: usize = 23;
 
 impl Slot {
     /// The index of this slot in the table.
@@ -131,6 +134,7 @@ impl Slot {
             Slot::Acmp0 => 19,
             Slot::Aes => 20,
             Slot::Eusart1 => 21,
+            Slot::Dma => 22,
         }
     }
 }

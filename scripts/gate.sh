@@ -562,6 +562,18 @@ else
   fail "declares the PAC and never uses it:$pac_unused"
 fi
 
+echo "=== a DMA destination must be static (compile check) ==="
+# The soundness of `Transfer`/`Pending` lives in a signature: `&mut [T]` plus `Drop` reads as safe until
+# `core::mem::forget` removes the `Drop`. No runtime test can see that; the compiler can, and this refuses unless the
+# stack-buffer form is rejected *for the right reason*.
+if bash scripts/check-dma-soundness.sh --self-test >/tmp/gate-dma-self.log 2>&1 \
+   && bash scripts/check-dma-soundness.sh >/tmp/gate-dma.log 2>&1; then
+  pass "dma: $(tail -1 /tmp/gate-dma.log | sed 's/^PASS  //')"
+else
+  fail "dma: $(tail -1 /tmp/gate-dma.log 2>/dev/null || echo 'see /tmp/gate-dma.log')"
+  sed 's/^/      /' /tmp/gate-dma.log 2>/dev/null | tail -10
+fi
+
 echo "=== the README's first example, compiled ==="
 # The crate README is the crate's front page: it is what docs.rs shows first, and it is generated from a template, so
 # it can rot like any snippet. It had: six imports of which five were unused, a `let mut board` that never mutated,

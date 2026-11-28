@@ -34,8 +34,8 @@
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use defmt_rtt as _;
+use efr32mg2x_hal::board::Board;
 use efr32mg2x_hal::dma::irq::{self, Gate};
-use efr32mg2x_hal::dma::Dma;
 use efr32mg2x_hal::entry;
 use panic_probe as _;
 
@@ -108,13 +108,25 @@ fn etapa(i: usize, v: u32) {
 fn main() -> ! {
     mailbox::invalidate();
 
-    let mut dma = match Dma::take() {
-        Some(d) => {
+    // The controller now comes from the `Board`, which is the only entry point a product has. This example used to
+    // reach for `Dma::take()` on the raw peripherals -- the very shape the review called out: a HAL that keeps a
+    // peripheral to itself makes every user steal it.
+    let board = match Board::take() {
+        Some(board) => board,
+        None => {
+            mailbox::fail(b"dmairq: Board::take returned None");
+            loop {
+                cortex_m::asm::wfi();
+            }
+        }
+    };
+    let mut dma = match board.dma() {
+        Ok(d) => {
             etapa(1, 1);
             d
         }
-        None => {
-            etapa(1, 9);
+        Err(_) => {
+            mailbox::fail(b"dmairq: board.dma() was refused");
             loop {
                 cortex_m::asm::wfi();
             }
@@ -123,10 +135,14 @@ fn main() -> ! {
 
     // The deadline clock. `SysTick` counting core clocks; with a reload of 78 000 one tick is one millisecond if
     // the core runs at its maximum and a few if it does not. Only the number of ticks is read, never a duration.
-    let mut cp = match cortex_m::Peripherals::take() {
+    //
+    // `SYST` comes from the board now. Taking `cortex_m::Peripherals` before the board made `Board::take()` return
+    // `None`, and taking it after made `Peripherals::take()` return `None`: the board held them with no way to hand
+    // them back, and both orders were wrong. That is the review's finding 30, measured here.
+    let mut cp = match board.core_peripherals() {
         Some(p) => p,
         None => {
-            etapa(2, 9);
+            mailbox::fail(b"dmairq: core peripherals already taken from the board");
             loop {
                 cortex_m::asm::wfi();
             }
@@ -140,18 +156,25 @@ fn main() -> ! {
     cp.SYST.enable_counter();
     etapa(2, 1);
 
-    let mut ch0 = dma.channel0();
+    let mut ch0 = dma.channel0().expect("channel 0 is taken once");
 
     let mut src = [0u32; LEN];
     for (i, v) in src.iter_mut().enumerate() {
         *v = 0x5A5A_0000 | i as u32;
     }
 
+    // DMA destinations are `static`: a buffer the controller writes into has to outlive the program, so that
+    // `mem::forget` on the guard cannot leave the DMA writing into memory somebody else owns.
+    static mut DST_A: [u32; LEN] = [0u32; LEN];
+    static mut DST_B: [u32; LEN] = [0u32; LEN];
+    // SAFETY: single-threaded example, and each slice is taken once, for the duration of its own run.
+    // As a slice and moved, not reborrowed: a local reborrow of a `'static` reference is a local lifetime.
+    let dst_a: &'static mut [u32] = unsafe { &mut *core::ptr::addr_of_mut!(DST_A) };
+
     // ---- run 1: the gate open -------------------------------------------------------------------------------
-    let mut dst_a = [0u32; LEN];
     TICKS.store(0, Ordering::Relaxed);
     irq::reset(0);
-    let mut a = match ch0.start_interrupt(&src, &mut dst_a, Gate::Enabled) {
+    let mut a = match ch0.start_interrupt(&src, dst_a, Gate::Enabled) {
         Ok(p) => {
             etapa(3, 1);
             p
@@ -168,15 +191,22 @@ fn main() -> ! {
     let gate_a = irq::gate(0);
     let a_len = a.buffer().len();
     drop(a);
-    let a_moved = dst_a.iter().zip(src.iter()).filter(|(d, s)| d == s).count();
+    // Read the static again after the guard is gone: `&'static mut` was handed to the transfer, so the binding
+    // cannot be used twice. Single-threaded, and the transfer has been dropped.
+    // SAFETY: `DST_A` is not written by anything else in this image after the guard is dropped.
+    let a_moved = unsafe { (*core::ptr::addr_of!(DST_A)).iter() }
+        .zip(src.iter())
+        .filter(|(d, s)| d == s)
+        .count();
     let ticks_a = TICKS.load(Ordering::Relaxed);
     let irq_a = irq::entries();
     etapa(4, 1 + a_moved as u32 + 10 * wa.sleeps + 100 * ticks_a);
 
     // ---- run 2: the control, gate closed --------------------------------------------------------------------
-    let mut dst_b = [0u32; LEN];
+    // SAFETY: as above, for the second run's buffer.
+    let dst_b: &'static mut [u32] = unsafe { &mut *core::ptr::addr_of_mut!(DST_B) };
     TICKS.store(0, Ordering::Relaxed);
-    let mut b = match ch0.start_interrupt(&src, &mut dst_b, Gate::Closed) {
+    let mut b = match ch0.start_interrupt(&src, dst_b, Gate::Closed) {
         Ok(p) => {
             etapa(5, 1);
             p
@@ -192,7 +222,11 @@ fn main() -> ! {
     let wb = b.wait(|| TICKS.load(Ordering::Relaxed) > DEADLINE);
     let gate_b = irq::gate(0);
     drop(b);
-    let b_moved = dst_b.iter().zip(src.iter()).filter(|(d, s)| d == s).count();
+    // SAFETY: as for `DST_A`, after its own guard is dropped.
+    let b_moved = unsafe { (*core::ptr::addr_of!(DST_B)).iter() }
+        .zip(src.iter())
+        .filter(|(d, s)| d == s)
+        .count();
     let ticks_b = TICKS.load(Ordering::Relaxed);
     let irq_b = irq::entries() - irq_a;
     etapa(6, 1 + b_moved as u32 + 10 * wb.sleeps + 100 * ticks_b);

@@ -180,12 +180,15 @@ pub fn wait<D: Fn() -> bool>(channel: u8, expired: D) -> Wait {
 /// The borrow is the point: the controller writes into the buffer while the caller holds this guard, so safe code
 /// cannot take a second `&mut` to memory the hardware is still filling. Dropping it disables the channel, which is
 /// also what clears the flag a caller may have been waiting for.
-pub struct Pending<'a, T, const N: u8> {
+pub struct Pending<'a, T: 'static, const N: u8> {
     channel: &'a mut Channel<N>,
-    dst: &'a mut [T],
+    /// `'static` for the same reason as [`crate::cores::dma::Transfer`]: `core::mem::forget` is safe, and it removes the
+    /// `Drop` that stops the channel. A borrow would end anyway, leaving the controller writing into memory the caller
+    /// may already have handed to something else. A buffer that lives for the whole program cannot be.
+    dst: &'static mut [T],
 }
 
-impl<'a, T, const N: u8> Pending<'a, T, N> {
+impl<'a, T: 'static, const N: u8> Pending<'a, T, N> {
     /// Sleep until this transfer's `DONE` is recorded, or until the deadline expires.
     pub fn wait<D: Fn() -> bool>(&mut self, expired: D) -> Wait {
         wait(N, expired)
@@ -200,7 +203,7 @@ impl<'a, T, const N: u8> Pending<'a, T, N> {
     }
 }
 
-impl<T, const N: u8> Drop for Pending<'_, T, N> {
+impl<T: 'static, const N: u8> Drop for Pending<'_, T, N> {
     fn drop(&mut self) {
         // Disabling the channel is also what makes the caller's borrow valid again: nothing is left writing into
         // the buffer after this returns.
@@ -221,11 +224,11 @@ impl<const N: u8> Channel<N> {
     pub fn start_interrupt<'a, T>(
         &'a mut self,
         src: &[T],
-        dst: &'a mut [T],
+        dst: &'static mut [T],
         gate: Gate,
     ) -> Result<Pending<'a, T, N>, DmaError>
     where
-        T: TransferElement,
+        T: TransferElement + 'static,
     {
         if src.len() != dst.len() || src.is_empty() || src.len() > 2047 {
             return Err(DmaError::InvalidLength);

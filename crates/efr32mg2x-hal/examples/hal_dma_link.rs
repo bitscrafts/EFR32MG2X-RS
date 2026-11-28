@@ -125,7 +125,7 @@ fn main() -> ! {
         }
     };
     etapa(2, 1);
-    let mut ch0 = dma.channel0();
+    let mut ch0 = dma.channel0().expect("channel 0 is taken once");
 
     // ---- the chain ---------------------------------------------------------------------------------------------
     let src_a = [

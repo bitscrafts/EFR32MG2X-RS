@@ -30,17 +30,26 @@ pub trait Channel {
 }
 
 /// A running transfer. Dropping it stops the channel.
-pub struct Transfer<'a, T, C: Channel> {
-    buffer: &'a mut [T],
+pub struct Transfer<T: 'static, C: Channel> {
+    buffer: &'static mut [T],
     channel: C,
 }
 
-impl<'a, T, C: Channel> Transfer<'a, T, C> {
+impl<T: 'static, C: Channel> Transfer<T, C> {
     /// Start a transfer of `buffer` on `channel`.
     ///
-    /// The whole point is the signature: `buffer` is borrowed for `'a`, which is the lifetime of this value, so it cannot
-    /// be borrowed again while the transfer exists.
-    pub fn new(channel: C, buffer: &'a mut [T]) -> Self {
+    /// ## Why `'static`, and not a borrow
+    ///
+    /// This used to hold `&'a mut [T]`, with the argument that the borrow ends when the value does and `Drop` stops the
+    /// channel first. `core::mem::forget` is safe, and it breaks exactly that: the value is never dropped, the channel
+    /// keeps writing, and the borrow ends anyway -- so the caller may hand the same memory to something else while
+    /// the DMA is still filling it. That is undefined behaviour reachable from safe code, which no amount of care in
+    /// `Drop` can fix, because `Drop` is what `forget` removes.
+    ///
+    /// A buffer that lives for the whole program cannot be handed to anything else. The cost is written down rather
+    /// than hidden: a DMA destination must be a `static`, which is what a ring buffer already is. The blocking
+    /// `Channel::transfer` keeps taking any `&mut [T]`, because it does not return before the transfer is over.
+    pub fn new(channel: C, buffer: &'static mut [T]) -> Self {
         let bytes = core::mem::size_of_val(buffer);
         let dst = buffer.as_mut_ptr() as *mut u8;
         let mut channel = channel;
@@ -63,7 +72,7 @@ impl<'a, T, C: Channel> Transfer<'a, T, C> {
     }
 
     /// Stop the channel now, keeping the buffer.
-    pub fn finish(mut self) -> &'a mut [T] {
+    pub fn finish(mut self) -> &'static mut [T] {
         self.channel.stop();
         // Take the buffer out and forget `self` so `Drop` does not stop a channel twice.
         let buffer = core::mem::take(&mut self.buffer);
@@ -72,7 +81,7 @@ impl<'a, T, C: Channel> Transfer<'a, T, C> {
     }
 }
 
-impl<T, C: Channel> Drop for Transfer<'_, T, C> {
+impl<T: 'static, C: Channel> Drop for Transfer<T, C> {
     fn drop(&mut self) {
         self.channel.stop();
     }
@@ -82,6 +91,7 @@ impl<T, C: Channel> Drop for Transfer<'_, T, C> {
 mod tests {
     extern crate std;
     use super::*;
+    use std::boxed::Box;
     use std::cell::RefCell;
 
     /// A channel that records every call, so "stopped exactly once" is a measurement and not a hope.
@@ -136,9 +146,9 @@ mod tests {
     #[test]
     fn a_transfer_starts_and_is_stopped_when_it_is_dropped() {
         let calls = std::rc::Rc::new(RefCell::new([0u8; 8]));
-        let mut buffer = [0u8; 16];
+        let buffer: &'static mut [u8; 16] = Box::leak(Box::new([0u8; 16]));
         {
-            let transfer = Transfer::new(Recorder::new(calls.clone()), &mut buffer);
+            let transfer = Transfer::new(Recorder::new(calls.clone()), buffer);
             assert_eq!(transfer.len_bytes(), 16, "the whole buffer is covered");
         }
         let log = calls.borrow();
@@ -150,9 +160,9 @@ mod tests {
     #[test]
     fn dropping_a_finished_transfer_does_not_stop_the_channel_twice() {
         let calls = std::rc::Rc::new(RefCell::new([0u8; 8]));
-        let mut buffer = [1u8; 4];
+        let buffer: &'static mut [u8; 4] = Box::leak(Box::new([1u8; 4]));
         {
-            let transfer = Transfer::new(Recorder::new(calls.clone()), &mut buffer);
+            let transfer = Transfer::new(Recorder::new(calls.clone()), buffer);
             let returned = transfer.finish();
             assert_eq!(
                 returned, &mut [1u8; 4],
@@ -166,8 +176,8 @@ mod tests {
     #[test]
     fn the_buffer_is_readable_but_not_writable_while_the_transfer_runs() {
         let calls = std::rc::Rc::new(RefCell::new([0u8; 8]));
-        let mut buffer = [7u8; 3];
-        let transfer = Transfer::new(Recorder::new(calls), &mut buffer);
+        let buffer: &'static mut [u8; 3] = Box::leak(Box::new([7u8; 3]));
+        let transfer = Transfer::new(Recorder::new(calls), buffer);
         assert_eq!(
             transfer.buffer(),
             &[7u8; 3],
@@ -182,16 +192,16 @@ mod tests {
     fn the_borrow_keeps_safe_code_out_of_the_buffer() {
         // This does not compile, and that is the measurement:
         //
-        //     let mut buffer = [0u8; 16];
-        //     let transfer = Transfer::new(Recorder::new(calls), &mut buffer);
+        //     let buffer: &'static mut [u8; 16] = Box::leak(Box::new([0u8; 16]));
+        //     let transfer = Transfer::new(Recorder::new(calls), buffer);
         //     buffer[0] = 1;                  // error[E0503]: cannot use `buffer` because it was mutably borrowed
         //     let _ = transfer;
         //
         // The assertion below is the runtime shadow of that rule: while a transfer exists, the only way to the buffer is
         // through it.
         let calls = std::rc::Rc::new(RefCell::new([0u8; 8]));
-        let mut buffer = [0u8; 16];
-        let transfer = Transfer::new(Recorder::new(calls), &mut buffer);
+        let buffer: &'static mut [u8; 16] = Box::leak(Box::new([0u8; 16]));
+        let transfer = Transfer::new(Recorder::new(calls), buffer);
         assert_eq!(transfer.buffer().len(), 16);
     }
 }
@@ -225,6 +235,7 @@ impl<'a, T, C: Channel> LeakyTransfer<'a, T, C> {
 mod control {
     extern crate std;
     use super::*;
+    use std::boxed::Box;
 
     /// A recorder for the control, which must be able to say "started, never stopped".
     ///
@@ -259,14 +270,14 @@ mod control {
     /// and could not be re-run.
     #[test]
     fn the_control_never_stops() {
-        let mut buffer = [0u8; 8];
+        let buffer: &'static mut [u8; 8] = Box::leak(Box::new([0u8; 8]));
         {
             let leaky = LeakyTransfer::start(
                 Counting {
                     started: 0,
                     stopped: 0,
                 },
-                &mut buffer,
+                buffer,
             );
             assert_eq!(leaky.buffer().len(), 8, "the control owns the buffer");
         }

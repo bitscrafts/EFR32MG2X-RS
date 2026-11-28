@@ -45,13 +45,14 @@ fn main() {
     // 1. Dropped while running: one start, one stop.
     let dropped = Rc::new(RefCell::new(Vec::new()));
     {
-        let mut buffer = [0u8; 32];
+        // `'static`, because a DMA destination is: a buffer the controller writes into cannot be handed out twice.
+        let buffer: &'static mut [u8; 32] = Box::leak(Box::new([0u8; 32]));
         let transfer = Transfer::new(
             Recorder {
                 events: dropped.clone(),
                 running: false,
             },
-            &mut buffer,
+            buffer,
         );
         println!("bytes covered : {}", transfer.len_bytes());
     }
@@ -63,14 +64,14 @@ fn main() {
 
     // 2. Finished explicitly: the buffer comes back and the channel is stopped exactly once.
     let finished = Rc::new(RefCell::new(Vec::new()));
-    let mut buffer = [1u8; 8];
+    let buffer: &'static mut [u8; 8] = Box::leak(Box::new([1u8; 8]));
     {
         let transfer = Transfer::new(
             Recorder {
                 events: finished.clone(),
                 running: false,
             },
-            &mut buffer,
+            buffer,
         );
         let returned = transfer.finish();
         if returned.len() != 8 {

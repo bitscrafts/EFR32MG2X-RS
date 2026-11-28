@@ -134,6 +134,9 @@ pub struct Dma {
     _ldma: pac::LdmaS,
 }
 
+/// Whether channel 0 has been handed out. One channel, one owner: see [`Dma::channel0`].
+static CHANNEL0_TAKEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
 impl Dma {
     /// Creates a new DMA controller
     ///
@@ -193,19 +196,28 @@ impl Dma {
         Self { _ldma: ldma }
     }
 
-    /// Returns a mutable reference to Channel 0
+    /// Take channel 0, once.
+    ///
+    /// This used to return a fresh `Channel<0>` on every call, and the type claimed what it could not promise: two of
+    /// them program the same registers, and the second `Drop` stops the first one's transfer. A channel that can be
+    /// taken twice is not a channel, it is a handle to somebody else's transfer.
+    ///
+    /// `None` means it has already been taken; give it back by dropping the one you have.
     ///
     /// # Example
     ///
     /// ```rust,no_run
     /// let mut dma = Dma::new(dp.ldma_s);
-    /// let mut ch0 = dma.channel0();
+    /// let mut ch0 = dma.channel0().expect("channel 0 is taken once");
     /// ```
-    pub fn channel0(&mut self) -> Channel<0> {
-        Channel {
+    pub fn channel0(&mut self) -> Option<Channel<0>> {
+        if CHANNEL0_TAKEN.swap(true, core::sync::atomic::Ordering::SeqCst) {
+            return None;
+        }
+        Some(Channel {
             transfer_running: false,
             _marker: core::marker::PhantomData,
-        }
+        })
     }
 }
 
@@ -310,11 +322,11 @@ impl<const N: u8> Channel<N> {
     pub fn start_peripheral_to_memory<'a, T>(
         &'a mut self,
         peripheral_addr: u32,
-        buffer: &'a mut [T],
+        buffer: &'static mut [T],
         request: PeripheralRequest,
-    ) -> Result<crate::cores::dma::Transfer<'a, T, &'a mut Self>, DmaError>
+    ) -> Result<crate::cores::dma::Transfer<T, &'a mut Self>, DmaError>
     where
-        T: TransferElement,
+        T: TransferElement + 'static,
     {
         if buffer.is_empty() || buffer.len() > 2047 {
             return Err(DmaError::InvalidLength);
