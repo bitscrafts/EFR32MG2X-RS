@@ -86,17 +86,17 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - `Board::dma()` hands the controller out, with its slot and its clock gate, and `examples/hal_dma_irq.rs` now runs entirely through the board instead of `Dma::take()` on the raw peripherals.
 - done when: `dmairq: ok=1 n=2047 am=2047 irq=1 sp=1 tk=0 g=1 ad=1 af=0 cm=2047 cirq=0 csp=6 ctk=6 cg=0 cd=0 cf=1` -- the same numbers as before the change, with the copy, the gate and the control all intact.
 
-### R11 -- CLOSED (commit before this line's)
+### R11 -- CLOSED
 
 - review: 8
-- closed by: the commit that carries this line's predecessor
+- closed by: `b040e87` (see the note on attribution at the end of this file)
 - The wait for HFRCOEM23 was bounded and its result thrown away, and the IADC clock was then pointed at it anyway -- which on this part faults on the first `CTRL` write (`0x49004008`). It returns a result now, and both hand-outs (`adc`, `converter`) propagate it; the two copies of that wait became one.
 - done when: both paths still measure what they did (`adcgpio: ... up=4 off=0`, `mic: dez leituras de um segundo`, PASS). **Not proven**: the refusal is not drivable on this bench -- HFRCOEM23 comes up every time -- so the evidence is the type plus the bounded loop, written down rather than dressed up.
 
-### R12 -- CLOSED for finding 14 (this commit); 13 still open
+### R12 -- CLOSED for finding 14; 13 still open
 
 - review: 13, 14
-- closed by: the commit that carries this line
+- closed by: `b040e87`
 - `read_on` read `SINGLEDATA`, which mirrors the head of the single-conversion FIFO without popping it: a second read returned the first conversion, for ever. It reads `SINGLEFIFODATA` now, which pops.
 - done when: `adcfifo: ok=1 popped=1 again=1` -- the FIFO count is 0 after the read, twice. The control, the same instrument against `SINGLEDATA`, reads `popped=0 again=0`: the FIFO stays full and every read is the same conversion.
 - **Open**: finding 13 (`Converter` is `Copy`, so a copy can skip the claim table) is a separate change and stays in this row until it is done.
@@ -107,7 +107,9 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - `EdgeWatch::bind` still has the `debug_assert` that `set_mode` was fixed for, so a release build rewrites another channel. Mode writes are read-modify-write.
 - done when: A host test binds an out-of-range pin and gets `Err`; GPIO mode and edge-select writes are one store or inside a critical section, and the doc says which.
 
-### R14 -- OPEN
+### R14 -- CLOSED
+
+- closed by: `b040e87`
 
 - review: 19
 - Any number of `Pin` handles can drive one pin, from `Board` and from a free function that needs no `Board`.
@@ -179,3 +181,17 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - review: --
 - My own measurement: 14 of 17 error types cannot be printed, so a product cannot log why a call failed.
 - done when: Every public error type implements `Display` and, behind `defmt`, `defmt::Format`; a script counts 17 of 17.
+
+## Note on attribution
+
+Rows R11 and R12 and R13 each had their own commit prepared, and each was **refused by the gate** -- not for the row,
+for the tree: the gate ran while the next row's edit was already in the working tree, so it compiled a HAL with a
+half-applied change. R11's commit was refused because `adc/mod.rs` had just been given `fifodata`, a method the PAC
+does not have under that name; R12's because the module README had no row for `fifo_count` yet; R13's because two
+README rows and the README snippet's new `.expect` were still missing. The fixes landed, the tree went green, and all
+four rows went in together as `b040e87`.
+
+The lesson is in the order of the two operations, not in the rows: **a background commit is a read of the tree, and
+editing the tree while it runs means the gate tests something nobody is proposing to commit.** The rows are closed
+and the code is measured; the history is one commit where it could have been four, and saying so is cheaper than a
+history that pretends otherwise.
