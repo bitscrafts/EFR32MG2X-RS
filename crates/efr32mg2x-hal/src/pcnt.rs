@@ -62,6 +62,7 @@ pub enum Edge {
 
 /// Why the counter refused what it was asked to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// The PRS consumer's channel field is four bits; there is no asynchronous channel above 15.
     NoSuchChannel,
@@ -401,5 +402,13 @@ impl<'a> Pcnt<'a> {
             self.regs.ctrl().read().bits(),
             self.regs.status().read().bits(),
         )
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::NoSuchChannel => "pcnt: no such channel",
+        })
     }
 }

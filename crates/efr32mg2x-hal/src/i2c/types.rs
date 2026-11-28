@@ -33,6 +33,7 @@ pub enum Speed {
 
 /// I2C errors
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Address or data not acknowledged (NACK received)
     Nack,

@@ -22,6 +22,7 @@ use crate::pac;
 
 /// Why the PRS refused what it was asked to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// There is no asynchronous channel above 15: `ASYNC_SWPULSE` is sixteen bits.
     NoSuchChannel,
@@ -149,5 +150,14 @@ impl Prs {
         }
         // SAFETY: as in `connect`; a read of one of the sixteen channel words inside the block.
         Some(unsafe { core::ptr::read_volatile(channel_ptr(channel)) })
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::NoSuchChannel => "prs: no such channel",
+            Self::NoSuchPin => "prs: no such pin",
+        })
     }
 }

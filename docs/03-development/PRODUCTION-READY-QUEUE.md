@@ -270,11 +270,21 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - The `mg24` feature cannot be turned off and the manifest says the opposite; the PAC imposes the linker layout and the HAL ships a second copy.
 - done when: Turning `mg24` off still builds (or the manifest says why it cannot); the HAL does not carry a second `device.x`.
 
-### R24 -- OPEN
+### R24 -- CLOSED for `Display`, 2026-11-28 (the wording is a follow-up)
 
 - review: --
-- My own measurement: 14 of 17 error types cannot be printed, so a product cannot log why a call failed.
-- done when: Every public error type implements `Display` and, behind `defmt`, `defmt::Format`; a script counts 17 of 17.
+- My own measurement: 14 of 17 error types could not be printed, so a product could not log why a call failed.
+- What closed it: `Display` for every error type in the crate, enforced by a test that fails to compile if one is
+  removed (`error_display_tests::every_error_type_can_be_printed`, 21 public paths), and a second test that the text is
+  the driver's own words rather than an empty string. On the board:
+  `errors: ok=1 printed=4 len=74 control_empty=1 text=I2C NACK received;SPI overrun error;adc: timeout;Invalid duty cycle value;`
+  -- and the control (`control_empty=1`) is what proves the text came from `Display` and not from the buffer.
+- `defmt::Format` is derived for the same types behind a new `defmt` feature, which is what makes the removal that
+  started this row impossible to repeat silently: the note in `timer/types.rs` said an implementation had been removed
+  "to avoid feature flag warnings", and nothing failed, so nobody knew. It is a feature now, not a deletion.
+- **Open half**: 17 of the 21 messages were generated from their variant names, so they read as `adc: timeout` while the
+  hand-written ones read as `I2C NACK received`. They are true and they name the reason; they are not yet all in one
+  voice, and that is a wording pass, not a correctness one.
 
 ## Note on attribution
 

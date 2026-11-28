@@ -20,6 +20,7 @@ pub enum TransferSize {
 ///
 /// Errors that can occur during DMA operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DmaError {
     /// Source and destination slices have different lengths, or length is invalid (0 or >2047)
     InvalidLength,
@@ -103,4 +104,16 @@ impl TransferElement for u32 {
 
 impl TransferElement for i32 {
     const SIZE: TransferSize = TransferSize::Word;
+}
+
+impl core::fmt::Display for DmaError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidLength => "dma: invalid length",
+            Self::Busy => "dma: busy",
+            Self::Timeout => "dma: timeout",
+            Self::Unsupported => "dma: unsupported",
+            Self::InvalidAddress => "dma: invalid address",
+        })
+    }
 }

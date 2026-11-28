@@ -95,6 +95,7 @@ impl Input {
 
 /// Why a conversion cannot be described.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum AdcError {
     /// There is no pin 16 on a 16-pin port.
     NoSuchPin,

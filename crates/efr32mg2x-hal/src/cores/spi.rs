@@ -24,6 +24,7 @@ pub const SDIV_SHIFT: u32 = 24;
 
 /// Why a synchronous divider could not be produced.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DividerError {
     /// A zero clock or bit rate.
     Zero,
@@ -309,6 +310,7 @@ impl Mode {
 
 /// Why a slave's receive slot could not take a word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SlaveError {
     /// A word arrived while the previous one had not been read.
     ///

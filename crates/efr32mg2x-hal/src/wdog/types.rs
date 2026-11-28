@@ -4,6 +4,7 @@
 
 /// WDOG Error Types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Configuration is locked, cannot modify
     Locked,
@@ -185,5 +186,16 @@ impl WdogConfig {
     pub fn warning_only(mut self) -> Self {
         self.reset_disable = true;
         self
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Locked => "wdog: locked",
+            Self::InvalidPeriod => "wdog: invalid period",
+            Self::AlreadyEnabled => "wdog: already enabled",
+            Self::SyncTimeout => "wdog: sync timeout",
+        })
     }
 }

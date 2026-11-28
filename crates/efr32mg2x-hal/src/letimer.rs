@@ -62,6 +62,7 @@ pub enum Channel {
 
 /// Why a `LETIMER0` operation was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// A compare at or above `TOP` is unreachable: the counter never reaches it, so the flag never sets.
     CompareAtOrAboveTop {
@@ -310,5 +311,15 @@ impl Letimer {
         // the word is built from the block's own flag bits; the alias block is the one every peripheral in this family
         // has (`pac::aliases`, where the SVD does not describe it).
         unsafe { pac::aliases::clr(base, IF_OFFSET, bits) };
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::CompareAtOrAboveTop { .. } => "letimer: compare at or above top",
+            Self::TopBelowCompare { .. } => "letimer: top below compare",
+            Self::TopTooSmall => "letimer: top too small",
+        })
     }
 }

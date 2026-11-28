@@ -4,3 +4,12 @@ version = "0.1.0"
 edition = "2021"
 description = "The RADIOAES scatter-gather words and the published AES-128 known answers, as host-testable arithmetic"
 license = "MIT OR Apache-2.0"
+
+[features]
+# The files this crate includes by `#[path]` live in the HAL, and they derive `defmt::Format` behind this feature.
+# Without declaring it here, `cfg_attr(feature = "defmt")` is an unexpected condition inside the shared source.
+defmt = ["dep:defmt"]
+
+[dependencies.defmt]
+version = "1.2"
+optional = true

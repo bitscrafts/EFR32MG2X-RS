@@ -75,6 +75,7 @@ impl Em01Source {
 
 /// Why a clock-source operation was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// `HFRCOEM23` never reported `STATUS.RDY`, so its `CAL` value would be a guess.
     HfrcoEm23NotReady,
@@ -210,4 +211,14 @@ pub fn hfrcoem23_cal() -> u32 {
     // SAFETY: one read of the block's calibration register, which is only written by a trim this crate never applies.
     let osc = unsafe { pac::Hfrcoem23S::steal() };
     osc.cal().read().bits()
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::HfrcoEm23NotReady => "clock: hfrco em23 not ready",
+            Self::NotSelected { .. } => "clock: not selected",
+            Self::BandOutOfTable { .. } => "clock: band out of table",
+        })
+    }
 }

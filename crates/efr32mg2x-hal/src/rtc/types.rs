@@ -6,6 +6,7 @@
 ///
 /// Errors that can occur during RTC operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Counter value would overflow
     Overflow,
@@ -35,3 +36,13 @@ pub enum ClockSource {
 /// For more complex time/date handling, use external crates or implement
 /// conversion functions in your application.
 pub type Seconds = u32;
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Overflow => "rtc: overflow",
+            Self::Locked => "rtc: locked",
+            Self::Timeout => "rtc: timeout",
+        })
+    }
+}

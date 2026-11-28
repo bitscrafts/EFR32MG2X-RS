@@ -74,6 +74,7 @@ impl Config {
 
 /// ADC errors
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Conversion timeout
     Timeout,
@@ -94,4 +95,14 @@ pub enum Trigger {
     Software,
     /// A positive edge on this asynchronous PRS channel converts once.
     PrsPositiveEdge(u8),
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Timeout => "adc: timeout",
+            Self::InvalidChannel => "adc: invalid channel",
+            Self::Triggered => "adc: triggered",
+        })
+    }
 }

@@ -37,6 +37,9 @@ optional = true
 
 [features]
 default = ["mg24"]
+# Printing an error is a product decision, not a library one: the crate derives `defmt::Format` for every error type
+# behind this feature, so a product that logs gets variant names and fields, and one that does not pays nothing.
+defmt = ["dep:defmt"]
 # The device, forwarded to the PAC. Turning it off without naming another one fails to compile inside the PAC, which is
 # where the register map lives -- no second guard is needed here.
 mg24 = ["efr32mg2x-pac/mg24"]
@@ -45,6 +48,10 @@ rt = ["efr32mg2x-pac/rt", "cortex-m-rt"]
 # transmit timeout, which needs a block whose clock is off. Never enable this in a product: it defeats the guard that
 # says a caller cannot name a peripheral the board has not handed out. Every item behind it is documented as a test
 # hook, and the gate builds the examples that use it with the feature on purpose.
+
+[dependencies.defmt]
+version = "1.2"
+optional = true
 
 [dev-dependencies]
 # Examples are applications: they may compose the HAL with an algorithm crate.
@@ -86,3 +93,203 @@ required-features = ["rt"]
 name = "hal_pcnt_request"
 required-features = ["rt"]
 # `doc` is not a key for an example target: the description lives in the file's own header.
+
+[[example]]
+name = "hal_acmp_ladder"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_adc_fifo"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_adc_prs_gpio"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_adc_prs_timer"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_adc_prs_trigger"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_adc_read"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_aes_kat"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_burtc_backup"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_cmu_sources"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_delay_clock"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_delay_handles"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_dma_irq"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_dma_link"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_dma_stop"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_em2_door"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_em2_sleep"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_emu_voltage"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_errors_print"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_eusart1_loopback"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_eusart_loopback"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_gpcrc"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_gpio_interrupt"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_hfxo"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_i2c_async"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_i2c_bitbang"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_i2c_hardware_imu"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_i2c_recovery"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_imu_read"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_led_blink"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_letimer_compare"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_mic_level"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_mvp_bench"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_no_board"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_one_of_each"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_pcnt_gpio"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_rtt_hello"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_spi_loopback"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_spi_masters"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_sysrtc_overflow"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_sysrtc_sync"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_sysrtc_wide"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_sysrtc_wrap"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_timer0_pwm"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_timer0_repacing"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_timer_compare"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_timer_instances"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_timer_ticks"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_usart_link"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_usart_rx_recovery"
+required-features = ["rt"]
+
+[[example]]
+name = "hal_wdog_feed"
+required-features = ["rt"]

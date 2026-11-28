@@ -78,6 +78,7 @@ pub struct Level {
 
 /// Errors reported when the converter cannot be configured.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum MicError {
     /// The converter is stuck in `EN.DISABLING` (survives a core reset; needs a
     /// power cycle).
@@ -526,4 +527,15 @@ pub fn isqrt(value: u32) -> u32 {
         y = (x + value / x) / 2;
     }
     x
+}
+
+impl core::fmt::Display for MicError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::StuckDisabling => "microphone: stuck disabling",
+            Self::ConversionsWontStop => "microphone: conversions wont stop",
+            Self::WriteNotPublished => "microphone: write not published",
+            Self::PeriodOutOfRange => "microphone: period out of range",
+        })
+    }
 }

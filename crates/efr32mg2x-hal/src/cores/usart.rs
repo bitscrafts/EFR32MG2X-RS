@@ -18,6 +18,7 @@ pub const MAX_DIV: u32 = (1 << 20) - 1;
 
 /// Why a divider could not be produced.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DividerError {
     /// A zero baud rate or oversample factor.
     Zero,

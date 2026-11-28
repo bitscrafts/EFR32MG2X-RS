@@ -266,3 +266,13 @@ impl<B: I2cBus> Bme68x<B> {
         self.bus
     }
 }
+
+impl core::fmt::Display for SensorError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Bus(..) => "sensors: bus",
+            Self::NotABme68x(..) => "sensors: not a bme68x",
+            Self::NoData => "sensors: no data",
+        })
+    }
+}

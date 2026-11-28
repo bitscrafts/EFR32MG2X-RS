@@ -30,6 +30,7 @@ pub const PIN_MAX: u8 = 15;
 
 /// A port/pin pair that cannot exist on this part.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum RouteError {
     /// The part has ports PA to PD; anything above is a typo, not a fourth bit.
     PortDoesNotExist(u8),
@@ -178,5 +179,14 @@ mod tests {
                 assert_ne!(a.value(), b.value(), "{a:?} and {b:?} share a value");
             }
         }
+    }
+}
+
+impl core::fmt::Display for RouteError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::PortDoesNotExist(..) => "route: port does not exist",
+            Self::PinDoesNotExist(..) => "route: pin does not exist",
+        })
     }
 }

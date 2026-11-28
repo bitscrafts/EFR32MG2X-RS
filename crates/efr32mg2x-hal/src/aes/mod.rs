@@ -38,6 +38,7 @@ const STATUS_POLLS: u32 = 4_000_000;
 
 /// Why an `RADIOAES` operation was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// The crypto core did not identify itself: `BA411E_HW_CFG_1` read as all-zero or all-ones, which is a block that is
     /// not clocked or not there, not a config word.
@@ -287,5 +288,14 @@ impl Aes {
     #[must_use]
     pub fn core_config(&self) -> u32 {
         self.regs.ba411e_hw_cfg_1().read().bits()
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::NotPresent { .. } => "aes: not present",
+            Self::NeverDone { .. } => "aes: never done",
+        })
     }
 }

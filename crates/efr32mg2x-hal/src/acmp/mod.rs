@@ -38,6 +38,7 @@ const SYNC_POLLS: u32 = 2_000_000;
 
 /// Why an `ACMP0` operation was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// `EN` was written and `STATUS.ACMPRDY` never came up.
     NeverReady,
@@ -328,5 +329,17 @@ impl Acmp0 {
             }
         }
         Ok(())
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::NeverReady => "acmp: never ready",
+            Self::NeverDisabled => "acmp: never disabled",
+            Self::NeverReset => "acmp: never reset",
+            Self::InputsRefused { .. } => "acmp: inputs refused",
+            Self::NoSuchPin { .. } => "acmp: no such pin",
+        })
     }
 }

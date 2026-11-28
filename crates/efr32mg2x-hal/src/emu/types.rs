@@ -119,6 +119,7 @@ pub enum IoRetentionMode {
 ///
 /// Errors that can occur during EMU operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Voltage scaling operation failed
     ///
@@ -136,4 +137,14 @@ pub enum Error {
     ///
     /// Voltage scaling did not complete within the expected time.
     Timeout,
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::VoltageScaleFailed => "emu: voltage scale failed",
+            Self::Locked => "emu: locked",
+            Self::Timeout => "emu: timeout",
+        })
+    }
 }

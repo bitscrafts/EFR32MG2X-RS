@@ -47,6 +47,7 @@ const INSTR0CFG1: u32 = 0x22B8_6A09;
 
 /// What can go wrong, named.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// The block never left `DISABLING`, so no configuration write would land.
     StuckDisabling,
@@ -214,5 +215,16 @@ impl Mvp {
             }
         }
         Ok(())
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::StuckDisabling => "mvp: stuck disabling",
+            Self::NeverIdle => "mvp: never idle",
+            Self::LengthMismatch => "mvp: length mismatch",
+            Self::LengthOutOfRange => "mvp: length out of range",
+        })
     }
 }

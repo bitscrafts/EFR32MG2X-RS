@@ -49,6 +49,7 @@ pub struct Motion {
 
 /// Errors from the IMU.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ImuError {
     /// The transport failed.
     Bus(BusError),
@@ -220,5 +221,14 @@ impl<B: I2cBus> Lsm6ds3trc<B> {
     /// Give the bus back.
     pub fn free(self) -> B {
         self.bus
+    }
+}
+
+impl core::fmt::Display for ImuError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Bus(..) => "sensors: bus",
+            Self::NotAnLsm6ds3(..) => "sensors: not an lsm6ds3",
+        })
     }
 }

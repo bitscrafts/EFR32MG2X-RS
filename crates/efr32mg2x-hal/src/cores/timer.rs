@@ -37,6 +37,7 @@ pub fn elapsed_with_wraps(from: u16, to: u16, wraps: u32) -> u32 {
 
 /// Why a captured value cannot be turned into an interval.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum CaptureError {
     /// Nothing has been captured since the last read.
     Nothing,
@@ -182,6 +183,7 @@ pub const MAX_TOP: u32 = 0xFFFF;
 
 /// Why a period cannot be produced.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum TimerError {
     /// A zero clock or wanted frequency.
     Zero,

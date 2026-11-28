@@ -63,6 +63,7 @@ impl<B: I2cBus> I2cBus for SharedBus<'_, B> {
 
 /// Errors a bus implementation can report.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum BusError {
     /// The device did not acknowledge its address.
     NoAck,

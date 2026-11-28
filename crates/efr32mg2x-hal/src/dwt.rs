@@ -28,6 +28,7 @@ use cortex_m::peripheral::DWT;
 /// Not a hardware fault: it is the normal state of this part when no debug session is attached. Read it as "this
 /// instrument is unavailable here", not as "the code is broken".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum DwtError {
     /// `CYCCNT` did not change over the probe window; the debug domain is almost certainly powered down.
     NotRunning,
@@ -91,4 +92,12 @@ pub fn cycles_to_us(cycles: u32, sysclk_hz: u32) -> u32 {
         return 0;
     }
     ((u64::from(cycles) * 1_000_000) / u64::from(sysclk_hz)) as u32
+}
+
+impl core::fmt::Display for DwtError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::NotRunning => "dwt: not running",
+        })
+    }
 }

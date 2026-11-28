@@ -109,6 +109,7 @@ pub enum BitOrder {
 
 /// SPI errors
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Overrun error (data received before previous data was read)
     Overrun,

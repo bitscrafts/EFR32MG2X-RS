@@ -67,6 +67,7 @@ pub struct ClockConfig {
 
 /// Clock configuration errors
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ClockError {
     /// HFXO failed to stabilize within timeout
     HfxoTimeout,

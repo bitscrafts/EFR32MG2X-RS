@@ -44,6 +44,7 @@ const SYNC_POLLS: u32 = 1_000_000;
 
 /// Why a `BURTC` operation was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// `CNTPRESC` is four bits: 0 (divide by 1) to 15 (divide by 32768).
     PrescalerOutOfRange {
@@ -312,5 +313,18 @@ impl Burtc {
     #[must_use]
     pub fn status(&self) -> u32 {
         self.regs.status().read().bits()
+    }
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::PrescalerOutOfRange { .. } => "burtc: prescaler out of range",
+            Self::PrescalerRefused { .. } => "burtc: prescaler refused",
+            Self::NeverStarted => "burtc: never started",
+            Self::NeverStopped => "burtc: never stopped",
+            Self::NeverEnabled => "burtc: never enabled",
+            Self::NeverDisabled => "burtc: never disabled",
+        })
     }
 }

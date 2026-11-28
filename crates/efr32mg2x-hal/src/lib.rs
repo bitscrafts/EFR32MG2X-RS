@@ -171,3 +171,79 @@ pub mod prelude {
     /// Re-export embedded-hal SPI trait
     pub use embedded_hal::spi::SpiBus as _embedded_hal_spi_SpiBus;
 }
+
+#[cfg(test)]
+mod error_display_tests {
+    /// Every error type a product can meet, named once by its **public** path, so that removing a `Display`
+    /// implementation is a compile error rather than a comment nobody reads.
+    ///
+    /// This exists because a `defmt::Format` implementation was removed from `timer/types.rs` and replaced by a note
+    /// saying it had been removed. Nothing failed, so nothing told anyone. A note is not a check; this is.
+    #[test]
+    fn every_error_type_can_be_printed() {
+        fn printable<T: core::fmt::Display>() {}
+        printable::<crate::acmp::Error>();
+        printable::<crate::adc::Error>();
+        printable::<crate::aes::Error>();
+        printable::<crate::burtc::Error>();
+        printable::<crate::clock::ClockError>();
+        printable::<crate::cores::i2c::Error>();
+        printable::<crate::dma::DmaError>();
+        printable::<crate::dwt::DwtError>();
+        printable::<crate::emu::Error>();
+        printable::<crate::i2c::Error>();
+        printable::<crate::letimer::Error>();
+        printable::<crate::microphone::MicError>();
+        printable::<crate::mvp::Error>();
+        printable::<crate::pcnt::Error>();
+        printable::<crate::prs::Error>();
+        printable::<crate::route::RouteError>();
+        printable::<crate::rtc::Error>();
+        printable::<crate::rtc::pcf8563::RtcError>();
+        printable::<crate::spi::Error>();
+        printable::<crate::timer::Error>();
+        printable::<crate::wdog::Error>();
+    }
+
+    /// The text is the driver's own words, not a placeholder: a `Display` that prints nothing would pass the check
+    /// above and be worth nothing.
+    #[test]
+    fn the_text_comes_from_the_driver() {
+        assert!(texto_de(&crate::adc::Error::Timeout).contains("timeout"));
+        assert!(texto_de(&crate::i2c::Error::Nack)
+            .to_ascii_lowercase()
+            .contains("nack"));
+    }
+
+    fn texto_de<T: core::fmt::Display>(valor: &T) -> Texto {
+        use core::fmt::Write as _;
+        struct Sink<'a>(&'a mut Texto);
+        impl core::fmt::Write for Sink<'_> {
+            fn write_str(&mut self, s: &str) -> core::fmt::Result {
+                self.0 .0.s(s.as_bytes());
+                Ok(())
+            }
+        }
+        let mut t = Texto(crate::record::Record::<96>::new());
+        let _ = write!(Sink(&mut t), "{valor}");
+        t
+    }
+
+    struct Texto(crate::record::Record<96>);
+
+    impl Texto {
+        fn as_str(&self) -> &str {
+            core::str::from_utf8(self.0.bytes()).unwrap_or("")
+        }
+
+        fn contains(&self, agulha: &str) -> bool {
+            self.as_str().contains(agulha)
+        }
+
+        fn to_ascii_lowercase(&self) -> Texto {
+            let mut r = crate::record::Record::<96>::new();
+            r.s(self.as_str().to_ascii_lowercase().as_bytes());
+            Texto(r)
+        }
+    }
+}

@@ -22,6 +22,7 @@ pub mod slave;
 /// The errors a bus can report. Mirrors the HAL's `i2c::Error`; the HAL maps one to the other so this crate stays
 /// independent of any register access.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Address or data not acknowledged.
     Nack,
@@ -295,4 +296,15 @@ pub fn write_read_the_defective_way<B: Bus + ?Sized>(
     }
     bus.stop()?;
     Ok(())
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Nack => "i2c: nack",
+            Self::Bus => "i2c: bus",
+            Self::InvalidData => "i2c: invalid data",
+            Self::Timeout => "i2c: timeout",
+        })
+    }
 }

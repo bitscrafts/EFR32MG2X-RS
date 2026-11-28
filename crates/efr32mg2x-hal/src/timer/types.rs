@@ -81,6 +81,7 @@ impl PwmChannel {
 
 /// Timer/PWM errors
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// Invalid frequency configuration
     InvalidFrequency,

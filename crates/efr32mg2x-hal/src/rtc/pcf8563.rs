@@ -60,6 +60,7 @@ pub struct DateTime {
 
 /// Errors from the clock chip.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum RtcError {
     /// The transport failed.
     Bus(BusError),
@@ -202,5 +203,15 @@ mod tests {
         // 0x0A is not a decimal digit; a bus glitch must not become a time.
         assert_eq!(bcd(0x0A), Err(RtcError::Corrupt));
         assert_eq!(bcd(0xA0), Err(RtcError::Corrupt));
+    }
+}
+
+impl core::fmt::Display for RtcError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Bus(..) => "rtc: bus",
+            Self::Corrupt => "rtc: corrupt",
+            Self::ClockInvalid => "rtc: clock invalid",
+        })
     }
 }
