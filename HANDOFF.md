@@ -10,8 +10,8 @@ until another one is on the bench. The board left running `hal_wdog_feed`, its r
 **State:** `master` clean, gate **PASS**, 105 host tests, HEAD `356830e`. The board is attached and idle. **Nothing was
 published**, and nothing in this session touched crates.io.
 
-The operator's words that started it: *"para haver 'production ready' tem de haver uma qualidade minima, um minimo de
-usabilidade no hal. algo que alguem sem muita duvida possa usar no seu produto"*. An outside review (Opus, 90 turns, 34
+The operator's words that started it: «para haver 'production ready' tem de haver uma qualidade minima, um minimo de
+usabilidade no hal. algo que alguem sem muita duvida possa usar no seu produto». An outside review (Opus, 90 turns, 34
 findings: 6 blocker / 21 major / 4 minor / 2 note, 104 `file:line` citations) is filed verbatim at
 `docs/04-reference/PRODUCTION-READINESS-REVIEW-2026-11-28.md` with its provenance. The work it produced is a queue at
 `docs/03-development/PRODUCTION-READY-QUEUE.md`: one row per defect, each with the measurement that closes it.
@@ -217,7 +217,7 @@ included (`IPVERSION` at `0x5b004000`), which is why the example reads its regis
 **Closed: the I2C bus survives a NACK.** The record, read back off the part:
 
 ```
-i2c-rec: antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40      status=PASS
+i2c-rec: «antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40»     status=PASS
 ```
 
 The cause was **not** a held bus. `IF` is RW on this part and its flags are sticky, cleared only through the
@@ -228,7 +228,7 @@ transaction 2. The previous session's conclusion, "`BUSHOLD` is a level, the bus
 `STATE.BUSHOLD` means "the bus is currently held by **this** I2C module", the module pausing for software.
 
 Attributed with a control, not with a pass: with only the clear put back on the plain `IF` (everything else kept) the
-record returns to `depois=0x00`, FAIL; restored, PASS. `abort()` is now `ABORT|STOP` in one command, wait for `BUSY`,
+record returns to «depois=0x00», FAIL; restored, PASS. `abort()` is now `ABORT|STOP` in one command, wait for `BUSY`,
 `CLEARPC`, `CLEARTX`, then all sticky flags through `IF_CLR`, in the order RM 22.5.4 gives. `I2c0::write` and
 `read` were rerouted through `cores::i2c` so every blocking entry point aborts on error; `I2c1`'s `write_read` became
 one transaction with a repeated START; 372 lines left `src/i2c/mod.rs` and 146 arrived in their place.
@@ -304,7 +304,7 @@ Intervention paused here. Everything below is committed and pushed; `master` is 
 **The I2C bus does not survive a NACK.** Measured, in this order:
 
 ```
-antes=0x6a  erro=1 (Nack)  depois=0x00          hal_i2c_recovery, the instrument
+«antes=0x6a  erro=1 (Nack)  depois=0x00»         hal_i2c_recovery, the instrument
 IF = 0x109f9 before the last START:  bit 7 NACK set, bit 11 BUSHOLD set
 START_INICIOS = 4, START_EXPIRADOS = 0         so the START is not the culprit
 ```
@@ -583,218 +583,216 @@ runs after the account window reopens (`scripts/run-bond-id-review.sh`, brief in
 
 **Estado:** `master` = `origin/master` = `2aca49a`, árvore limpa, gate PASS.
 
-**O que as revisões trouxeram.** Duas passagens, arquivadas com proveniência em
-`docs/04-reference/OPUS-REVIEW-2026-11-27.md` (24 achados, sessão `f65803bd`) e
-`docs/04-reference/OPUS-REVIEW-2-2026-11-27.md` (17 novos, B1–B17, sessão `052d4f81`, mais as três respostas:
-production-ready, publicação, próximos periféricos).
+**What the reviews brought.** Two passes, archived with provenance in `docs/04-reference/OPUS-REVIEW-2026-11-27.md`
+(24 findings, session `f65803bd`) and `docs/04-reference/OPUS-REVIEW-2-2026-11-27.md` (17 new, B1-B17, session
+`052d4f81`, plus the three answers: production-ready, publication, next peripherals).
 
-**Fechado hoje** (cada um com controlo medido, não afirmado):
+**Closed today** (each with a measured control, not an assertion):
 
-| o que estava partido | commit |
+| what was broken | commit |
 |---|---|
-| o gate corria testes de host só em `libraries/*/` — os 102 da HAL nunca correram | `a84d777` |
-| o passo dos exemplos imprimia `N examples` contando ficheiros e construía menos: rádio 7→2, xiao 27→19, 15 no total | `863866e` |
-| a feature `diag` não compilava (6 wrappers sem docs, sob `deny(missing_docs)`) | `863866e` |
-| `i2c::I2c1` era público e inconstruível (4ª instância da classe) | `60a3b48` |
-| o gerador arquivava o relatório do Opus como se fosse medição de um módulo | `60a3b48` |
-| `--resume` era deitado fora em silêncio pelo dispatch | `ceb9182` |
-| README dizia `I2C1` medido e "Nothing" não-medido; doc de outro item sobre o `i2c_on`; nota do gate a mentir sobre `ble_gatt` | `96c00b4` |
-| um pin fora de gama reconfigurava **PA12** em release (`debug_assert`) | `2aca49a` |
+| the gate ran host tests only under `libraries/*/` -- the HAL's 102 never ran | `a84d777` |
+| the examples step printed `N examples` counting files and built fewer: radio 7->2, xiao 27->19, 15 in total | `863866e` |
+| the `diag` feature did not compile (6 wrappers without docs, under `deny(missing_docs)`) | `863866e` |
+| `i2c::I2c1` was public and unbuildable (4th instance of the class) | `60a3b48` |
+| the generator archived Opus's report as if it were a module's measurement | `60a3b48` |
+| `--resume` was being thrown away silently by the dispatch | `ceb9182` |
+| the README said `I2C1` measured and "Nothing" unmeasured; another item's doc about `i2c_on`; a gate note lying about `ble_gatt` | `96c00b4` |
+| a pin out of range reconfigured **PA12** in release (`debug_assert`) | `2aca49a` |
 
-**Aberto, por ordem de risco×custo (da 2ª revisão):**
-1. **B1** dois `memory.x` — HAL 1472K, PAC 1512K; o consumidor fica com o que o linker encontrar primeiro. Um layout, no BSP.
-2. **B3** a HAL impõe `critical-section-single-core` como dependência normal (o PAC acerta: dev-dependency).
-3. **B2** `publish = false` existe numa crate só; as outras podem sair sem querer.
-4. **B13** sem `rust-version`, sem toolchain pin, sem `Cargo.lock` — o "constrói do tarball" não é reproduzível.
-5. **f5/B5/f6** a tabela de posse é por papel (USART0/EUSART1/IADC0 entregues duas vezes) e não há tipo de pin.
-6. **f20** esperas de TX sem limite; timeouts engolidos.
-7. **B7** o `TIMER4` só tem o controlo (não arrancado); falta um boot com ele a contar.
-8. **f3/f7** `DMA` e `rtc::Rtc` continuam inalcançáveis a partir do `Board`.
+**Open, by risk x cost (from the second review):**
+1. **B1** two `memory.x` files -- HAL 1472K, PAC 1512K; the consumer gets whichever the linker finds first. One layout, in the BSP.
+2. **B3** the HAL imposes `critical-section-single-core` as a normal dependency (the PAC gets this right: dev-dependency).
+3. **B2** `publish = false` exists in one crate only; the others can go out by accident.
+4. **B13** no `rust-version`, no toolchain pin, no `Cargo.lock` -- "builds from the tarball" is not reproducible.
+5. **f5/B5/f6** the ownership table is on paper (USART0/EUSART1/IADC0 handed out twice) and there is no pin type.
+6. **f20** TX waits without a limit; swallowed timeouts.
+7. **B7** `TIMER4` has only the control (not started); a boot with it counting is missing.
+8. **f3/f7** `DMA` and `rtc::Rtc` remain unreachable from `Board`.
 
-**Duas lições de método, medidas hoje e registadas no código:**
-- um check cujo input é uma constante escrita à mão é um verde falso — o meu próprio check dos contadores passou
-  com "999 example targets" ao lado do nome do script até o controlo o apanhar;
-- um documento *sobre* a árvore não é um registo *da* árvore — o gerador dos READMEs de módulo citava a revisão
-  como medição; agora recusa documentos cujo nome os marca como sendo sobre a árvore.
+**Two method lessons, measured today and recorded in the code:**
+- a check whose input is a hand-written constant is a false green -- my own counters check passed with "999 example
+  targets" next to the script's name until the control caught it;
+- a document *about* the tree is not a record *of* the tree -- the module README generator cited the review as a
+  measurement; it now refuses documents whose name marks them as being about the tree.
 
-**Pendente do operador:** o jumper **D9 (MISO, PA4) – D10 (MOSI, PA5)**, sem o qual os três masters SPI não se ouvem
-(`hal_spi_masters` fica sem registo e `hal_spi_loopback` mostra `in=00..00`).
+**Pending from the operator:** the jumper **D9 (MISO, PA4) - D10 (MOSI, PA5)**, without which the three SPI masters cannot
+hear each other (`hal_spi_masters` leaves no record and `hal_spi_loopback` shows `in=00..00`).
 
-### 2026-11-27, madrugada — B1, B2, B3 e B13 fechados
+### 2026-11-27, early hours -- B1, B2, B3 and B13 closed
 
-    ed3a61b  um só `memory.x`, no PAC, com 40 KB reservados ao NVM3 (antes: quatro fornecedores, e o do PAC a ganhar,
-             portanto a reserva ignorada em todas as imagens). Check novo no gate: `scripts/check-one-layout.py`.
-    0293cfc  `publish = false` em nove crates; 380b8a6  também no PAC e na HAL, e o check passou a exigi-lo em todas.
-             Ordem do operador: «nao ha publicação ate que eu diga». Tirar a linha é o acto de publicar.
-    187c75b  a HAL deixa de escolher o provider de `critical-section`; a escolha passou para as aplicações (dev-deps
-             dos exemplos e testes, dependency do firmware). O gate recusou três vezes e cada recusa nomeou quem vivia
-             da escolha alheia.
-    B13      `rust-version = "1.95"` em todos os pacotes (o que compila hoje, não uma suposição) e
-             `rust-toolchain.toml` a fixar 1.95.0 + rustfmt/clippy/llvm-tools + thumbv8m.main-none-eabihf.
-             `Cargo.lock` fica ignorado de propósito: é um workspace de bibliotecas, e o `cargo package` não o usa.
+    ed3a61b  one `memory.x`, in the PAC, with 40 KB reserved for NVM3 (before: four providers, and the PAC's winning,
+             so the reservation ignored in every image). New gate check: `scripts/check-one-layout.py`.
+    0293cfc  `publish = false` in nine crates; 380b8a6  also in the PAC and the HAL, and the check now requires it in all.
+             The operator's order: «nao ha publicacao ate que eu diga». Removing the line is the act of publishing.
+    187c75b  the HAL stops choosing the `critical-section` provider; the choice moved to the applications (dev-deps of
+             the examples and tests, dependency of the firmware). The gate refused three times and each refusal named
+             who was living off someone else's choice.
+    B13      `rust-version = "1.95"` in every package (what compiles today, not a guess) and `rust-toolchain.toml`
+             pinning 1.95.0 + rustfmt/clippy/llvm-tools + thumbv8m.main-none-eabihf. `Cargo.lock` stays ignored on
+             purpose: this is a workspace of libraries, and `cargo package` does not use it.
 
-**Continua aberto:** f5/B5/f6 (posse por papel, pin sem tipo), f20 (TX sem limite), f3/f7 (DMA e `rtc::Rtc`
-inalcançáveis), f2 (~33 blocos de doc não compilados), B4 já fechado mas o tipo de pin continua a ser a solução de
-fundo, e os 6 avisos do firmware do produto.
+**Still open:** f5/B5/f6 (ownership on paper, pin without a type), f20 (TX without a limit), f3/f7 (DMA and `rtc::Rtc`
+unreachable), f2 (~33 doc blocks not compiled), B4 closed but the pin type is still the underlying solution, and the
+product firmware's 6 warnings.
 
-### f6, opção B — plano decidido, não começado (2026-11-28)
+### f6, option B -- plan decided, not started (2026-11-28)
 
-Decisão do operador: **B**. O `Delay` deixa de ser dono do countdown; o board configura **um** SysTick e `delay_ms`
-espera nele. Nenhuma assinatura pública muda, e o hazard morre na raiz em vez de ser proibido à porta.
+The operator's decision: **B**. `Delay` stops owning the countdown; the board configures **one** SysTick and `delay_ms`
+waits on it. No public signature changes, and the hazard dies at the root instead of being forbidden at the door.
 
-Porque não foi feito nesta sessão: é uma reescrita de `crates/efr32mg2x-hal/src/delay/mod.rs` (210 linhas, três
-caminhos — `delay_ns`, `delay_us`, `delay_ms`) e ainda carrega um defeito conhecido e documentado (`with_sysclk`
-diz, medido 2026-11-12, que os delays saem ~2,3× mais curtos; o experimento que o resolveria está escrito em
-`docs/04-reference/DELAY-CLOCK-DEFECT.md`). Fazer as duas coisas ao mesmo tempo, no fim de uma sessão longa, é como se
-deixam drivers a meio — e o repositório já pagou por isso.
+Why it was not done this session: it is a rewrite of `crates/efr32mg2x-hal/src/delay/mod.rs` (210 lines, three paths --
+`delay_ns`, `delay_us`, `delay_ms`) and it still carries a known, documented defect (`with_sysclk` says, measured
+2026-11-12, that delays come out ~2.3x short; the experiment that would settle it is written in
+`docs/04-reference/DELAY-CLOCK-DEFECT.md`). Doing both at once, at the end of a long session, is how drivers get left
+half-done -- and this repository has paid for that.
 
-O plano, para a próxima sessão:
+The plan, for the next session:
 
-1. `delay::init(syst, hz)` — configura o SysTick **uma vez** (fonte = core, reload de 1 ms; a 19 MHz são 19 000 ticks,
-   a 39 MHz 39 000, ambos dentro dos 24 bits) e marca-o com um `AtomicBool` para que um segundo `init` seja um no-op
-   verificado, não uma reconfiguração silenciosa.
-2. `Board::take()` chama `delay::init` uma vez. `Board::delay()` passa a devolver um `Delay` **sem** `SYST`: só o
-   `Hertz`. `with_sysclk` fica como caminho de quem não usa o `Board`, com a mesma garantia de idempotência.
-3. `delay_us`/`delay_ms` passam a esperar em ticks de 1 ms (`COUNTFLAG`), em vez de recarregarem o `LOAD` por chamada.
-   `delay_ns` continua no `cortex_m::asm::delay` para < 1 ms.
-4. Instrumento: um exemplo que crie **dois** `Delay` e meça o mesmo intervalo pelos dois, contra o SYSRTC como
-   testemunha; antes do B, o segundo volta cedo; depois do B, os dois medem o mesmo. Controlo: o mesmo exemplo com um
-   só handle.
-5. Gate verde, e o cabeçalho do exemplo com o registo de dois boots.
+1. `delay::init(syst, hz)` -- configures SysTick **once** (source = core, 1 ms reload; at 19 MHz that is 19,000 ticks, at
+   39 MHz 39,000, both within 24 bits) and marks it with an `AtomicBool` so a second `init` is a verified no-op rather
+   than a silent reconfiguration.
+2. `Board::take()` calls `delay::init` once. `Board::delay()` returns a `Delay` **without** `SYST`: only the `Hertz`.
+   `with_sysclk` stays as the path for those not using `Board`, with the same idempotence guarantee.
+3. `delay_us`/`delay_ms` wait on 1 ms ticks (`COUNTFLAG`) instead of reloading `LOAD` on every call. `delay_ns` stays on
+   `cortex_m::asm::delay` for < 1 ms.
+4. Instrument: an example that creates **two** `Delay`s and measures the same interval through both, with the SYSRTC as
+   witness; before B the second returns early; after B both measure the same. Control: the same example with one handle.
+5. Green gate, and the example's header with the record of two boots.
 
-### f20 — os quatro sítios exactos, e o desenho que precisa (2026-11-28)
+### f20 -- the four exact sites, and the design it needs (2026-11-28)
 
-Levantado, não corrigido. São quatro esperas sem limite, todas no caminho de transmissão:
+Surveyed, not fixed. Four waits without a limit, all on the transmit path:
 
-    crates/efr32mg2x-hal/src/eusart/mod.rs:207   write_byte  `while !status.txfl()`      -- o FIFO de TX não esvazia
-    crates/efr32mg2x-hal/src/usart/mod.rs:185    write_byte  `while !status.txbl()`      -- idem, USART0
-    crates/efr32mg2x-hal/src/usart/mod.rs:334    flush       `while !status.txc()`       -- o último bit nunca sai
-    crates/efr32mg2x-hal/src/usart/mod.rs:289    flush_receiver                              -- mesma forma, do lado da RX
+    crates/efr32mg2x-hal/src/eusart/mod.rs:207   write_byte  `while !status.txfl()`      -- the TX FIFO does not empty
+    crates/efr32mg2x-hal/src/usart/mod.rs:185    write_byte  `while !status.txbl()`      -- same, USART0
+    crates/efr32mg2x-hal/src/usart/mod.rs:334    flush       `while !status.txc()`       -- the last bit never leaves
+    crates/efr32mg2x-hal/src/usart/mod.rs:289    flush_receiver                              -- same shape, on the RX side
 
-Um periférico com o clock desligado, um pino mal encaminhado ou um `TXENS` que ninguém ligou deixa aí o programa para
-sempre, e o chamador não tem como saber: `write_byte` devolve `()`, `write` devolve `()`.
+A peripheral with the clock off, a mis-routed pin or a `TXENS` nobody set leaves the program there for ever, and the
+caller has no way to know: `write_byte` returns `()`, `write` returns `()`.
 
-O desenho que isto pede, e porque não é uma linha:
+The design this asks for, and why it is not one line:
 
-1. `Error` ganha `Timeout` (o enum da USART já existe; o da EUSART precisa do mesmo);
-2. `write_byte`/`write`/`flush` passam a devolver `Result<(), Error>`, com o limite derivado do baud: ciclos por frame
-   vezes o tamanho do FIFO, com uma folga declarada, contada em `spin_loop` -- não em tempo, para não depender do
-   SysTick que o `delay` agora segura;
-3. os exemplos que escrevem passam a tratar o erro (a maioria pode usar `let _ =`, mas os instrumentos têm de o pôr no
-   registo -- um timeout silencioso é o defeito outra vez);
-4. instrumento: limpar `CLKEN0.USART0`, escrever 8 bytes, exigir `Err(Timeout)` com os ciclos gastos no mailbox; o
-   controlo é a mesma escrita com o clock ligado, que tem de devolver `Ok` e os 8 bytes no fio.
+1. `Error` gains `Timeout` (the USART enum already has it; the EUSART one needs the same);
+2. `write_byte`/`write`/`flush` return `Result<(), Error>`, with the limit derived from the baud: cycles per frame
+   times the FIFO size, with a declared margin, counted in `spin_loop` -- not in time, so as not to depend on the SysTick
+   that `delay` now holds;
+3. the examples that write handle the error (most can use `let _ =`, but instruments must put it in the record -- a
+   silent timeout is the defect all over again);
+4. instrument: clear `CLKEN0.USART0`, write 8 bytes, require `Err(Timeout)` with the cycles spent in the mailbox; the
+   control is the same write with the clock on, which must return `Ok` and the 8 bytes on the wire.
 
-Passo 2 muda API pública em dois módulos e mexe em todos os exemplos que escrevem -- é do mesmo tamanho do `f5`, e por
-isso não se faz a seguir ao `f6` na mesma sessão.
-
-### f20, o instrumento: uma tentativa, um resultado negativo medido (2026-11-28)
+Step 2 changes public API in two modules and touches every example that writes -- it is the size of `f5`, which is why
+it is not done after `f6` in the same session.
+### f20, the instrument: one attempt, one measured negative result (2026-11-28)
 
     tx-timeout: control=240 written=240 refused_at=240 of=240      FAIL
 
-A ideia era fechar o bloco em si mesmo com `CFG0.LOOPBK` e não drenar o receptor: o FIFO de RX enche, o transmissor
-fica sem sítio para o frame seguinte, `TXFL` deixa de limpar, e `write_byte` devolve `Timeout`. Medido: **não**. 240
-bytes atravessaram sem uma única recusa, com e sem drenagem. O loopback desta parte não faz back-pressure no
-transmissor — o RX transborda (é o que o `hal_usart_link` mede do outro lado) e o TX continua a aceitar.
+The idea was to close the block on itself with `CFG0.LOOPBK` and never drain the receiver: the RX FIFO fills, the
+transmitter has nowhere to put the next frame, `TXFL` stops clearing, and `write_byte` returns `Timeout`. Measured:
+**no**. 240 bytes went through without a single refusal, with and without draining. The loopback on this part does not
+apply back-pressure to the transmitter -- the RX overflows (which is what `hal_usart_link` measures from the other
+side) and the TX keeps accepting.
 
-Consequência para o instrumento: o caminho do `Timeout` só é alcançável desligando o relógio do bloco ou não pondo
-`TXENS`, e nenhum dos dois é alcançável por API pública. Ficam as duas opções já escritas:
+Consequence for the instrument: the `Timeout` path is only reachable by turning the block's clock off or by never
+setting `TXENS`, and neither is reachable through the public API. The two options already written stand:
 
-  a) o exemplo escreve no PAC directamente — quebra a regra de que nenhum chamador nomeia `pac::*`;
-  b) a HAL ganha um gancho explícito, `#[cfg(feature = "test-hooks")]`, que entrega um EUSART/USART com o relógio por
-     ligar. Feio, honesto, e fora de qualquer binário de produto.
+  a) the example writes to the PAC directly -- which breaks the rule that no caller names `pac::*`;
+  b) the HAL grows an explicit hook, `#[cfg(feature = "test-hooks")]`, that hands out an EUSART/USART with the clock
+     off. Ugly, honest, and outside any product binary.
 
-O exemplo da tentativa está em `_trash/tx-timeout-instrument-2026-11-28/hal_tx_timeout.rs` — não fica na árvore a
-falhar, mas também não se apaga: é a prova de que o caminho óbvio não existe.
+The attempt's example is in `_trash/tx-timeout-instrument-2026-11-28/hal_tx_timeout.rs` -- it does not stay in the tree
+failing, and it is not deleted either: it is the proof that the obvious path does not exist.
 
-### f20, segunda tentativa com o gancho: também sem registo (2026-11-28)
+### f20, second attempt through the hook: no record either (2026-11-28)
 
-Ordem invertida, como o Sonnet propôs e como a primeira tentativa pedia: `eusart0_async` constrói o driver **com** o
-relógio ligado, e só depois o gancho limpa `CLKEN1.EUSART0`.
+Reversed order, as Sonnet proposed and as the first attempt asked for: `eusart0_async` builds the driver **with** the
+clock on, and only afterwards does the hook clear `CLKEN1.EUSART0`.
 
     no complete record after 12 attempts; last magic seen: 00000000
 
-Duas leituras, mesma resposta. O construtor já não bloqueia (é esse o gancho), portanto o que falha agora é depois: uma
-escrita em `TXDATA` num bloco sem relógio é, muito provavelmente, um acesso barrado que leva a fault -- e o programa não
-tem handler de fault que escreva o mailbox, por isso o `panic_halt` não deixa rasto nenhum. A hipótese é verificável: um
-handler de `HardFault` que grave `magic`+`CFSR` no mailbox diria se é fault ou espera.
+Two runs, same answer. The constructor no longer blocks (that is the hook), so what fails now is after it: a write to
+`TXDATA` in a block without a clock is, very probably, a barred access that faults -- and the program has no fault
+handler that writes the mailbox, so `panic_halt` leaves no trace at all. The hypothesis is testable: a `HardFault`
+handler recording `magic`+`CFSR` in the mailbox would say whether it is a fault or a wait.
 
-O que isto deixa assente, medido duas vezes: **o caminho do `Timeout` não se alcança desligando o relógio**, nem antes
-nem depois de configurar. As saídas que restam:
+What this establishes, measured twice: **the `Timeout` path is not reached by turning the clock off**, neither before
+nor after configuring. The remaining exits:
 
-  a) não pôr `TXENS` no `CTRL` -- o transmissor fica ligado mas não habilitado, e `TXFL` não limpa. Não precisa de
-     gancho nenhum se o `Config` tiver como dizer "não habilites o transmissor", o que é API pública, não hook;
-  b) um handler de `HardFault` que escreve no mailbox, para o caso de o acesso barrado ser o mecanismo -- mais caro, e
-     só faz sentido depois de (a), que é o caminho que descreve o defeito real (um `TXENS` que ninguém pôs é o que
-     acontece a quem monta o periférico à mão).
+  a) not setting `TXENS` in `CTRL` -- the transmitter is on but not enabled, and `TXFL` does not clear. This needs no
+     hook at all if `Config` can say "do not enable the transmitter", which is public API rather than a hook;
+  b) a `HardFault` handler that writes to the mailbox, in case the barred access is the mechanism -- more expensive, and
+     only worth it after (a), which is the path that describes the real defect (a `TXENS` nobody set is what happens to
+     whoever assembles the peripheral by hand).
 
-Terceiro resultado negativo seguido nesta matéria. O instrumento não fica na árvore a falhar: o exemplo está escrito, o
-gancho por trás de `test-hooks` está documentado, e nenhum dos dois afirma uma medição que não houve.
+Third negative result in a row on this subject. The instrument does not stay in the tree failing: the example is
+written, the hook behind `test-hooks` is documented, and neither claims a measurement that did not happen.
 
-### f20 — a documentação completa, e o teste que falta (2026-11-28)
+### f20 -- the full record, and the test that is still missing (2026-11-28)
 
-`docs/04-reference/F20-TX-TIMEOUT-INSTRUMENT-2026-11-28.md` reúne o que foi pago: o defeito com as linhas, a correcção
-(`9621f31`), os **quatro instrumentos que não mediram nada** com o registo literal de cada um, o que fica estabelecido
-e o que não fica, e o teste que o próximo tenta primeiro.
+`docs/04-reference/F20-TX-TIMEOUT-INSTRUMENT-2026-11-28.md` gathers what was paid for: the defect with its lines, the fix
+(`9621f31`), the **four instruments that measured nothing** with each one's literal record, what is established and what
+is not, and the test the next session tries first.
 
-O teste que falta é barato e é o único que ainda não se fez: escrever o mailbox **por etapas** (depois do `Board::take`,
-depois do construtor, antes da primeira escrita, depois do ciclo). A última etapa presente é o sítio onde o programa
-pára, e isso transforma "nenhum registo" num número de linha -- o que quatro iterações às cegas não compraram.
+The missing test is cheap and is the only one not yet done: write the mailbox **in stages** (after `Board::take`, after
+the constructor, before the first write, after the cycle). The last stage present is where the program stops, and that
+turns "no record" into a line number -- which four blind iterations did not buy.
 
-O dispatch ao Sonnet voltou vazio por culpa do script (sessão de leitura, sem `--permission-mode acceptEdits`); o
-conserto está escrito na secção 7 do documento.
+The dispatch to Sonnet came back empty because of the script (a read-only session, without
+`--permission-mode acceptEdits`); the fix is written in section 7 of the document.
 
 ---
 
-# Sessão de 2026-11-28 — estado para retomar
+# Session 2026-11-28 -- state to resume from
 
 > **Superseded.** This section was written mid-session and has been carried to the top of the file (see
 > *Session 2026-11-28 (night)*) and to `docs/04-reference/SDK-PARITY-AUDIT-2026-11-28.md`. It is left in place
 > only so a reader arriving from an older link is not silently handed a stale HEAD.
 
-## Onde está a árvore
+## Where the tree is
 
-    HEAD c344432 · árvore limpa · master = origin/master · gate PASS
-    HAL: 105 testes de host · usart-core: 10 + 3 · placa no lnx, livre
+    HEAD c344432 | tree clean | master = origin/master | gate PASS
+    HAL: 105 host tests | usart-core: 10 + 3 | board on lnx, free
 
-## O que ficou feito e provado (por ordem)
+## What was done and proven (in order)
 
-    748a65d  delay com dois handles, tick livre, registo na placa
-    9621f31  as quatro esperas de transmissão com limite e `Error::Timeout`
-    e40d319  os quatro instrumentos que não mediram nada, documentados
-    c344432  `flush` pergunta se há algo pendente (era bug meu: TXC está a 0 depois do reset),
-             limite por instância (`cores::usart::tx_spins`), `Eusart::flush` com Result,
-             ganchos corrigidos para `CMD.TXDIS` (o `clear_bit` escrevia um zero e não fazia nada)
+    748a65d  delay with two handles, tick free, record on the board
+    9621f31  the four transmit waits with a limit and `Error::Timeout`
+    e40d319  the four instruments that measured nothing, documented
+    c344432  `flush` asks whether anything is pending (it was my bug: TXC is 0 after reset),
+             per-instance limit (`cores::usart::tx_spins`), `Eusart::flush` returning Result,
+             hooks corrected to `CMD.TXDIS` (`clear_bit` wrote a zero and did nothing)
 
-    Revisão externa do Opus sobre isto: `docs/04-reference/OPUS-REVIEW-F20-2026-11-28.md`
-    (verbatim, com proveniência). Os quatro negativos: `docs/04-reference/F20-TX-TIMEOUT-INSTRUMENT-2026-11-28.md`.
+    External review by Opus of this: `docs/04-reference/OPUS-REVIEW-F20-2026-11-28.md`
+    (verbatim, with provenance). The four negatives: `docs/04-reference/F20-TX-TIMEOUT-INSTRUMENT-2026-11-28.md`.
 
-## O que falta, por ordem, com as linhas
+## What is missing, in order, with the lines
 
-1. **SPI — o único defeito real ainda aberto** (o `flush` do Spi0 encrava um bus que ainda não transferiu):
-   `spi/mod.rs:214`, `:376`, `:509` (`transfer_byte`, duas esperas cada: TXBL e RXDATAV, sem limite);
-   `spi/traits.rs:34` e os gémeos de Spi1/Spi2 (`flush` sem limite).
-   Padrão provado hoje: campo `tx_spins: u32` por struct, inicializado com
-   `cores::usart::tx_spins(clock_hz, baud, 16)`; as esperas contam para `self.tx_spins` e devolvem
-   `Error::Timeout`; o `flush` ganha o `tx_pending` que o USART e o EUSART já têm.
-   **Não tentar por regex**: o ficheiro tem três structs, três construtores e três corpos que não são iguais --
-   foi assim que hoje se partiu o `board.rs` duas vezes. Ler e editar à mão, bloco a bloco.
-2. **17 ciclos que limitam e depois deitam o timeout fora**:
-   `eusart:126/156/185` · `pcnt:114/193` · `pwm:106` · `timer:120` · `sysrtc:373/465/486` ·
-   `board:1162/1263/1487/1535` · `i2c:260`.
-3. **Handler de `HardFault`** no módulo comum do mailbox, a gravar CFSR/HFSR/BFAR/PC: os runs que não deixaram
-   registo eram provavelmente faults, não hangs.
-4. **Cair a feature `test-hooks`** (features do Cargo fundem-se em toda a árvore: "nunca em produto" não é
-   imponível). A injecção passa para o exemplo, com escrita `unsafe` no PAC e comentário de segurança.
-5. **O instrumento do f20**, agora com `TXDIS` a funcionar: um só boot e a sequência
-   `flush->Ok`, `TXDIS`, registar `txens=0`, escrever até recusar, `flush->Timeout`, `TXEN`, `flush->Ok`.
-   O exemplo está na árvore com `required-features = ["rt", "test-hooks"]` e o cabeçalho ainda descreve o gancho
-   antigo (`eusart0_unclocked_for_test`) — corrigir o texto quando o item 4 o tornar obsoleto.
+1. **SPI -- the only real defect still open** (Spi0's `flush` wedges a bus that has not transferred yet):
+   `spi/mod.rs:214`, `:376`, `:509` (`transfer_byte`, two waits each: TXBL and RXDATAV, with no limit);
+   `spi/traits.rs:34` and the Spi1/Spi2 twins (`flush` with no limit).
+   Pattern proven today: a `tx_spins: u32` field per struct, initialised from
+   `cores::usart::tx_spins(clock_hz, baud, 16)`; the waits count against `self.tx_spins` and return
+   `Error::Timeout`; `flush` gains the `tx_pending` that USART and EUSART already have.
+   **Do not attempt this by regex**: the file has three structs, three constructors and three bodies that are not the
+   same -- which is how `board.rs` was broken twice today. Read and edit by hand, block by block.
+2. **17 cycles that bound and then throw the timeout away**:
+   `eusart:126/156/185` | `pcnt:114/193` | `pwm:106` | `timer:120` | `sysrtc:373/465/486` |
+   `board:1162/1263/1487/1535` | `i2c:260`.
+3. **A `HardFault` handler** in the mailbox's common module, recording CFSR/HFSR/BFAR/PC: the runs that left no record
+   were probably faults, not hangs.
+4. **Drop the `test-hooks` feature** (Cargo features merge across the whole tree: "never in a product" cannot be
+   enforced). The injection moves into the example, with an `unsafe` write to the PAC and a safety comment.
+5. **The f20 instrument**, now that `TXDIS` works: one boot and the sequence
+   `flush->Ok`, `TXDIS`, record `txens=0`, write until it refuses, `flush->Timeout`, `TXEN`, `flush->Ok`.
+   The example is in the tree with `required-features = ["rt", "test-hooks"]` and its header still describes the old
+   hook (`eusart0_unclocked_for_test`) -- correct the text when item 4 makes it obsolete.
 
-## Disciplina que esta sessão pagou para aprender
+## Discipline this session paid to learn
 
-- `CMD` só actua em bits escritos a **1**: `clear_bit()` é um zero e não faz nada. `TXDIS` é o bit.
-- `STATUS.TXC` está a **0** depois do reset: um `flush` que só olha para ele devolve `Timeout` num porto novo.
-- `open(p,"w").write(open(p).read()...)` **trunca o ficheiro antes de o ler** — foi assim que o `board.rs` ficou
-  com 0 linhas. Usar `patch`, ou ler primeiro para uma variável.
-- Um commit com `-F <ficheiro>` e um heredoc ao mesmo tempo: o heredoc não vai a lado nenhum e o `-F` falha.
+- `CMD` acts only on bits written as **1**: `clear_bit()` is a zero and does nothing. `TXDIS` is the bit.
+- `STATUS.TXC` is **0** after reset: a `flush` that only looks at it returns `Timeout` on a fresh port.
+- `open(p,"w").write(open(p).read()...)` **truncates the file before reading it** -- which is how `board.rs` ended up
+  with 0 lines. Use `patch`, or read into a variable first.
+- A commit with `-F <file>` and a heredoc at the same time: the heredoc goes nowhere and `-F` fails.
