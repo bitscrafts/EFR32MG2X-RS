@@ -231,7 +231,10 @@ Add to your `Cargo.toml`:
 ```toml
 [dependencies]
 efr32mg2x-hal = { version = "0.1.0", features = ["rt"] }
-cortex-m = "0.7"
+# `critical-section-single-core` is not optional and not the HAL's business: a library must not choose the provider
+# of that API, so *your* application does. Without it the build stops at
+# `undefined symbol: _critical_section_1_0_acquire` -- measured 2026-11-28, following the block this replaces.
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 panic-halt = "0.2"
 ```
@@ -243,20 +246,15 @@ panic-halt = "0.2"
 #![no_main]
 
 use cortex_m_rt::entry;
-use efr32mg2x_hal::{
-    clock::{Clocks, ClockConfig, HfxoConfig, LfxoConfig},
-    delay::Delay,
-    pac,
-    prelude::*,
-};
 use efr32mg2x_hal::board::Board;
 use efr32mg2x_hal::pin::Port;
+use efr32mg2x_hal::prelude::*;
 use panic_halt as _;
 
 #[entry]
 fn main() -> ! {
     // `Board` takes the peripherals once and hands out the pieces: the clocks, the pins, the delay.
-    let mut board = Board::take().expect("peripherals taken twice");
+    let board = Board::take().expect("peripherals taken twice");
     let mut delay = board.delay();
 
     // PA7, active low: the LED the board ships with.

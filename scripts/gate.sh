@@ -562,6 +562,22 @@ else
   fail "declares the PAC and never uses it:$pac_unused"
 fi
 
+echo "=== the README's first example, compiled ==="
+# The crate README is the crate's front page: it is what docs.rs shows first, and it is generated from a template, so
+# it can rot like any snippet. It had: six imports of which five were unused, a `let mut board` that never mutated,
+# and a dependency block missing `critical-section-single-core` -- so following it produced
+# `undefined symbol: _critical_section_1_0_acquire`, not a blinking LED (measured 2026-11-28). The HAL is `no_std`
+# plus Cortex-M assembly, so it has no doctests at all and `cargo test --doc` cannot be the instrument; this script
+# builds the snippet for the real target with `deny(warnings)`, and its `--self-test` requires a broken snippet to
+# be refused.
+if bash scripts/check-readme-snippet.sh --self-test >/tmp/gate-snippet-self.log 2>&1 \
+   && bash scripts/check-readme-snippet.sh >/tmp/gate-snippet.log 2>&1; then
+  pass "readme: $(tail -1 /tmp/gate-snippet.log | sed 's/^PASS  //')"
+else
+  fail "readme: $(tail -1 /tmp/gate-snippet.log 2>/dev/null || echo 'see /tmp/gate-snippet.log')"
+  sed 's/^/      /' /tmp/gate-snippet.log 2>/dev/null | tail -12
+fi
+
 echo "=== the moved cores: one copy each ==="
 # A core that was moved into the HAL must leave a shim, not a second copy, or the host tests prove a file the
 # firmware does not run. The check is here because it was written in July and never called: a green gate used to
