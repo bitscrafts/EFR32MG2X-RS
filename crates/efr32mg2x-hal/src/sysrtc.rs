@@ -306,9 +306,9 @@ impl Sysrtc {
             regs,
             cmu: cmu_base,
         };
-        // O relogio global (`now_wide_global`, `schedule_at_global`) precisa do endereco sem ter um handle: um
-        // driver de tempo e' chamado de contextos que nao podem possuir o periferico. Registado aqui, nos dois
-        // caminhos do `take` (o frio e o quente).
+        // The global clock (`now_wide_global`, `schedule_at_global`) needs the address without holding a handle: a
+        // time driver is called from contexts that cannot own the peripheral. Registered here, on both paths of
+        // `take` (cold and warm).
         REGS_BASE.store(this.regs as usize, core::sync::atomic::Ordering::Relaxed);
 
         // 1. Bus clocks: SYSRTC's, and the LFRCO's own (bit 22) -- emlib's CMU_OscillatorEnable does the
@@ -332,11 +332,10 @@ impl Sysrtc {
         // handler). Whoever started it keeps it; an application only needs to read `CNT` and to program its own
         // compare channel on group 0, and both are legal while it runs.
         if this.is_enabled() && this.is_running() {
-            // O comentario acima esta' certo sobre o `CFG` e estava errado sobre o resto: "a aplicacao so' precisa
-            // de ler o CNT e de programar o seu canal de comparacao no grupo 0" -- e este retorno nao programava
-            // o grupo 0. Sem `CTRL_CMP0EN` o canal esta' desligado, `schedule_at` escreve um valor que nunca
-            // compara, e nao vem interrupcao nenhuma. Medido 2026-11-21: contador em 32 673 464 ticks (portanto
-            // este caminho), 40 M de voltas e nenhum acordar.
+            // The comment above is right about `CFG` and was wrong about the rest: "the application only needs to read
+            // CNT and program its compare channel on group 0" -- and this return path did not program group 0. Without
+            // `CTRL_CMP0EN` the channel is off, `schedule_at` writes a value that never compares, and no interrupt
+            // ever arrives. Measured 2026-11-21: counter at 32,673,464 ticks (so this path), 40 M spins and no wake.
             //
             // Quem started o modulo continua a ser dono do `CFG`; o canal de comparacao e' da aplicacao e e'
             // legal enquanto o contador corre. Sao dois donos de coisas diferentes, e o retorno tratava-os como um.

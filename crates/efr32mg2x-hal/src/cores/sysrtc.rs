@@ -222,16 +222,14 @@ mod tests {
     fn um_deadline_no_passado_vira_um_tick_a_frente() {
         // O defeito H25: sem isto o waiter esperava pelo wrap do contador, 36,4 h.
         let (alvo, atrasado) = compare_target(10_000, 9_000);
-        assert!(
-            atrasado,
-            "um deadline no passado tem de ser reportado como atrasado"
-        );
-        assert_eq!(alvo, 10_001, "tem de ser reprogramado para o tick seguinte");
+        assert!(atrasado, "a deadline in the past must be reported as late");
+        assert_eq!(alvo, 10_001, "must be reprogrammed for the next tick");
     }
 
     #[test]
     fn um_deadline_igual_a_agora_tambem_conta_como_passado() {
-        // O caso que faltava: o comparador so' dispara quando o contador ATINGE o valor, e ja' esta' nele.
+        // The case that was missing: the comparator fires only when the counter REACHES the value, and it is already
+        // there.
         let (alvo, atrasado) = compare_target(500, 500);
         assert!(atrasado);
         assert_eq!(alvo, 501);
@@ -262,8 +260,8 @@ mod tests {
 
     #[test]
     fn controlo_negativo_o_limite_de_18_horas() {
-        // Controlo: um deadline a mais de meio intervalo (18,2 h) e' indistinguivel de um no passado.
-        // Este teste existe para que o limite seja uma decisao escrita, e nao uma surpresa.
+        // Control: a deadline more than half an interval away (18.2 h) is indistinguishable from one in the past.
+        // This test exists so that the limit is a stated decision rather than a surprise.
         let now = 0u32;
         let longe = 0x8000_0001u32; // metade do intervalo + 1
         let (_, atrasado) = compare_target(now, longe);
@@ -316,8 +314,8 @@ mod tests {
 
     #[test]
     fn controlo_negativo_o_valor_repetido_nao_e_volta() {
-        // Controlo: ler o mesmo valor duas vezes nao pode inventar uma volta. Se este teste falhasse, o relogio
-        // saltaria 36,4 h a cada poll.
+        // Control: reading the same value twice cannot invent a wrap. If this test failed, the clock would jump
+        // 36.4 h on every poll.
         let mut w = WideTick::default();
         w.update(500);
         w.update(500);
@@ -338,7 +336,7 @@ mod tests {
         // measures 36.4 h too little and the comparator arms against an instant that has already passed.
         let antes = wide_from_wraps(0, u32::MAX - 2);
         let depois = wide_from_wraps(1, 1);
-        assert!(depois > antes, "{depois} deve ser maior que {antes}");
+        assert!(depois > antes, "{depois} must be greater than {antes}");
         assert_eq!(depois - antes, 4);
     }
 }

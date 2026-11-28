@@ -134,14 +134,14 @@ impl Clocks {
     ) -> Result<(Self, crate::pac::CmuS), ClockError> {
         // ## O HFXO: ligar, esperar, e so' depois seleccionar
 
-        // Antes desta sequencia, o construtor registava a frequencia pedida e nao mexia no relogio: quem
-        // pedisse 39 MHz recebia `hfclk() == 39` com o nucleo a correr a 19. Desse numero dependem o
-        // divisor do I2C, o SysTick do delay e o pace da amostragem -- tudo errado por um factor de
+        // Before this sequence, the constructor recorded the requested frequency and did not touch the clock: a caller
+        // asking for 39 MHz got `hfclk() == 39` while the core ran at 19. The I2C divider, the delay's SysTick and the
+        // sampling pace all hang off that number -- all of them wrong by a factor of
         // dois, sem um unico erro de compilacao.
 
-        // A ordem importa e nao e' negociavel: ligar (`FORCEEN`), esperar que o cristal estabilize
-        // (`STATUS.RDY`), e so' entao apontar o `CLKSEL` para ele. Seleccionar antes do `RDY` da' um
-        // nucleo a correr de um relogio que ainda nao existe.
+        // The order matters and is not negotiable: enable (`FORCEEN`), wait for the crystal to settle (`STATUS.RDY`),
+        // and only then point `CLKSEL` at it. Selecting before `RDY` leaves the core running off a clock that does not
+        // exist yet.
 
         let hfclk = if let Some(hfxo_config) = config.hfxo {
             start_hfxo(&cmu, hfxo_config.frequency)?;

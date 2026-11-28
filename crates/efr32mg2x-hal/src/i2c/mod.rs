@@ -186,9 +186,9 @@ macro_rules! impl_hw_bus {
                 self.i2c.txdata().write(|w| unsafe { w.bits(byte as u32) });
                 let mut polls = 0u32;
                 while self.i2c.status().read().txc().bit_is_clear() {
-                    // Uma recusa chega ANTES de `txc`: o mestre para e o byte nao "sai". Esperar so' por `txc`
-                    // transforma um NACK em Timeout -- medido, com o dispositivo ausente -- e perde a unica coisa
-                    // que distingue "nao ha ninguem ai" de "esta' lento".
+                    // A refusal arrives BEFORE `txc`: the master stops and the byte never "goes out". Waiting only for
+                    // `txc` turns a NACK into a Timeout -- measured, with the device absent -- and loses the one thing
+                    // that tells "nobody is there" from "it is slow".
                     if self.nack_pendente() {
                         self.limpar_nack();
                         return Err(Proto::Nack);

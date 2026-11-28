@@ -144,13 +144,18 @@ built over a hundred example targets.
 - `libraries/`: 23 -- domain policy with no hardware, built and tested on the host
 - outside the workspace, built by their own scripts: `efr32mg2x-bootloader`, `efr32mg2x-bootloader-test-app`
 
-**HAL modules**: 32 public modules (`pub mod` in `crates/efr32mg2x-hal/src/lib.rs`): `acmp`, `adc`, `aes`, `board`, `bus`, `burtc`, `buzzer`,
-`clock`, `delay`, `display`, `dma`, `dwt`, `emu`, `eusart`, `extint`, `gpcrc`, `i2c`, `letimer`, `microphone`, `mvp`, `pcnt`, `pin`, `prs`, `pwm`,
-`record`, `route`, `rtc`, `sensors`, `sleep`, `spi`, `sysrtc`, `timer`, `usart`, `wdog` and `prelude`.
+**HAL modules**: 32 public modules (`pub mod` in `crates/efr32mg2x-hal/src/lib.rs`): `acmp`, `adc`, `aes`, `alias`,
+`board`, `burtc`, `bus`, `clock`, `delay`, `dma`, `dwt`, `emu`, `eusart`, `extint`, `gpcrc`, `i2c`, `letimer`, `mvp`,
+`pcnt`, `pin`, `prelude`, `prs`, `pwm`, `record`, `route`, `rtc`, `sleep`, `spi`, `sysrtc`, `timer`, `usart` and `wdog`.
+
+Four names that used to be in that list are gone, and their absence is the point: `display`, `sensors`, `microphone`
+and `buzzer` are parts of a board, not of the chip, so they live in the BSP crates now. `alias` was missing from this
+list while it was in the source. This paragraph is checked against `lib.rs` by `scripts/check-root-readme.py`, which is
+why the list is written out rather than described.
 
 **Examples**: every example of every crate compiles, and `scripts/check-examples-build.sh` prints the count in its
 verdict (`N example(s) build, across M crate(s)`). The number is not repeated here on purpose: it was written out in
-this file and in `templates/readme-hal.tmpl` until 2026-11-27, and went stale four times in one day
+this file and in `scripts/templates/readme-hal.tmpl` until 2026-11-27, and went stale four times in one day
 line, which this page quotes rather than fixes by hand. That script builds every example with the features it declares
 and fails if one does not compile; the Bluetooth and BSP examples declare `required-features`, so a plain
 `cargo build --examples` skips them silently. The other 15 `.rs` files under `crates/*/examples/` are shared modules

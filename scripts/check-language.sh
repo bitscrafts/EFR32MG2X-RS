@@ -20,7 +20,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 
 # Markers chosen for zero false positives in this tree: accented forms, and words that are Portuguese only.
-MARKERS='não|são|está|é |à |às |dos |das |uma |isso |pelo |pela |porque |quando |também |já |ainda |só |ficheiro|árvore|página|próprio|número|dúvida|regra|parada|feito|sessão|nada |muito |cada |depois |antes |sempre |nunca |agora |então |assim '
+# `\<` and `\>` are word boundaries, and they are not decoration: without them `Dtdas`, a generated enum name in the
+# PAC, matched the marker `das ` and put twenty false findings into a count of forty-four. A check that is wrong about
+# one file in five is worse than no check, because it makes the real findings look negotiable.
+MARKERS='\<não\>|\<são\>|\<está\>|\<é\>|\<à\>|\<às\>|\<dos\>|\<das\>|\<uma\>|\<isso\>|\<pelo\>|\<pela\>|\<porque\>|\<quando\>|\<também\>|\<já\>|\<ainda\>|\<só\>|\<ficheiro\>|\<árvore\>|\<página\>|\<próprio\>|\<número\>|\<dúvida\>|\<regra\>|\<parada\>|\<feito\>|\<sessão\>|\<nada\>|\<muito\>|\<cada\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<então\>|\<assim\>' 
 
 hits=0
 files=0
