@@ -150,7 +150,7 @@ fn main() -> ! {
         // arithmetic that survives one counter wrap, and it is what `schedule_at` receives.
         let target = rtc.now_wide() + TICKS_100MS as u64;
         let before = WAKES.load(Ordering::Relaxed);
-        rtc.schedule_at(target as u32);
+        let _ = rtc.schedule_at(target as u32);
 
         // Wait for the comparator to fire. The iteration bound exists so that a mute comparator gives a red instead
         // of a hung example -- a `wfi` returns on any interrupt, not only ours.

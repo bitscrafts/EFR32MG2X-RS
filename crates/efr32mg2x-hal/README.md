@@ -97,7 +97,7 @@ crate has no binary, so it installs only with `--example`, and its crate page wo
 
 ## What is in the tree, measured
 
-35 public modules (`pub mod` in `src/lib.rs`) and 48 examples. A date next to an example means a record was
+35 public modules (`pub mod` in `src/lib.rs`) and 49 examples. A date next to an example means a record was
 read back off the part — not that the code compiled; the table below is counted by the README generator, not by hand.
 
 **Watched on the board (2026-11-15)**
@@ -293,7 +293,7 @@ cargo doc --no-deps --features rt --open
 
 ## Examples
 
-48 examples, **32 of them watched on the part**. A `--` in the last column means nobody
+49 examples, **32 of them watched on the part**. A `--` in the last column means nobody
 has read a value back off the hardware for it; it does not mean the code is unverified and it does not
 mean it works.
 
@@ -336,6 +336,7 @@ mean it works.
 | `hal_spi_loopback.rs` | SPI with a wire between MOSI and MISO: eight bytes out, the same eight bytes back. | 2026-11-25 |
 | `hal_spi_masters.rs` | All three SPI masters on the same pads, one after the other, and each with its own control. | -- |
 | `hal_sysrtc_overflow.rs` | Does arming a compare take the overflow interrupt away, and does the wide tick survive a wrap? | -- |
+| `hal_sysrtc_sync.rs` | A write that cannot be synchronised must be refused, not attempted. | -- |
 | `hal_sysrtc_wide.rs` | SYSRTC's 64-bit tick, the comparator waking the core, and an independent clock confirming it. | -- |
 | `hal_sysrtc_wrap.rs` | The 32-bit counter's wrap, exercised in milliseconds instead of 36.4 hours. | -- |
 | `hal_timer0_pwm.rs` | Buzzer through the HAL: a calibrated tone on the base's piezo. | -- |

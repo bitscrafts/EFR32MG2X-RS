@@ -86,7 +86,8 @@ fn main() -> ! {
     let hz_antes = rtc.now();
     let ligado = rtc.is_enabled();
     let a_correr = rtc.is_running();
-    let armado = rtc.schedule_in(TICKS_1S);
+    // A recusa e' um resultado: sem isto, "nao dispara" tinha tres causas e nenhum culpado.
+    let armado = rtc.schedule_in(TICKS_1S).unwrap_or(false);
     // Uma pausa curta e' uma medida: se o contador nao avancou, nao ha' relogio e nenhuma comparacao vai disparar.
     for _ in 0..4_000_000 {
         cortex_m::asm::nop();
@@ -119,7 +120,8 @@ fn main() -> ! {
 
     for i in 0..10u32 {
         led.set(true);
-        let armado = rtc.schedule_in(TICKS_1S);
+        // A recusa e' um resultado: sem isto, "nao dispara" tinha tres causas e nenhum culpado.
+        let armado = rtc.schedule_in(TICKS_1S).unwrap_or(false);
         let antes = ACORDARES.load(core::sync::atomic::Ordering::Relaxed);
         sleep.enter();
         // O handler ja' limpou a flag; o que se le aqui e' o contador que ele subiu.

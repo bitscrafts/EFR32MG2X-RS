@@ -129,7 +129,7 @@ fn main() -> ! {
     rtc.unmask_interrupt();
 
     // 4096 ticks before the wrap. That is what turns a 36.4 h event into a 125 ms one.
-    rtc.set_counter(BEFORE_THE_WRAP);
+    let _ = rtc.set_counter(BEFORE_THE_WRAP);
 
     let before = rtc.now_wide();
     let low_before = before as u32;

@@ -44,7 +44,7 @@ fn main() -> ! {
     // deadline, a flag that is still clear is a real failure, not an impatient timeout.
     let start = rtc.now();
     let deadline = start.wrapping_add(100 * Sysrtc::ticks_per_ms());
-    rtc.schedule_at(deadline);
+    let _ = rtc.schedule_at(deadline).unwrap_or(false);
 
     let mut fired = false;
     let mut guard = 0u32;

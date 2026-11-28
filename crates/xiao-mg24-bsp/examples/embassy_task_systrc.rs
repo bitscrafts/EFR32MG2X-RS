@@ -47,7 +47,7 @@ impl Platform for SysrtcPlatform {
     }
 
     fn arm(value: u32, _rearm: bool) {
-        Sysrtc::schedule_at_global(value);
+        let _ = Sysrtc::schedule_at_global(value);
     }
 }
 

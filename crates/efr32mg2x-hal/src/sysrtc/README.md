@@ -102,3 +102,8 @@ Controls and the full story: [DWT-NEEDS-A-DEBUG-SESSION.md](../../../../docs/04-
 ## Using it
 
 See `examples/hal_burtc_backup.rs`, `examples/hal_cmu_sources.rs`, `examples/hal_em2_sleep.rs`, `examples/hal_eusart1_loopback.rs`, `examples/hal_letimer_compare.rs`, `examples/hal_sysrtc_wide.rs`, `examples/hal_sysrtc_wrap.rs`, `examples/hal_timer_compare.rs`, `examples/hal_timer_instances.rs`
+| `SYNC_SPINS` | const | How long a cross-domain synchronisation is given before it is refused. |
+| `SyncTimeout` | struct | The peripheral did not finish a cross-domain synchronisation inside the budget. |
+| `compare_value` | fn | The compare channel's programmed value. |
+| `is_syncing` | fn | Whether the module is still catching up with a register write. |
+| `try_schedule_at` | fn | Arm the comparator, waiting no more than `budget` polls for the module to synchronise. |

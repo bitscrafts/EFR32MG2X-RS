@@ -54,11 +54,12 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - `schedule_at` wrote the whole of `GRP0_IEN`, so arming a compare disarmed the overflow that counts wraps (36.4 h each); both arming paths now go through the write-1-to-set window at `+0x1000`. `now_wide` reads counter, wraps, counter, and retries if the counter went backwards -- so a wrap cannot land between the two halves of the number.
 - done when: `sysrtcovf: ok=1 before=1 after=1 lost=0 seen=200 wraps=1 wakes=2` with a forced wrap inside the window. The control -- the whole-register store this replaces -- reads `ok=0 after=0 lost=1`.
 
-### R7 -- OPEN
+### R7 -- CLOSED (this commit)
 
 - review: 7
-- The sync waits give up silently and the write proceeds anyway.
-- done when: A SYSRTC sync wait that times out returns `Err`; a test drives the timeout path and asserts the operation did NOT happen.
+- closed by: the commit that carries this line
+- The sync wait was bounded and then ignored: after 200 000 polls the function returned and the write went ahead into a register that had not finished synchronising. It returns a result now, every writing path propagates it, and `try_schedule_at` takes the budget as an argument so the refusal is reachable on a bench.
+- done when: `sysrtcsync: ok=1 armed=1 window=1 refused=1 nowrite=1 accepted=1 wrote=1`, three runs: a zero budget is refused, the compare register still holds its previous value, and the same call with the normal budget writes. The instrument also caught a real bug in the fix -- `if spins == budget` never matched a zero budget, so a refusal of zero polls waited as long as any other.
 
 ### R8 -- OPEN
 

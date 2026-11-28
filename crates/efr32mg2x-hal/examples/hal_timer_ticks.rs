@@ -114,7 +114,7 @@ fn main() -> ! {
 
     // The compare channel, as a scheduler uses it.
     let deadline = rtc.now().wrapping_add(WINDOW_TICKS / 2); // ~50 ms
-    rtc.schedule_at(deadline);
+    let _ = rtc.schedule_at(deadline).unwrap_or(false);
     let mut spins = 0u32;
     let mut fired = false;
     while spins < 3_000_000 {

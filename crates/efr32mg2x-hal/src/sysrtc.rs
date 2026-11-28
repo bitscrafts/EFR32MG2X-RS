@@ -113,6 +113,11 @@ mod bits {
     pub const CLKSEL_MASK: u32 = 0x3;
 }
 
+/// How long a cross-domain synchronisation is given before it is refused: 200 000 reads of `SYNCBUSY`, which is about
+/// a hundred milliseconds at 39 MHz. The module synchronises in a couple of LFRCO cycles (30 us), so this only trips
+/// when it is not running as configured -- which is exactly when a write must not be attempted.
+const SYNC_SPINS: u32 = 200_000;
+
 /// One 32-bit register write at an absolute address, for the registers the PAC models wrongly.
 #[inline]
 fn wr(addr: usize, value: u32) {
@@ -130,6 +135,21 @@ fn rd(addr: usize) -> u32 {
 ///
 /// One global rather than a field on `Sysrtc`: a time source is a singleton, and the point of the widened tick is
 /// that every caller sees the same number. See [`Sysrtc::now_wide`].
+/// The peripheral did not finish a cross-domain synchronisation inside the budget.
+///
+/// `SYNCBUSY` is how this module reports that a register is still catching up with the counter's clock domain. The
+/// wait around a write used to be bounded and then ignored: after 200 000 spins the function returned and the write
+/// went ahead anyway, into a register that had not finished synchronising. A refused operation is a visible error;
+/// a silently lost one is not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SyncTimeout;
+
+impl core::fmt::Display for SyncTimeout {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("SYSRTC did not finish synchronising inside the budget")
+    }
+}
+
 /// Wraps of the 32-bit counter, counted by the overflow interrupt.
 ///
 /// One wrap is 2^32 / 32768 s = 36.4 hours. Polling cannot see a wrap it was not awake for; this cannot miss one.
@@ -355,7 +375,9 @@ impl Sysrtc {
         // agent, and the alternative -- a buffered store that the next counter read overtakes -- was a measured hang.
         unsafe { core::arch::asm!("dsb 0xf", "isb 0xf") };
 
-        this.set_counter(0);
+        // A counter that will not synchronise is a module that is not clocked as configured; the caller learns it
+        // from the first `schedule_at`, and refusing here would only move the report.
+        let _ = this.set_counter(0);
 
         // The compare value resets to zero and the counter starts at zero, so the first match is already a
         // pending event. Clearing it here matters because unmasking with a pending flag would enter the
@@ -393,23 +415,40 @@ impl Sysrtc {
     ///
     /// Every synchronised register sets a `SYNCBUSY` bit; while it is set, the next access is either
     /// ignored or stalls the bus. The bound turns a missing clock into a visible fault instead of a hang.
-    fn wait_sync(&self) {
+    fn wait_sync(&self) -> bool {
+        self.wait_sync_with(SYNC_SPINS)
+    }
+
+    /// Wait for the module to finish synchronising, for at most `budget` polls.
+    ///
+    /// `false` means it did not, and every caller that writes decides what to do about it -- none of them may decide
+    /// to write anyway.
+    fn wait_sync_with(&self, budget: u32) -> bool {
         let mut spins = 0u32;
         while self.regs_ref().syncbusy().read().bits() != 0 {
-            spins = spins.wrapping_add(1);
-            if spins == 200_000 {
-                break;
+            // `>=`, not `==`: with a budget of zero the first poll already exceeds it, and `== 0` never matched after
+            // the increment -- so a zero budget waited exactly as long as any other. The instrument caught it.
+            if spins >= budget {
+                return false;
             }
+            spins = spins.wrapping_add(1);
         }
+        true
     }
 
     /// Write the counter, across a synchronisation wait.
-    pub fn set_counter_raw(&self, value: u32) {
-        self.wait_sync();
+    pub fn set_counter_raw(&self, value: u32) -> Result<(), SyncTimeout> {
+        if !self.wait_sync() {
+            return Err(SyncTimeout);
+        }
         // SAFETY: `CNT` is the full 32-bit counter and any value is a legal place to start counting; the write is
         // bracketed by `wait_sync` because the register crosses clock domains.
         self.regs_ref().cnt().write(|w| unsafe { w.bits(value) });
-        self.wait_sync();
+        // No wait after the write. The one that matters is before it: a write into a register that is still
+        // synchronising is the one that is lost. Waiting afterwards would only hide the window -- and that window is
+        // the only observable evidence that a write can be refused at all, which `examples/hal_sysrtc_sync.rs` needs.
+        // The contract is that the write is posted and the next access waits.
+        Ok(())
     }
 
     /// The counter, in ticks of 1/32768 s, read across a synchronisation wait.
@@ -500,10 +539,10 @@ impl Sysrtc {
     /// Arm the comparator **without a handle**, the companion of [`Sysrtc::now_wide_global`].
     ///
     /// Returns `false` when the module was never taken, and otherwise whether the deadline had already passed.
-    pub fn schedule_at_global(deadline: u32) -> bool {
+    pub fn schedule_at_global(deadline: u32) -> Result<bool, SyncTimeout> {
         let base = REGS_BASE.load(core::sync::atomic::Ordering::Relaxed);
         if base == 0 {
-            return false;
+            return Err(SyncTimeout);
         }
         // SAFETY: as in `now_wide_global`.
         let regs = unsafe { &*(base as *const RegisterBlock) };
@@ -523,7 +562,23 @@ impl Sysrtc {
         // Same set-window as `schedule_at`: this path arms the compare on a module that may already be counting wraps
         // for somebody else, and a whole-register store would take that away.
         wr(base + off::GRP0_IEN_SET, bits::GRP0_CMP0);
-        passed
+        Ok(passed)
+    }
+
+    /// The compare channel's programmed value, for an instrument that has to show a refused write did not land.
+    #[inline]
+    pub fn compare_value(&self) -> u32 {
+        rd(self.regs as usize + off::GRP0_CMP0VALUE)
+    }
+
+    /// Whether the module is still catching up with a register write.
+    ///
+    /// `true` is the state in which a write must wait: the register is being read into the counter's clock domain, and
+    /// a second write now would be lost. It is public because it is the state a caller has to be able to see in order
+    /// to observe that [`Self::try_schedule_at`] refuses instead of writing anyway.
+    #[inline]
+    pub fn is_syncing(&self) -> bool {
+        self.regs_ref().syncbusy().read().bits() != 0
     }
 
     /// Whether the overflow interrupt is unmasked, which is what makes [`Self::now_wide`] a free-running clock.
@@ -547,8 +602,20 @@ impl Sysrtc {
     /// Returns `true` when the deadline had already gone, in which case it is programmed one tick ahead
     /// instead of being left armed against a value the counter will not reach until it wraps.
     #[inline]
-    pub fn schedule_at(&self, deadline: u32) -> bool {
-        self.wait_sync();
+    pub fn schedule_at(&self, deadline: u32) -> Result<bool, SyncTimeout> {
+        self.try_schedule_at(deadline, SYNC_SPINS)
+    }
+
+    /// Arm the comparator, waiting no more than `budget` polls for the module to synchronise.
+    ///
+    /// The budget is public because a caller with its own deadline may want to refuse the operation rather than be
+    /// held by it -- and because the refusal is the only way to observe that this path exists at all: with a budget of
+    /// zero the call returns `Err` before touching the compare register, which
+    /// `examples/hal_sysrtc_sync.rs` checks by reading the register either side.
+    pub fn try_schedule_at(&self, deadline: u32, budget: u32) -> Result<bool, SyncTimeout> {
+        if !self.wait_sync_with(budget) {
+            return Err(SyncTimeout);
+        }
         // A decisao (deadline no passado, ou igual a agora) vive em `libraries/sysrtc-core`, onde o host a
         // testa; este crate e' so' cross-compilado, logo aritmetica aqui nunca seria exercida. H25/B8.
         let (target, passed) = crate::cores::sysrtc::compare_target(self.now(), deadline);
@@ -557,12 +624,12 @@ impl Sysrtc {
         // overflow interrupt that counts wraps -- and a 32-bit counter at 32.768 kHz wraps every 36.4 h, so the wide
         // tick then lost one and jumped backwards by exactly that. Measured in `examples/hal_sysrtc_overflow.rs`.
         wr(self.regs as usize + off::GRP0_IEN_SET, bits::GRP0_CMP0);
-        passed
+        Ok(passed)
     }
 
     /// Schedule `ticks` from now.
     #[inline]
-    pub fn schedule_in(&self, ticks: u32) -> bool {
+    pub fn schedule_in(&self, ticks: u32) -> Result<bool, SyncTimeout> {
         self.schedule_at(self.now().wrapping_add(ticks))
     }
 
@@ -651,12 +718,13 @@ impl Sysrtc {
     /// **This changes the time base.** The widened tick restarts from the new value: an interval measured across
     /// this call measures the jump, not the passage of time. It exists because the overflow path is 36.4 hours
     /// away and a path nobody exercises is a path nobody has.
-    pub fn set_counter(&self, value: u32) {
-        self.set_counter_raw(value);
+    pub fn set_counter(&self, value: u32) -> Result<(), SyncTimeout> {
+        self.set_counter_raw(value)?;
         WRAPS.store(0, core::sync::atomic::Ordering::Relaxed);
         critical_section::with(|cs| {
             *WIDE.borrow(cs).borrow_mut() = crate::cores::sysrtc::WideTick::new();
         });
+        Ok(())
     }
 
     /// Acknowledge the compare interrupt from a handler, where no `Sysrtc` instance is reachable.

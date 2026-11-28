@@ -66,7 +66,7 @@ impl Platform for SysrtcPlatform {
         // 100 ms nunca acontece; quando acontecer, o driver volta a chamar `schedule_wake` no prazo que armou
         // agora, e essa chamada é que rearma. Ignorá-lo aqui não perde a espera -- perde-se, sim, se este
         // `arm` fosse o único sítio onde alguém rearmasse, e não é.
-        Sysrtc::schedule_at_global(value);
+        let _ = Sysrtc::schedule_at_global(value);
     }
 }
 

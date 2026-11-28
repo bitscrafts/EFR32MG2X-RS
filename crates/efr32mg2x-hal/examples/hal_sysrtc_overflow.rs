@@ -77,13 +77,13 @@ fn main() -> ! {
     let before = rtc.overflow_interrupt_armed();
 
     // The question: does arming a compare leave the overflow alone?
-    rtc.schedule_in(32_768 * 4);
+    let armed_ok = rtc.schedule_in(32_768 * 4).is_ok();
     let after = rtc.overflow_interrupt_armed();
 
     let wraps_before = rtc.wraps();
 
     // One tick under the top, so the wrap lands inside the measurement rather than in 36.4 hours.
-    rtc.set_counter_raw(u32::MAX - 8);
+    let _ = rtc.set_counter_raw(u32::MAX - 8);
 
     let mut previous = rtc.now_wide();
     let mut lost = 0u32;
@@ -107,7 +107,7 @@ fn main() -> ! {
     let counted = wraps_after.wrapping_sub(wraps_before);
     let wakes = WAKES.load(Ordering::Relaxed);
 
-    let ok = before && after && lost == 0 && counted >= 1;
+    let ok = armed_ok && before && after && lost == 0 && counted >= 1;
 
     let mut r = Record::<220>::new();
     r.s(b"sysrtcovf: ok=")
