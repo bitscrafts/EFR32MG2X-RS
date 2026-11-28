@@ -142,7 +142,7 @@ built over a hundred example targets.
 - `libraries/`: 23 -- domain policy with no hardware, built and tested on the host
 - outside the workspace, built by their own scripts: `efr32mg2x-bootloader`, `efr32mg2x-bootloader-test-app`
 
-**HAL modules**: 33 public modules (`pub mod` in `crates/efr32mg2x-hal/src/lib.rs`): `acmp`, `adc`, `aes`, `board`, `bus`, `burtc`, `buzzer`,
+**HAL modules**: 32 public modules (`pub mod` in `crates/efr32mg2x-hal/src/lib.rs`): `acmp`, `adc`, `aes`, `board`, `bus`, `burtc`, `buzzer`,
 `clock`, `delay`, `display`, `dma`, `dwt`, `emu`, `eusart`, `extint`, `gpcrc`, `i2c`, `letimer`, `microphone`, `mvp`, `pcnt`, `pin`, `prs`, `pwm`,
 `record`, `route`, `rtc`, `sensors`, `sleep`, `spi`, `sysrtc`, `timer`, `usart`, `wdog` and `prelude`.
 
@@ -393,7 +393,7 @@ cargo build --release --target thumbv8m.main-none-eabihf
 
 **Build Results**:
 - PAC: 112 MB .rlib with 133 peripherals
-- HAL: 33 public modules (`adc`, `board`, `bus`, `buzzer`, `clock`, `delay`, `display`, `dma`, `dwt`, `emu`, `gpcrc`,
+- HAL: 32 public modules (`adc`, `board`, `bus`, `buzzer`, `clock`, `delay`, `display`, `dma`, `dwt`, `emu`, `gpcrc`,
   `i2c`, `letimer`, `microphone`, `mvp`, `pcnt`, `pin`, `prs`, `pwm`, `record`, `route`, `rtc`, `sensors`, `sleep`, `spi`,
   `sysrtc`, `timer`, `usart`, `wdog`, `prelude`)
 - Build Time: ~3 minutes (release mode)

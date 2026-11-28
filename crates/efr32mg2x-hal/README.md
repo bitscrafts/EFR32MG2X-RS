@@ -48,7 +48,7 @@ Read from the source, so it cannot drift:
 | `Letimer0Ns` | `src/board.rs`, `src/letimer.rs` |
 | `MvpNs` | `src/board.rs`, `src/mvp/mod.rs` |
 | `Pcnt0Ns` | `src/board.rs`, `src/pcnt.rs` |
-| `Peripherals` | `src/adc/mod.rs`, `src/board.rs`, `src/buzzer.rs` (+13 more) |
+| `Peripherals` | `src/adc/mod.rs`, `src/board.rs`, `src/clock/clocks.rs` (+12 more) |
 | `PrsS` | `src/board.rs`, `src/prs.rs` |
 | `RadioaesS` | `src/aes/mod.rs`, `src/board.rs` |
 | `Sysrtc0Ns` | `src/rtc/mod.rs`, `src/sysrtc.rs` |
@@ -98,7 +98,7 @@ crate has no binary, so it installs only with `--example`, and its crate page wo
 
 ## What is in the tree, measured
 
-33 public modules (`pub mod` in `src/lib.rs`) and 51 examples. A date next to an example means a record was
+32 public modules (`pub mod` in `src/lib.rs`) and 50 examples. A date next to an example means a record was
 read back off the part — not that the code compiled; the table below is counted by the README generator, not by hand.
 
 **Watched on the board (2026-11-15)**
@@ -296,7 +296,7 @@ cargo doc --no-deps --features rt --open
 
 ## Examples
 
-51 examples, **30 of them watched on the part**. A `--` in the last column means nobody
+50 examples, **30 of them watched on the part**. A `--` in the last column means nobody
 has read a value back off the hardware for it; it does not mean the code is unverified and it does not
 mean it works.
 
@@ -344,7 +344,6 @@ mean it works.
 | `hal_sysrtc_sync.rs` | A write that cannot be synchronised must be refused, not attempted. | -- |
 | `hal_sysrtc_wide.rs` | SYSRTC's 64-bit tick, the comparator waking the core, and an independent clock confirming it. | -- |
 | `hal_sysrtc_wrap.rs` | The 32-bit counter's wrap, exercised in milliseconds instead of 36.4 hours. | -- |
-| `hal_timer0_pwm.rs` | Buzzer through the HAL: a calibrated tone on the base's piezo. | -- |
 | `hal_timer0_repacing.rs` | Pace TIMER0 twice, and a third time: does the second write to `CFG` still land? | -- |
 | `hal_timer_compare.rs` | Does the compare channel fire? Measured against the counter itself, with a wait long enough to matter. | 2026-11-24 |
 | `hal_timer_instances.rs` | Do the other four timer instances actually count? `TIMER1`–`TIMER4` were "compiled, not measured" for months, and | 2026-11-27 |

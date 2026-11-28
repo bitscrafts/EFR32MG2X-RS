@@ -173,9 +173,13 @@ fn main() -> ! {
     let mut display = Ssd1306::new(SharedBus::new(&base_bus));
 
     // An alarm you can hear: the panel shows the count, the buzzer says it happened.
-    let mut buzzer = board
-        .buzzer_on(Port::C, 3)
-        .expect("the buzzer is handed out once");
+    let mut buzzer = {
+        // The piezo belongs to the base, so its driver does too; the board keeps what the chip owns -- the claim on
+        // TIMER0 and the PAC it was taken from.
+        board.claim_timer0().expect("the buzzer is handed out once");
+        xiao_expansion_base_bsp::buzzer::Buzzer::new(board.pac(), Port::C, 3, board.sysclk_hz())
+            .expect("timer0 accepts this pin")
+    };
     let mut alarm = app::Alarm::new();
 
     // ---- self tests, before the live loop --------------------------------

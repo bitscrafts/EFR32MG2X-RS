@@ -36,10 +36,10 @@
 //! Silence is `CC0_CTRL.CMOA = none` with the timer still counting — measured
 //! failure of the obvious approach.
 
-use efr32mg2x_pac as pac;
+use efr32mg2x_hal::pac;
 
-use crate::pin::Port;
-use crate::pwm::Timer0;
+use efr32mg2x_hal::pin::Port;
+use efr32mg2x_hal::pwm::Timer0;
 
 /// The piezo on this board is loudest near 2.7 kHz; the base's own demo uses it.
 pub const DEFAULT_TONE_HZ: u32 = 2700;
@@ -57,15 +57,15 @@ impl<'a> Buzzer<'a> {
     ///
     /// The pin is a parameter because it is wiring: which pin the buzzer sits on is the board's
     /// knowledge, not the driver's. The clock, the route and the calibration all live in
-    /// [`crate::pwm::Timer0`], which is the same machinery a PWM channel uses — a piezo and an
+    /// [`efr32mg2x_hal::pwm::Timer0`], which is the same machinery a PWM channel uses — a piezo and an
     /// LED are the same waveform at different frequencies, and maintaining two copies of the
     /// bring-up is how one of them ends up wrong.
-    pub(crate) fn new(
-        dp: &'a pac::Peripherals,
-        port: Port,
-        pin: u8,
-        sysclk_hz: u32,
-    ) -> Option<Self> {
+    /// Take TIMER0 on a pin, calibrated against the CPU clock, and stay silent.
+    ///
+    /// Public because the driver now lives in this crate and an application builds it from the board's PAC view:
+    /// `board.claim_timer0()?` first, then `Buzzer::new(board.pac(), port, pin, board.sysclk_hz())`. The claim is the
+    /// board's, not this function's, because a TIMER0 already used as a PWM is a condition only the board knows.
+    pub fn new(dp: &'a pac::Peripherals, port: Port, pin: u8, sysclk_hz: u32) -> Option<Self> {
         let mut timer = Timer0::take(dp, port, pin, sysclk_hz)?;
         timer.square_wave(DEFAULT_TONE_HZ);
         timer.silence();

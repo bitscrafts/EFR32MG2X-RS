@@ -120,10 +120,13 @@ impl ExpansionBase {
     /// The board refuses a second hand-out and says so; the timer itself reporting no running counter is the other
     /// way this fails. Both arrive as the board's `Handout`, because collapsing them into `None` would make a caller
     /// read "asked twice" as "no buzzer on this board".
-    pub fn buzzer(
-        &self,
-    ) -> Result<efr32mg2x_hal::buzzer::Buzzer<'_>, efr32mg2x_hal::board::Handout<()>> {
-        self.module.hal().buzzer_on(Port::C, 3)
+    pub fn buzzer(&self) -> Result<crate::buzzer::Buzzer<'_>, efr32mg2x_hal::board::Handout<()>> {
+        {
+            let board = self.module.hal();
+            board.claim_timer0()?;
+            crate::buzzer::Buzzer::new(board.pac(), Port::C, 3, board.sysclk_hz())
+                .ok_or(efr32mg2x_hal::board::Handout::Driver(()))
+        }
     }
 
     /// The 128×64 OLED at 0x3C.

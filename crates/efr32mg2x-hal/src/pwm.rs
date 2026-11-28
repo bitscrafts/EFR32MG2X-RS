@@ -45,12 +45,12 @@ impl<'a> Timer0<'a> {
     ///
     /// Returns `None` if the counter does not move — a clock that is not running, which is not
     /// the same thing as a pin that is not connected.
-    pub(crate) fn take(
-        dp: &'a pac::Peripherals,
-        port: Port,
-        pin: u8,
-        sysclk_hz: u32,
-    ) -> Option<Self> {
+    /// Take TIMER0 on a pin, calibrated against the CPU clock.
+    ///
+    /// Public since 2026-11-28: the buzzer driver moved to the board BSP and this is the only way to reach TIMER0. The
+    /// argument is a reference to the `Peripherals` the board owns, so taking this does not take the singleton -- and
+    /// the board's claim on `Slot::Timer0` is still what stops a second caller.
+    pub fn take(dp: &'a pac::Peripherals, port: Port, pin: u8, sysclk_hz: u32) -> Option<Self> {
         if sysclk_hz == 0 {
             return None;
         }

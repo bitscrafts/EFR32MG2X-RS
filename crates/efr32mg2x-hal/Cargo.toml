@@ -255,10 +255,6 @@ name = "hal_sysrtc_wrap"
 required-features = ["rt"]
 
 [[example]]
-name = "hal_timer0_pwm"
-required-features = ["rt"]
-
-[[example]]
 name = "hal_timer0_repacing"
 required-features = ["rt"]
 

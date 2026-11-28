@@ -19,16 +19,14 @@
 #![no_std]
 #![no_main]
 
-use efr32mg2x_hal::board::Board;
-use efr32mg2x_hal::buzzer::DEFAULT_TONE_HZ;
-use efr32mg2x_hal::entry;
-use efr32mg2x_hal::pin::Port;
-use panic_probe as _;
+use panic_halt as _;
+use xiao_expansion_base_bsp::buzzer::DEFAULT_TONE_HZ;
+use xiao_expansion_base_bsp::hal::entry;
+use xiao_expansion_base_bsp::hal::pin::Port;
+use xiao_expansion_base_bsp::ExpansionBase;
 
 #[path = "common/mailbox.rs"]
 mod mailbox;
-
-use defmt_rtt as _;
 
 fn push_bytes(buf: &mut [u8], mut pos: usize, s: &[u8]) -> usize {
     for b in s {
@@ -64,17 +62,16 @@ fn push_dec(buf: &mut [u8], mut pos: usize, mut value: u32) -> usize {
 
 #[entry]
 fn main() -> ! {
-    mailbox::invalidate();
-    let board = match Board::take() {
+    mailbox::info(b"timer0 tone: started");
+    let base = match ExpansionBase::take() {
         Some(b) => b,
         None => loop {
             cortex_m::asm::nop();
         },
     };
-    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
-
-    // The board owns the PAC peripherals, so it is what hands out a buzzer.
-    let mut buzzer = match board.buzzer_on(Port::C, 3) {
+    // The base owns the piezo, so the base is what hands it out.
+    let mut led = base.led();
+    let mut buzzer = match base.buzzer() {
         Ok(b) => b,
         Err(_) => {
             mailbox::fail(b"buzzer: timer never started");

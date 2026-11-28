@@ -38,6 +38,7 @@
 #![deny(missing_docs)]
 #![no_std]
 
+pub mod buzzer;
 pub mod display;
 pub mod expansion_base;
 pub mod pcf8563;

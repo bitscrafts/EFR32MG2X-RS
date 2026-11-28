@@ -1498,21 +1498,30 @@ impl Board {
         Ok(crate::pwm::Pwm::new(timer, freq_hz))
     }
 
-    /// A TIMER0 PWM buzzer on the pin the caller names.
+    /// The system clock this board froze at boot, in hertz.
     ///
-    /// `None` if the timer never reports a running counter — a missing clock, not a missing
-    /// buzzer.
-    pub fn buzzer_on(
-        &self,
-        port: crate::pin::Port,
-        pin: u8,
-    ) -> Result<crate::buzzer::Buzzer<'_>, Handout<()>> {
-        // The buzzer takes TIMER0 through `Buzzer::new`, so the slot is claimed here rather than inside the driver: the
-        // board is the only thing that knows what else has been handed out.
+    /// A driver outside this crate that computes a divider needs the same number the board measured, not a guess: the
+    /// buzzer's tone and the delay both scale with it.
+    pub fn sysclk_hz(&self) -> u32 {
+        self.sysclk_hz.get()
+    }
+
+    /// The PAC view this board holds, as a reference.
+    ///
+    /// A driver that lives in a board BSP needs the peripheral it was written against, and the board is what owns the
+    /// singleton. Handing out the reference keeps ownership where it is: the caller can configure a block, but cannot
+    /// take the `Peripherals` struct itself, so the "taken twice" failure stays impossible.
+    pub fn pac(&self) -> &pac::Peripherals {
+        &self.dp
+    }
+
+    /// Claim TIMER0 without configuring it, for a driver that lives outside this crate.
+    ///
+    /// `buzzer_on` used to do the claim and the construction together; the construction left with the part driver, and
+    /// the claim is the half the board is the only one able to make -- it is what knows TIMER0 may already be a PWM.
+    pub fn claim_timer0(&self) -> Result<(), Handout<()>> {
         self.claim(crate::cores::slots::Slot::Timer0)
-            .map_err(Handout::Taken)?;
-        crate::buzzer::Buzzer::new(&self.dp, port, pin, self.sysclk_hz.get())
-            .ok_or(Handout::Driver(()))
+            .map_err(Handout::Taken)
     }
 
     /// IADC0 claimed, clocked from HFRCOEM23 and ready for a converter driver.

@@ -39,6 +39,7 @@ discipline rather than a runtime surprise.
 |---|---|---|
 | `Pwm` | struct | A PWM channel: a frequency, and a duty cycle between 0 % and 100 %. |
 | `Timer0` | struct | The timer, configured and calibrated, before it is given a meaning. |
+| `take` | fn | Take TIMER0 on a pin, calibrated against the CPU clock; public so a driver in a board BSP can reach it. |
 | `free` | fn | — |
 | `frequency_hz` | fn | — |
 | `new` | fn | Start a PWM at `freq_hz`, dark (0 % duty). |

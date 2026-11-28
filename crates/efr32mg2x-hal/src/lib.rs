@@ -123,7 +123,6 @@ pub use cortex_m_rt::entry;
 pub mod board;
 pub mod burtc;
 pub mod bus;
-pub mod buzzer;
 pub mod clock;
 // The pure logic layer is deliberately **not** public: it exists so the arithmetic in every driver can be measured on
 // the host, and a caller who reaches into it is using an implementation detail that moves with the drivers. What a

@@ -30,9 +30,10 @@ Read from the source, so it cannot drift:
 |---|---|
 | `board` | `src/expansion_base.rs` |
 | `bus` | `src/display/ssd1306.rs`, `src/expansion_base.rs`, `src/pcf8563.rs` (+1 more) |
-| `buzzer` | `src/expansion_base.rs` |
 | `delay` | `src/expansion_base.rs` |
-| `pin` | `src/expansion_base.rs` |
+| `pac` | `src/buzzer.rs` |
+| `pin` | `src/buzzer.rs`, `src/expansion_base.rs` |
+| `pwm` | `src/buzzer.rs` |
 
 
 ## State, and why nothing here carries a date

@@ -49,6 +49,10 @@ stack = ["efr32mg24-radio/stack"]  # BLE examples: the link-layer handler lives 
 default = []
 
 [[example]]
+name = "base_timer0_tone"
+path = "examples/base_timer0_tone.rs"
+
+[[example]]
 name = "base_imu_regs"
 path = "examples/base_imu_regs.rs"
 

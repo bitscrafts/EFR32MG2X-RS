@@ -78,6 +78,10 @@ and the defaults that the hardware demands (gate first, then configure).
 | `usart0` | fn | USART0 with its clock enabled, ready for the pins to be routed. |
 | `watch_edges` | fn | Point an external-interrupt channel at `port`/`pin` and have it react to the edges named. |
 | `wdog` | fn | The watchdog, configured at construction. |
+| `pac` | fn | The PAC view the board holds, by reference: a driver in a board BSP can configure a block without taking the singleton. |
+| `claim_timer0` | fn | Claim TIMER0 without configuring it, for a driver that lives outside this crate. |
+| `sysclk_hz` | fn | The system clock this board froze at boot, in hertz. |
+| `iadc0_for_microphone` | fn | IADC0 claimed and clocked from HFRCOEM23, for the module BSP's microphone driver. |
 
 ## Registers it touches
 
