@@ -91,64 +91,18 @@ settle it. Where a claim is unproven it says so.
   and nothing states the rule that a *product* owns its vectors and a crate only exposes service functions. That rule
   needs writing before the ACMP wake (P4) can be measured with two images.
 
-## P8 — The HAL is a board crate
+## P8 — The HAL is a BSP — **rule stated 2026-11-28; the code still disobeys it**
 
-- **Severity**: major (usability: this is the finding behind the operator's "alguem sem muita duvida").
-- **What**: the only way in is `Board::take()`, which takes the chip's `Peripherals` singleton. A product with its own
-  board support cannot construct the drivers without giving up the PAC singleton, and RTIC cannot be used at all.
-- **Measured**: `Board::core_peripherals()` returns the core peripherals (R19's first half), which proves the shape but
-  not a fix.
-- **Would settle it**: drivers constructible from a peripheral + a clock value + a claim token, with `Board` as one
-  convenient façade over that -- and one example that builds a driver without a `Board`.
-
-## P9 — False or stale SAFETY notes
-
-- **Severity**: major (a SAFETY note that is wrong teaches the next reader the wrong thing).
-- **What**: at least one was found during this work -- `pin.rs` claimed `DOUT` had no atomic window, which is a claim
-  about the SVD presented as a claim about the silicon, and the silicon has the window (`p=1 s=1 c=1 n=1`). The audit
-  that produced this list did not re-read every note.
-- **Would settle it**: a pass over every `// SAFETY:` in the crate, each one either backed by a measurement in
-  `docs/04-reference/` or rewritten as what it actually knows.
-
-## P10 — The front page and the module READMEs are partly untrue
-
-- **Severity**: minor each, major in aggregate: a stranger's first five minutes.
-- **What**: the README's tables and the LDMA/microphone claims have drifted; some module documentation describes paths
-  that were never measured. `USABILITY-BASELINE-2026-11-28.md` measures the shape (1 of 1 README example compiles,
-  53 of 466 functions documented with an example, 3 of 17 error types printable).
-- **Would settle it**: regenerate, then re-measure the baseline and put the new numbers in the same file.
-
-## P11 — 14 of 17 error types cannot be printed
-
-- **Severity**: minor individually; the aggregate is why an embedded product debugs badly.
-- **What**: most `Error` enums have no `Display` and no `defmt::Format`, so a product cannot log why a driver refused.
-- **Would settle it**: `defmt::Format` behind the existing feature, `Display` always, and a test that every public
-  error type implements both.
-
-## P12 — The gate reports N failures for one broken library
-
-- **Severity**: process, not code -- but it cost two rounds today.
-- **What**: a single missing method in `adc/mod.rs` produced seventeen "examples do not build" rows in one gate report,
-  and on another run a `fifodata` typo listed every HAL example. The signal is there and the noise is not separated.
-- **Would settle it**: the gate reports a library compile failure once, and only enumerates example failures when the
-  library built.
-
-## P13 — Unproven claims carried forward from earlier work
-
-- **Severity**: honesty, not code.
-- **What**: these are recorded as unverified in the queue and should be re-checked or removed:
-  - `measured=960` in `hal_timer_instances` attributed to probe latency;
-  - `libraries/gpcrc-core` described as an oracle rather than a second implementation;
-  - the six warnings in `apps/dosimeter-ble` claimed to be pre-existing (never bisected).
-- **Would settle it**: one instrument or bisection each, or the claim deleted.
-
----
-
-## How this list is used
-
-The operator decides when an analysis pass runs and with which model. When it does, hand over **this file** and
-`docs/04-reference/PRODUCTION-READINESS-REVIEW-2026-11-28.md` (the previous outside review, verbatim, 34 findings) --
-the first says what is still open, the second what an outside reader found before. Entries here that the analysis
-closes move to the queue with their commit; entries it adds come back into this file.
-
-Nothing on this list is dispatched, published or sent anywhere by an agent. The list is a document.
+- **Severity**: major, and it is the one the operator named directly: *«o hal nao é um BSP»*.
+- **What**: `crates/efr32mg2x-hal/src/board.rs` — 1647 lines, 57 public methods — documents itself as "Everything an
+  application needs from the XIAO MG24 Sense + Expansion Base" and names board pads. The HAL source mentions `XIAO`,
+  `D10`, `PA8`, `PA9`, `PC9` 31 times. The board crate that should own all of it (`xiao-mg24-bsp`, 178 lines) is a
+  facade over it.
+- **Why it matters beyond tidiness**: the only entry point is `Board::take()`, which takes the PAC singleton, so a
+  product with its own board — or an RTIC/Embassy app — cannot use the chip crate without giving the singleton up.
+  Board facts and chip facts are indistinguishable to a reader.
+- **Plan**: `docs/02-architecture/HAL-IS-NOT-A-BSP.md` — what stays (claim table, `Handout`, clock gating, driver
+  constructors) and what moves (pad names, defaults, the façade, `Board::take`), in four steps, each measurable, the
+  last one a move rather than a rewrite.
+- **For the analysis run**: whether the `Handout`/claim shape is right for a chip crate at all, or whether ownership
+  should be carried by the peripheral value (moved into the driver) with the claim as a compatibility bridge.

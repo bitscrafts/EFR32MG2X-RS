@@ -234,11 +234,23 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 
 ## Group D -- the front page, the claims, the floor of usability
 
-### R20 -- OPEN
+### R20 -- OPEN, and re-stated: the HAL is not a BSP
 
 - review: 25
-- The HAL is a board crate: XIAO-specific `Board`, sensors, display and buzzer inside it, and no GPIO without `Board`.
-- done when: A board-agnostic entry: a driver can be built from `Peripherals` alone, proved by an example with no `Board` in it, compiled by the gate.
+- corrected by the operator, 2026-11-28: **«o hal nao é um BSP!!!»**. The row is not "make a way to use the HAL without
+  the board" -- that framing treats the board as the crate's centre. The rule is that board knowledge does not belong in
+  the chip crate at all. See `docs/02-architecture/HAL-IS-NOT-A-BSP.md` for the rule, the split and the order.
+- **Measured debt**: `src/board.rs` is 1647 lines with 57 public methods, its own doc says "Everything an application
+  needs from the XIAO MG24 Sense + Expansion Base", and the HAL source names board pads 31 times (`XIAO`, `D10`, `PA8`,
+  `PA9`, `PC9`), 7 of them in `board.rs` alone.
+- **Order**, each step measurable and none leaving a broken tree:
+  1. `hal_no_board`: one driver built from `pac::Peripherals` + a clock value + a claim, no `Board`, recording on the
+     board -- the proof that the chip half stands on its own;
+  2. `handout` and the clock-gating helper become public API, because step 1 needs them;
+  3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath;
+  4. `hal/src/board.rs` is deleted **by moving** -- every method either becomes chip API or lands in the BSP.
+- done when: `grep -rn 'XIAO\|D10\|PA8\|PA9\|PC9' crates/efr32mg2x-hal/src/` returns nothing, `hal_no_board` is in
+  the gate, and the BSP still measures what it measures today.
 
 ### R22 -- OPEN
 

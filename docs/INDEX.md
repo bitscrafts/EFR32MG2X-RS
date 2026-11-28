@@ -114,6 +114,8 @@ Research, analysis, and reference materials.
 - [A timer's overflow driving the PRS, measured](04-reference/PRS-TIMER-PRODUCER-2026-11-26.md) - TIMER0's overflow on channel 0 gave `ev=8` for `ovf=8` with no CPU write in the loop, the channel word `0x000c2101` (`FNSEL`/`SOURCESEL`/`SIGSEL`), four zero controls, and the 16-bit `CNT` that made the first instrument report a working path as dead
 - [A GPIO pad driving the PRS, measured](04-reference/PRS-GPIO-PRODUCER-2026-11-26.md) - a pad moved by its own pull resistor paces one conversion per rising edge (`c=4 up=4` of eight changes, `long=8 upg=8` of sixteen), `EXTIRISE`/`EXTIFALL` are not in the PRS path (`fall=4` with the rising mask cleared), the two-bit port/pin encoding reads back as `sel=0x2000 isel=0x3000`, and three controls stayed at zero
 - [A GPIO edge as an interrupt, measured](04-reference/GPIO-INTERRUPT-2026-11-27.md) - one pad change is one interrupt on both vectors (`cnt=8` of `n=8`, `odd=8`/`p0even=8`), `IEN` is the per-pin gate in front of the vector (`dis=0` with the edge masks armed), and the flag latches with the vector masked (`if=0x00000008`) while the core counts nothing
+- [The HAL is not a BSP](02-architecture/HAL-IS-NOT-A-BSP.md) - the rule, the 1647-line board file sitting in the
+  chip crate, the split and the order it is paid in; the chip half has to stand on its own before anything moves
 - [The problem list, for the next analysis pass](03-development/PROBLEM-LIST-FOR-ANALYSIS.md) - thirteen open
   problems with their severity, what is measured, and what would settle each; the operator decides when a
   pass runs and with which model
