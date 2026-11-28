@@ -103,20 +103,26 @@ pub(crate) fn set_mode(gpio: &pac::gpio_s::RegisterBlock, port: Port, pin: u8, v
         let _ = $reg.modify(|r, w| unsafe { w.bits((r.bits() & clear) | set) });
         }};
     }
-    match (port, pin < 8) {
-        (Port::A, true) => write!(gpio.porta_model()),
-        (Port::A, false) => write!(gpio.porta_modeh()),
-        (Port::C, true) => write!(gpio.portc_model()),
-        (Port::C, false) => write!(gpio.portc_modeh()),
-        (Port::B, true) => write!(gpio.portb_model()),
-        (Port::D, true) => write!(gpio.portd_model()),
-        // PORTB and PORTD have no MODEH in this package's SVD because those ports expose
-        // only pins 0..7 here; a pin index above 7 on them is a wiring error, not a register
-        // to invent.
-        // Unreachable: the assertion above has already refused a port with no MODEH. Kept as a total match rather than a
-        // `_` arm, so that adding a port to the enum is a compile error and not a silent no-op.
-        (Port::B | Port::D, false) => unreachable!("port has no pins above 7, refused above"),
-    };
+    // One critical section for the whole read-modify-write. `MODEH` is one word for eight pins, and two pins on one
+    // port are owned by two different handles: the claim table makes the *handles* unique, not the register they
+    // share, so a mode change interrupted between its read and its write loses the other pin's field. `toggle` and
+    // `set` already took this section; the mode write was the one that did not.
+    critical_section::with(|_cs| {
+        match (port, pin < 8) {
+            (Port::A, true) => write!(gpio.porta_model()),
+            (Port::A, false) => write!(gpio.porta_modeh()),
+            (Port::C, true) => write!(gpio.portc_model()),
+            (Port::C, false) => write!(gpio.portc_modeh()),
+            (Port::B, true) => write!(gpio.portb_model()),
+            (Port::D, true) => write!(gpio.portd_model()),
+            // PORTB and PORTD have no MODEH in this package's SVD because those ports expose
+            // only pins 0..7 here; a pin index above 7 on them is a wiring error, not a register
+            // to invent.
+            // Unreachable: the assertion above has already refused a port with no MODEH. Kept as a total match rather than
+            // a `_` arm, so that adding a port to the enum is a compile error and not a silent no-op.
+            (Port::B | Port::D, false) => unreachable!("port has no pins above 7, refused above"),
+        }
+    });
 }
 
 /// The offset of one port's `DOUT` inside the GPIO block.
@@ -454,35 +460,42 @@ impl<'a> EdgeWatch<'a> {
 
         // Both edge masks off first: a channel left armed by an earlier configuration keeps generating edges while
         // the port and pin fields are being rewritten, which is an edge from the old pin attributed to the new one.
-        merge!(gpio.extirise(), !bit, 0);
-        merge!(gpio.extifall(), !bit, 0);
+        //
+        // One critical section for all six writes, for the reason the mode write needed one: `EXTIPINSELl`, the two
+        // masks and the channel flags are per-port words shared by every channel, while the claim table makes only the
+        // *pins* unique. An interrupt taking its own channel between two of these writes would see a half-written
+        // binding and could have its own field overwritten by ours.
+        critical_section::with(|_cs| {
+            merge!(gpio.extirise(), !bit, 0);
+            merge!(gpio.extifall(), !bit, 0);
 
-        let port_bits = match port {
-            Port::A => 0u32,
-            Port::B => 1,
-            Port::C => 2,
-            Port::D => 3,
-        };
-        let port_word = port_bits << shift;
-        let pin_word = (u32::from(pin) & 0x3) << shift;
-        if channel < 8 {
-            merge!(gpio.extipsell(), !field, port_word);
-            merge!(gpio.extipinsell(), !field, pin_word);
-        } else {
-            merge!(gpio.extipselh(), !field, port_word);
-            merge!(gpio.extipinselh(), !field, pin_word);
-        }
+            let port_bits = match port {
+                Port::A => 0u32,
+                Port::B => 1,
+                Port::C => 2,
+                Port::D => 3,
+            };
+            let port_word = port_bits << shift;
+            let pin_word = (u32::from(pin) & 0x3) << shift;
+            if channel < 8 {
+                merge!(gpio.extipsell(), !field, port_word);
+                merge!(gpio.extipinsell(), !field, pin_word);
+            } else {
+                merge!(gpio.extipselh(), !field, port_word);
+                merge!(gpio.extipinselh(), !field, pin_word);
+            }
+
+            if rising {
+                merge!(gpio.extirise(), !bit, bit);
+            }
+            if falling {
+                merge!(gpio.extifall(), !bit, bit);
+            }
+        });
 
         let watch = Self { gpio, channel };
         // A flag left over from whatever the channel watched before would be read as this pin's first edge.
         watch.clear();
-
-        if rising {
-            merge!(gpio.extirise(), !bit, bit);
-        }
-        if falling {
-            merge!(gpio.extifall(), !bit, bit);
-        }
         Ok(watch)
     }
 

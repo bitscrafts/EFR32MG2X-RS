@@ -30,15 +30,24 @@ settle it. Where a claim is unproven it says so.
   It found a second case nothing had looked at, `clock::Clocks`, which is a read-only snapshot: allowed explicitly in
   the script with the reason, and the allowlist fails if it ever stops matching, so it cannot rot into silence.
 
-## P2 — GPIO mode and edge writes are read-modify-write
+## P2 — GPIO mode and edge writes are read-modify-write — **CLOSED 2026-11-28**
 
 - **Severity**: major (only under interrupt preemption).
 - **What**: `MODEH`/`MODEL`/`EXTIRISE`/`EXTIFALL` are written with `modify`, so a second writer between the read and
   the write loses the first one's field. The alias windows (`+0x1000` set, `+0x2000` clear) cannot help: a four-bit
   mode field cannot be written with whole-bit sets and clears.
 - **Measured**: the `DOUT` window is measured (`pac_gpio_alias`); the mode path is not.
-- **Would settle it**: either a critical section around every mode write (measurable: two writers on two pins, one
-  interrupt), or per-port ownership so two writers cannot exist. The second is the answer this crate prefers.
+- **Closed how**: the claim table makes the *handles* unique, and that was the gap -- it says nothing about a register
+  two handles share. `MODEH` is one word for eight pins and `EXTIPINSELl`/`EXTIRISE`/`EXTIFALL` are one word for every
+  channel, so two pins on one port can still lose each other's field to an interrupt taken between the read and the
+  write. Both sites are inside `critical_section::with` now: the mode write in `set_mode`, and the six writes of
+  `EdgeWatch::bind` as one section -- half a binding is a channel armed for the wrong pin.
+  `toggle` and `set` already did this; the two writes that configure a pin were the ones that did not, which is the
+  usual shape of this defect: the code that moves a pin was read, the code that decides what the pin *is* was not.
+  **What is not proven**: no instrument on this bench interleaves two contexts inside those registers, so atomicity here
+  is an argument from the code, not a measurement. What was measured is that the paths still work after the change:
+  `gpioirq: n=8 if=0x00000008 cnt=8 off=0 dis=0 msk=0 odd=8 even=0 pin0=8 p0odd=0 p0even=8 sel=0x00002000 isel=0x00003000`
+  (PASS), and 110 host tests + every example build.
 
 ## P3 — The PCNT handshake waits on a bit that never clears
 
