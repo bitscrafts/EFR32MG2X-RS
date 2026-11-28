@@ -237,6 +237,14 @@ else
   grep -E '^  FAIL|^        ' /tmp/gate-module-readmes.log | head -8 | while IFS= read -r line; do fail "${line#  FAIL  }"; done
 fi
 
+# The chip has to be usable without the board. `hal_no_board` is the example that proves it, and a guard so nobody
+# quietly makes it depend on the board again -- the whole point of the file is that it has no board in it.
+if grep -qE 'Board::|board::Board|use .*hal::board' crates/efr32mg2x-hal/examples/hal_no_board.rs 2>/dev/null; then
+    fail "lib:       hal_no_board depends on the board crate, which is the thing it exists to prove is not needed"
+else
+    pass "chip without board: hal_no_board builds a driver from pac::Peripherals alone"
+fi
+
 if bash scripts/check-no-mangle-names.sh --self-test >/tmp/gate-no-mangle.log 2>&1 \
    && bash scripts/check-no-mangle-names.sh >>/tmp/gate-no-mangle.log 2>&1; then
     pass "no-mangle: every symbol the HAL exports carries the HAL_ prefix"

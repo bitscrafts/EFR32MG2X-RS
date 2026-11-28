@@ -64,8 +64,10 @@ That is a BSP. It sits in the chip's HAL, it is the only way in, and the board c
 
 **Order of work**, so each step is measurable and none leaves a broken tree:
 
-1. A `hal_no_board` example that builds one driver (IADC, then GPIO) from `pac::Peripherals` + a clock value + a claim,
-   with no `Board` in the file. It compiles and records on the board. *This is the proof that the chip half stands.*
+1. **DONE 2026-11-28** -- `examples/hal_no_board.rs` builds an IADC from `pac::Peripherals` with no `Board` in the file
+   and records `noboard: ok=1 built=1 read=1 count=0 v=0` on the board. The gate has a guard that fails if that file
+   ever grows a dependency on the board crate, so the proof cannot rot silently. GPIO is not in it yet: `Output::new`
+   is `pub(crate)`, which is the finding step 2 has to fix.
 2. `handout` and the clock-gating helper become public API, because step 1 needs them.
 3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath.
 4. `efr32mg2x-hal/src/board.rs` is deleted **by moving**, not by rewriting: every method either becomes chip API (steps
@@ -77,6 +79,8 @@ That is a BSP. It sits in the chip's HAL, it is the only way in, and the board c
   the count is the debt.
 - A gate step that fails on any of those tokens in the HAL — added with the first move, not before, because a check
   that fails on a tree nobody is changing teaches people to ignore the gate.
+- **The first guard is in, for the narrow case**: the gate fails if `hal_no_board.rs` grows a reference to the board
+  crate. The broad token check waits for the move.
 - The example from step 1 is in the gate, so a future change cannot quietly make the chip half depend on the board
   again.
 

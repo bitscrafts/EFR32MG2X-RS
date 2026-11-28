@@ -101,6 +101,14 @@
 // Re-export the PAC
 pub use efr32mg2x_pac as pac;
 
+/// The chip's peripherals, handed out **under this crate's name**.
+///
+/// This is the chip-level entry point, and it exists because the only other one was the board: a product with its own
+/// board, or an RTIC or Embassy application, could not take the peripherals without going through a board crate that
+/// knows pads this product does not have. `Peripherals::take()` is the same singleton the PAC exposes -- re-exported
+/// rather than wrapped, so there is one owner of the hardware and no second claim to keep in step.
+pub use efr32mg2x_pac::Peripherals;
+
 // HAL modules
 pub mod acmp;
 pub mod adc;

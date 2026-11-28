@@ -244,8 +244,9 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
   needs from the XIAO MG24 Sense + Expansion Base", and the HAL source names board pads 31 times (`XIAO`, `D10`, `PA8`,
   `PA9`, `PC9`), 7 of them in `board.rs` alone.
 - **Order**, each step measurable and none leaving a broken tree:
-  1. `hal_no_board`: one driver built from `pac::Peripherals` + a clock value + a claim, no `Board`, recording on the
-     board -- the proof that the chip half stands on its own;
+  1. **DONE**: `hal_no_board` builds an IADC from `pac::Peripherals` with no `Board` in the file --
+     `noboard: ok=1 built=1 read=1 count=0 v=0` -- and the gate refuses any reference to the board crate in that file.
+     GPIO is not in it yet: `Output::new` is `pub(crate)`, which step 2 has to fix;
   2. `handout` and the clock-gating helper become public API, because step 1 needs them;
   3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath;
   4. `hal/src/board.rs` is deleted **by moving** -- every method either becomes chip API or lands in the BSP.

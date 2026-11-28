@@ -98,7 +98,7 @@ crate has no binary, so it installs only with `--example`, and its crate page wo
 
 ## What is in the tree, measured
 
-35 public modules (`pub mod` in `src/lib.rs`) and 51 examples. A date next to an example means a record was
+35 public modules (`pub mod` in `src/lib.rs`) and 52 examples. A date next to an example means a record was
 read back off the part — not that the code compiled; the table below is counted by the README generator, not by hand.
 
 **Watched on the board (2026-11-15)**
@@ -296,7 +296,7 @@ cargo doc --no-deps --features rt --open
 
 ## Examples
 
-51 examples, **32 of them watched on the part**. A `--` in the last column means nobody
+52 examples, **32 of them watched on the part**. A `--` in the last column means nobody
 has read a value back off the hardware for it; it does not mean the code is unverified and it does not
 mean it works.
 
@@ -334,6 +334,7 @@ mean it works.
 | `hal_letimer_compare.rs` | Does `LETIMER0` hold the top it was given, and does a compare below it fire twice? | 2026-11-26 |
 | `hal_mic_level.rs` | Shout at the board and the light gets brighter — with hardware PWM. | 2026-11-24 |
 | `hal_mvp_bench.rs` | Does the MVP pay for itself? One number, measured both ways — with a clock that works without a probe. | 2026-11-25 |
+| `hal_no_board.rs` | The chip without the board: one driver, built from the peripherals the chip crate hands out, with no board in | -- |
 | `hal_one_of_each.rs` | One of each: the board refuses to hand the same peripheral out twice. | -- |
 | `hal_pcnt_gpio.rs` | The PRS producer measured on 2026-11-26 carries a pad's level, and the IADC converts once per rising edge of it. | 2026-11-26 |
 | `hal_pcnt_request.rs` | What `EN` and `SYNCBUSY` actually say around `CORERST`, counted instead of assumed. | -- |
