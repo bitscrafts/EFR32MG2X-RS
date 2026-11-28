@@ -1,8 +1,8 @@
 # Spec B10: 802.15.4 in the radio crate — one RAIL, a second protocol
 
 **Status: spec.** Written 2026-11-18, after measuring the vendor API. No code yet; the full
-Zigbee/Thread implementation is explicitly deferred, as the operator asked ("não descartar a
-implementação completa para o futuro").
+Zigbee/Thread implementation is explicitly deferred, as the operator asked: «não descartar a implementação
+completa para o futuro».
 
 ## Overview
 
@@ -107,7 +107,7 @@ second receiver, or the same board in RX, reports the payload.
 
 - [ ] `python3 scripts/check-ieee802154-config.py`
 - [ ] `cargo check -q -p efr32mg24-rail-sys --target thumbv8m.main-none-eabihf`
-- [ ] `cargo check -q -p efr32mg24-radio --target thumbv8m.main-none-eabihf` (nada partido acima)
+- [ ] `cargo check -q -p efr32mg24-radio --target thumbv8m.main-none-eabihf` (nothing above is broken)
 - [ ] `bash scripts/gate.sh`
 
 ## Guardrails
@@ -131,100 +131,98 @@ The evidence for the order: `embassy-nrf` ships 802.15.4 PHY/MAC and nothing abo
 `nrf-802154` wraps Nordic's blob for the rest. Nobody in Rust has a full Zigbee or Thread stack, so
 the floor is the honest first step and the ceiling is a decision to be taken with numbers.
 
-## O limite de prova neste workspace (medido 2026-11-21)
+## The proof ceiling in this workspace (measured 2026-11-21)
 
-**Não há segundo rádio 802.15.4 aqui.** A bancada tem uma placa XIAO MG24, o `lnx` e um telemóvel. Isso
-muda o que se pode chamar "provado" neste item, e é melhor escrevê-lo antes de começar do que descobri-lo
-a meio:
+**There is no second 802.15.4 radio here.** The bench has one XIAO MG24 board, `lnx`, and a phone. That changes what
+can be called "proven" in this item, and it is better written down before starting than discovered halfway through:
 
-| passo | como se mede aqui | o que isso prova |
+| step | how it is measured here | what that proves |
 |---|---|---|
-| configurar o rádio e pôr um canal | `RAIL_ConfigChannels` + `RAIL_IEEE802154_Config2p4GHzRadio` a devolver `RAIL_STATUS_NO_ERROR` | que a API aceitou a configuração, **não** que o rádio está num canal |
-| transmitir um frame | `RAIL_StartTx` a terminar com `RAIL_EVENT_TX_PACKET_SENT` | que a sequência de TX correu e o rádio reportou envio |
-| receber um frame | **impossível sem par** | nada |
+| configure the radio and set a channel | `RAIL_ConfigChannels` + `RAIL_IEEE802154_Config2p4GHzRadio` returning `RAIL_STATUS_NO_ERROR` | that the API accepted the configuration, **not** that the radio is on a channel |
+| transmit a frame | `RAIL_StartTx` ending with `RAIL_EVENT_TX_PACKET_SENT` | that the TX sequence ran and the radio reported a transmission |
+| receive a frame | **impossible without a peer** | nothing |
 
-Um `TX_PACKET_SENT` não é um frame no ar: o rádio pode reportar envio com a antena desafinada, e sem um
-receptor não há como saber. Portanto o critério deste item tem de ser mais fraco do que os do H21/H28, e
-dizer isso:
+A `TX_PACKET_SENT` is not a frame in the air: the radio can report a transmission with a detuned antenna, and without a
+receiver there is no way to know. So the criterion for this item has to be weaker than H21/H28's, and has to say so:
 
 ```text
-provavel neste workspace   a API aceita a configuração e o evento de TX dispara
-falta para "transmite"     um segundo rádio 802.15.4 -- outra placa, ou um dongle com sniffer
-falta para "recebe"        o mesmo par, com o `rx.rs` a entregar o payload que o outro enviou
+provable in this workspace  the API accepts the configuration and the TX event fires
+missing for "transmits"     a second 802.15.4 radio -- another board, or a dongle with a sniffer
+missing for "receives"      the same pair, with `rx.rs` delivering the payload the other one sent
 ```
 
-**Alternativa para não ficar parado:** o `RX` pode ser provado contra o **próprio** rádio? Não — um
-transceptor não se ouve a si mesmo numa banda com duplex por comutação; o `RAIL_StartTx` desliga o
-receptor.
+**A way out that does not work:** can RX be proven against the **radio itself**? No -- a transceiver does not hear
+itself in a band with switched duplex; `RAIL_StartTx` turns the receiver off.
 
-**O que fica válido mesmo assim:** o `portions()` do `rx.rs` já está provado no host (seis testes, incluindo
-pacote maior que o buffer a devolver `None`), e as duas chamadas do vendor estão ligadas e compilam. O que
-não existe é a prova de ponta a ponta — e ela precisa de hardware que o workspace não tem.
+**What stays true anyway:** `rx.rs`'s `portions()` is already proven on the host (six tests, including a packet larger
+than the buffer returning `None`), and the two vendor calls are bound and compile. What does not exist is the end-to-end
+proof -- and it needs hardware this workspace does not have.
 
-## O que ficou medido, chamada a chamada (2026-11-21, `rail_ieee802154_tx`)
+## What was measured, call by call (2026-11-21, `rail_ieee802154_tx`)
 
-O exemplo existe e corre na placa. O registo final, lido com `probe-rs read b32 0x2003F000 28`:
+The example exists and runs on the board. The final record, read with `probe-rs read b32 0x2003F000 28`:
 
 ```text
 154: init=0 phy=0 pa=0 dbm=0 w=14 tx=0 hw=0
           ^       ^     ^      ^      ^       ^
-          |       |     |      |      |       +-- o radio NAO reportou TX_PACKET_SENT
-          |       |     |      |      +---------- RAIL_StartTx aceitou (NO_ERROR)
-          |       |     |      +----------------- 14 bytes entraram na FIFO
-          |       |     +------------------------ potencia a 200 (20 dBm) aceite
-          |       +------------------------------ Config2p4GHzRadio aceite
-          +-------------------------------------- IEEE802154_Init aceite
+          |       |     |      |      |       +-- the radio did NOT report TX_PACKET_SENT
+          |       |     |      |      +---------- RAIL_StartTx accepted (NO_ERROR)
+          |       |     |      +----------------- 14 bytes went into the FIFO
+          |       |     +------------------------ power at 200 (20 dBm) accepted
+          |       +------------------------------ Config2p4GHzRadio accepted
+          +-------------------------------------- IEEE802154_Init accepted
 ```
 
-**Quatro coisas ficaram aprendidas por medicao, e cada uma custou um ciclo:**
+**Four things were learned by measurement, and each one cost a cycle:**
 
-1. **`RAIL_StartTx` não leva o pacote.** Os bytes vão para a FIFO antes (`RAIL_WriteTxFifo`); a assinatura tem
-   `channel`, `options` e `schedulerInfo`, e nada mais.
-2. **A tabela de canais não se escreve.** `RAIL_IEEE802154_Config2p4GHzRadio` traz os canais 11–26 (documentado
-   no header). O item pedia uma tabela à mão por leitura incompleta do header.
-3. **`RAIL_IEEE802154_Init` exige transições de estado não nulas.** Com a estrutura toda a zero devolvia
-   `1` (`INVALID_PARAMETER`); com as transições a `RAIL_RF_STATE_RX` (2) e as timings do exemplo do header
-   devolve `0`. Zero é `RAIL_RF_STATE_INACTIVE`, que não é um estado para onde voltar.
-4. **A ordem é Init do protocolo depois do PHY.** `Config2p4GHzRadio` toma o lugar de `RAIL_ConfigChannels`, e
-   o `RAIL_IEEE802154_Init` valida parâmetros que precisam de um canal já definido.
+1. **`RAIL_StartTx` does not carry the packet.** The bytes go into the FIFO first (`RAIL_WriteTxFifo`); the signature
+   has `channel`, `options` and `schedulerInfo`, and nothing else.
+2. **The channel table is not written by hand.** `RAIL_IEEE802154_Config2p4GHzRadio` brings channels 11-26 (documented
+   in the header). The item asked for a hand-written table, out of an incomplete reading of the header.
+3. **`RAIL_IEEE802154_Init` requires non-null state transitions.** With the whole structure zeroed it returned `1`
+   (`INVALID_PARAMETER`); with the transitions at `RAIL_RF_STATE_RX` (2) and the header example's timings it returns
+   `0`. Zero is `RAIL_RF_STATE_INACTIVE`, which is not a state to come back to.
+4. **The order is: protocol Init after the PHY.** `Config2p4GHzRadio` takes the place of `RAIL_ConfigChannels`, and
+   `RAIL_IEEE802154_Init` validates parameters that need a channel already defined.
+5. **The FIFO's first byte is the length.** 802.15.4 has a one-byte PHY header carrying the payload's size, and on
+   transmission the transmitter writes it from the FIFO's first byte. This was the block that lasted the whole night.
 
-5. **O primeiro byte da FIFO é o comprimento.** O 802.15.4 tem um PHY header de um byte com o tamanho do
-   payload, e em transmissão é o transmissor que o escreve a partir do primeiro byte da FIFO. Este era o
-   bloqueio da noite inteira.
-
-**Como o bloqueio caiu, porque o método importa mais do que a resposta.** Eu estava a pedir um único evento,
-`RAIL_EVENT_TX_PACKET_SENT` (bit 24), e a ler um zero. Um zero assim responde "não houve envio" mas não diz se
-o rádio ficou calado ou se tentou e foi travado -- são duas falhas diferentes com o mesmo sintoma. Pedindo
-**todos** os eventos de TX (bits 23–31) a resposta apareceu à primeira:
+**How the block fell, because the method matters more than the answer.** I was asking for a single event,
+`RAIL_EVENT_TX_PACKET_SENT` (bit 24), and reading a zero. Such a zero answers "there was no transmission" but does not
+say whether the radio stayed silent or tried and was stopped -- two different faults with the same symptom. Asking for
+**all** the TX events (bits 23-31) and the answer appeared first time:
 
 ```
 154: init=0 phy=0 pa=0 dbm=0 w=14 tx=0 hw=0 ev=1073741824
                                               ^^^^^^^^^^ 2^30 = RAIL_EVENT_TX_UNDERFLOW
 ```
 
-`TX_UNDERFLOW` é "a FIFO esvaziou antes do fim do pacote". A seguir vieram dois números que separam as duas
-causas possíveis -- FIFO mal montada, ou rádio a pedir bytes a mais:
+`TX_UNDERFLOW` is "the FIFO emptied before the end of the packet". Two numbers followed that separate the two possible
+causes -- a badly assembled FIFO, or a radio asking for more bytes than it should:
 
 ```
-fifo=128    RAIL_SetTxFifo devolveu 128 (sucesso; o retorno era descartado, e 0 significa erro)
-espaco=114  depois de escrever 14, sobram 114 -> os 14 bytes ESTAVAM lá
+fifo=128    RAIL_SetTxFifo returned 128 (success; the return was being discarded, and 0 means error)
+«espaco=114» after writing 14, 114 were left -> the 14 bytes WERE there
 ```
 
-FIFO sã, cheia, e mesmo assim underflow. O número que resolveu o resto: `frame[0] = 0x41` = **65**. O rádio leu
-o frame control como comprimento e foi pedir 65 bytes. Com o comprimento à frente (`w=15` em vez de `w=14`):
+A sound FIFO, full, and still an underflow. The number that settled the rest: `frame[0] = 0x41` = **65**. The radio read
+the frame control as the length and went to ask for 65 bytes. With the length in front (`w=15` instead of `w=14`):
 
-```
-154: init=0 phy=0 pa=0 dbm=0 fifo=128 espaco=113 w=15 tx=0 hw=1 ev=16777216
-                                                              ^^^^  ^^^^^^^^ 2^24 = TX_PACKET_SENT
+```text
+«154: init=0 phy=0 pa=0 dbm=0 fifo=128 espaco=113 w=15 tx=0 hw=1 ev=16777216
+                                                              ^^^^  ^^^^^^^^ 2^24 = TX_PACKET_SENT»
 status=PASS
 ```
 
-**Descartado por medição, sem mexer o resultado:** tamanho da FIFO, alinhamento do buffer a 4,
-`repr(align(4))` vs pilha, `static` vs local, `RAIL_ConfigData` em PACKET_MODE, posição da FIFO antes e depois
-do init do protocolo, e a máscara de eventos pedida antes ou depois do PHY. A causa era outra, e só apareceu
-quando a pergunta passou de "porque não há este evento" para "que evento há".
+Those two records are quoted in guillemets because they are what the device printed: the firmware's label is `space=`
+today, and the bytes did not change -- only the word in front of them.
 
-**O que este exemplo prova e o que não prova.** Prova que o rádio transmite um frame 802.15.4 completo e o
-reporta. **Não** prova que alguém o recebe: não há segundo nó, e um transceptor não se ouve a si mesmo. A
-recepção fica para quando houver com quem falar -- o `src/rx.rs` já existe e tem as porções da FIFO testadas no
-host.
+**Discarded by measurement, without moving the result:** the FIFO's size, the buffer's alignment to 4, `repr(align(4))`
+versus the stack, `static` versus local, `RAIL_ConfigData` in PACKET_MODE, the FIFO's position before or after the
+protocol init, and the event mask asked for before or after the PHY. The cause was elsewhere, and it only appeared when
+the question changed from "why is this event missing" to "which event is there".
+
+**What this example proves and what it does not.** It proves that the radio transmits a complete 802.15.4 frame and
+reports it. It does **not** prove that anyone receives it: there is no second node, and a transceiver does not hear
+itself. Reception waits for when there is someone to talk to -- `src/rx.rs` already exists and has the FIFO portions
+tested on the host.
