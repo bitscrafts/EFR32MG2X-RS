@@ -34,7 +34,7 @@ Read from the source, so it cannot drift:
 | `Eusart1S` | `src/board.rs`, `src/spi/mod.rs` |
 | `GpcrcNs` | `src/board.rs`, `src/gpcrc.rs` |
 | `GpioNs` | `src/board.rs` |
-| `GpioS` | `src/board.rs` |
+| `GpioS` | `src/board.rs`, `src/pin.rs` |
 | `Hfrcoem23S` | `src/clock/sources.rs` |
 | `Hfxo0Ns` | `src/clock/clocks.rs` |
 | `I2c0Ns` | `src/board.rs`, `src/i2c/async_impl.rs`, `src/i2c/mod.rs` |
@@ -59,7 +59,7 @@ Read from the source, so it cannot drift:
 | `Wdog0Ns` | `src/board.rs`, `src/wdog/mod.rs` |
 | `X` | `src/cores/slots.rs` |
 | `acmp0_s` | `src/acmp/mod.rs` |
-| `aliases` | `src/letimer.rs`, `src/pcnt.rs` |
+| `aliases` | `src/letimer.rs`, `src/pcnt.rs`, `src/pin.rs` |
 | `cmu_s` | `src/board.rs`, `src/pcnt.rs` |
 | `emu_ns` | `src/sleep.rs` |
 | `gpio_s` | `src/board.rs`, `src/bus/bitbang.rs`, `src/pin.rs` |

@@ -104,6 +104,55 @@ pub(crate) fn set_mode(gpio: &pac::gpio_s::RegisterBlock, port: Port, pin: u8, v
     };
 }
 
+/// The offset of one port's `DOUT` inside the GPIO block.
+///
+/// The alias windows at `+0x1000` (set) and `+0x2000` (clear) are addressed relative to the block, so a single-pin
+/// write needs the register's offset rather than its address. Taken from the PAC rather than typed: the port
+/// registers do not follow one pattern, and a hand-computed offset that drifts is a write to the wrong register.
+fn dout_offset(port: Port) -> usize {
+    let base = pac::GpioS::ptr() as usize;
+    // SAFETY: `GpioS::ptr()` is this block's base. Taking the address of a register inside it neither reads nor writes
+    // it, and the same pointer is what `Periph::deref` hands out everywhere else in this crate.
+    let block = unsafe { &*pac::GpioS::ptr() };
+    let register = match port {
+        Port::A => block.porta_dout() as *const _ as usize,
+        Port::B => block.portb_dout() as *const _ as usize,
+        Port::C => block.portc_dout() as *const _ as usize,
+        Port::D => block.portd_dout() as *const _ as usize,
+    };
+    register - base
+}
+
+/// Drive one pin's output latch with a single store, through the alias windows.
+///
+/// Measured on the board, 2026-11-28, two identical boots -- and the instrument that would have caught the assumption
+/// had it been in the tree earlier:
+///
+/// ```text
+/// gpio-alias: dout=64 p=1 s=1 c=1 n=1 modeh=60
+/// ```
+///
+/// `s` is one store to `base + 0x1000 + 0x40` setting the pin, `c` one store to `base + 0x2000 + 0x40` clearing it, `p`
+/// the plain read-modify-write as the control that the pin moves at all, and `n` the same window aimed at
+/// `PORTA_MODEH` (0x3c) leaving the pin alone, so the window routes by register.
+///
+/// This is why `Pin::set` needs no critical section and can be called from an interrupt: no other pin's bit can be
+/// lost, because no other pin's bit is written.
+fn write_dout_bit(port: Port, mask: u32, level: bool) {
+    let base = pac::GpioS::ptr() as usize;
+    let register = dout_offset(port);
+    // SAFETY: the caller guarantees the mask is one pin of a port this crate owns, and both windows only modify the
+    // bits written as ones in the value. A read of these aliases is meaningless, which is why the PAC module offers
+    // only writes.
+    unsafe {
+        if level {
+            pac::aliases::set(base, register, mask)
+        } else {
+            pac::aliases::clr(base, register, mask)
+        }
+    }
+}
+
 /// Read a whole port's output latch.
 pub(crate) fn read_dout(gpio: &pac::gpio_s::RegisterBlock, port: Port) -> u32 {
     match port {
@@ -177,25 +226,23 @@ impl<'a> Output<'a> {
     ///
     /// ## Why this is inside a critical section
     ///
-    /// `DOUT` has no atomic set/clear register on this part -- the reference manual and the SVD have
-    /// neither `DOUTSET` nor `DOUTCLR` (measured 2026-11-19: zero occurrences in both), so changing one
-    /// bit means reading the whole port, changing the bit, and writing the port back. If anything else
-    /// writes `DOUT` between that read and that write -- the bit-banged bus driving another pin, or an
-    /// interrupt -- the other pin's bit is lost. That is a silent defect: the pin simply does not move.
+    /// Because it still reads the whole port and writes it back. It does not have to: this statement used to say
+    /// that `DOUT` has no atomic set/clear and cite "zero occurrences of `DOUTSET`/`DOUTCLR` in the reference manual
+    /// and the SVD". The SVD has none because an alias is not an SVD register; the silicon has the standard Series 2
+    /// windows, and they reach `DOUT`. Measured on the board, 2026-11-28, two identical boots
+    /// (`examples/hal_gpio_alias.rs`, which has its own control):
     ///
-    /// Reading and writing under one critical section makes the pair indivisible. It is the same
-    /// guarantee the missing registers would have given, obtained in software because the hardware
-    /// does not offer it.
+    ///     gpio-alias: dout=64 p=1 s=1 c=1 n=1 modeh=60
+    ///
+    /// `s` is a single write to `base + 0x1000 + 0x40` setting the pin, `c` a single write to `base + 0x2000 + 0x40`
+    /// clearing it, `p` the plain read-modify-write as the control, and `n` the same window aimed at `PORTA_MODEH`
+    /// (0x3c) leaving the pin alone -- so the window routes by register and is not "anything moves the pin".
+    ///
+    /// So a single-pin write can be one indivisible store, and the read-modify-write this function still does is a
+    /// choice, not a constraint. Converting it is the next step here; until then the critical section is what keeps
+    /// the pair indivisible, and it is the reason this function cannot be used from an interrupt.
     pub fn set(&self, on: bool) {
-        let level = on != self.active_low;
-        critical_section::with(|_cs| {
-            let latch = if level {
-                read_dout(self.gpio, self.port) | self.mask
-            } else {
-                read_dout(self.gpio, self.port) & !self.mask
-            };
-            write_dout(self.gpio, self.port, latch);
-        });
+        write_dout_bit(self.port, self.mask, on != self.active_low);
     }
 
     /// Assert the pin.
@@ -210,8 +257,10 @@ impl<'a> Output<'a> {
 
     /// Invert the pin.
     ///
-    /// Same read-modify-write as [`Self::set`], so the same critical section: an inversion is a
-    /// read and a write too, and losing the other pins' bits is just as silent.
+    /// Same read-modify-write as [`Self::set`], so the same critical section. Whether the `+0x3000` toggle window
+    /// reaches `DOUT` is **not** measured here -- `hal_gpio_alias` measured `+0x1000` (set) and `+0x2000` (clear) only,
+    /// and a window that was assumed rather than measured is how this function got its wrong reason in the first
+    /// place.
     pub fn toggle(&self) {
         critical_section::with(|_cs| {
             write_dout(

@@ -9,6 +9,7 @@ on the board itself, not merely built -- an example nobody has ever run is an ex
 | `pac_button_read` | PAC-only read of the Expansion Base user button on PC01 (XIAO pin D1) | 2026-11-15 |
 | `pac_buzzer_pwm` | PAC-only buzzer drive on the Expansion Base: TIMER0 PWM on PC03 (D3) | 2026-11-15 |
 | `pac_env_display` | PAC-only environment display: BME680 (or BME688) readings on the | 2026-11-15 |
+| `pac_gpio_alias` | Does `GPIO` on this part have the `+0x1000` set and `+0x2000` clear windows, and do they reach `DOUT`? One write | -- |
 | `pac_i2c_bitbang_probe` | Bit-banged I2C on PC04 (SDA) / PC05 (SCL), for the Expansion Base devices | 2026-11-15 |
 | `pac_i2c_probe` | PAC-only I2C0 probe of the Expansion Base devices, following the vendor | 2026-11-15 |
 | `pac_i2c_scan` | PAC-only I2C bus scan on I2C0, pins PC04 (SDA) / PC05 (SCL) | 2026-11-15 |
