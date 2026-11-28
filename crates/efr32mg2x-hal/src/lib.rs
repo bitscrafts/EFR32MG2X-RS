@@ -111,6 +111,9 @@ pub use efr32mg2x_pac::Peripherals;
 
 // HAL modules
 pub mod acmp;
+#[cfg(feature = "defmt")]
+mod defmt_impls;
+
 pub mod adc;
 pub mod aes;
 mod alias;

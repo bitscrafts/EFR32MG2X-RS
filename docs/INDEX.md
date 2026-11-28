@@ -9,6 +9,8 @@ Complete documentation index for the EFR32MG24 embedded Rust project.
 - **Building firmware?** Check [Scripts Documentation](../scripts/README.md)
 - **Architecture details?** Read [Architecture Overview](02-architecture/README.md)
 - **Development workflow?** Check [Development Guide](03-development/README.md)
+- [CORE-CRATES-ARE-THE-BENCH](02-architecture/CORE-CRATES-ARE-THE-BENCH.md) — the core crates test logic on the host, so they carry no target dependency
+- [ANALYSIS-LOOP](03-development/ANALYSIS-LOOP.md) — the loop: doubts accumulate, six of them buy a pass
 - **API reference?** See [Reference Documentation](04-reference/README.md)
 - **Troubleshooting?** Consult [Recovery Guide](01-getting-started/RECOVERY_GUIDE.md)
 
