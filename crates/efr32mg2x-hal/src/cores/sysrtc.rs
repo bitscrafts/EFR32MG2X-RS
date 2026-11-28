@@ -221,65 +221,59 @@ mod tests {
     #[test]
     fn um_deadline_no_passado_vira_um_tick_a_frente() {
         // Defect H25: without this the waiter waited for the counter to wrap, 36.4 h.
-        let (alvo, atrasado) = compare_target(10_000, 9_000);
-        assert!(atrasado, "a deadline in the past must be reported as late");
-        assert_eq!(alvo, 10_001, "must be reprogrammed for the next tick");
+        let (target, late) = compare_target(10_000, 9_000);
+        assert!(late, "a deadline in the past must be reported as late");
+        assert_eq!(target, 10_001, "must be reprogrammed for the next tick");
     }
 
     #[test]
-    fn um_deadline_igual_a_agora_tambem_conta_como_passado() {
+    fn a_deadline_equal_to_now_also_counts_as_past() {
         // The case that was missing: the comparator fires only when the counter REACHES the value, and it is already
         // there.
-        let (alvo, atrasado) = compare_target(500, 500);
-        assert!(atrasado);
-        assert_eq!(alvo, 501);
+        let (target, late) = compare_target(500, 500);
+        assert!(late);
+        assert_eq!(target, 501);
     }
 
     #[test]
-    fn um_deadline_no_futuro_fica_como_esta() {
-        let (alvo, atrasado) = compare_target(500, 1_500);
-        assert!(
-            !atrasado,
-            "um deadline futuro nao pode ser reportado como atrasado"
-        );
-        assert_eq!(alvo, 1_500, "nao se mexe no valor pedido");
+    fn a_deadline_in_the_future_is_left_alone() {
+        let (target, late) = compare_target(500, 1_500);
+        assert!(!late, "a future deadline cannot be reported as late");
+        assert_eq!(target, 1_500, "the requested value is not touched");
     }
 
     #[test]
-    fn a_decisao_sobrevive_ao_contador_a_passar_por_zero() {
+    fn the_decision_survives_the_counter_crossing_zero() {
         // The counter is nearly at the top and the deadline falls just past zero: 100 ticks ahead.
         let now = 0xFFFF_FF00u32;
         let deadline = now.wrapping_add(100);
-        let (alvo, atrasado) = compare_target(now, deadline);
-        assert!(
-            !atrasado,
-            "atravessar o zero nao pode transformar futuro em passado"
-        );
-        assert_eq!(alvo, deadline);
+        let (target, late) = compare_target(now, deadline);
+        assert!(!late, "crossing zero cannot turn the future into the past");
+        assert_eq!(target, deadline);
     }
 
     #[test]
-    fn controlo_negativo_o_limite_de_18_horas() {
+    fn negative_control_the_18_hour_limit() {
         // Control: a deadline more than half an interval away (18.2 h) is indistinguishable from one in the past.
         // This test exists so that the limit is a stated decision rather than a surprise.
         let now = 0u32;
-        let longe = 0x8000_0001u32; // metade do intervalo + 1
-        let (_, atrasado) = compare_target(now, longe);
+        let far = 0x8000_0001u32; // half the interval + 1
+        let (_, late) = compare_target(now, far);
         assert!(
-            atrasado,
-            "acima de meio intervalo o codigo trata como passado; e' o limite do contador"
+            late,
+            "above half an interval the code treats it as past; that is the counter's limit"
         );
     }
 
     #[test]
-    fn o_tick_largo_comeca_no_valor_lido() {
+    fn the_wide_tick_starts_at_the_value_it_read() {
         let mut w = WideTick::default();
         assert_eq!(w.update(1_000), 1_000);
         assert_eq!(w.wraps(), 0);
     }
 
     #[test]
-    fn o_tick_largo_sobe_sem_volta() {
+    fn the_wide_tick_rises_without_a_wrap() {
         let mut w = WideTick::default();
         w.update(1_000);
         assert_eq!(w.update(2_000), 2_000);
@@ -287,7 +281,7 @@ mod tests {
     }
 
     #[test]
-    fn o_tick_largo_conta_uma_volta() {
+    fn the_wide_tick_counts_one_wrap() {
         // Defect B7: widening the counter without counting the wrap returns 5 after 0xFFFF_FFF0, which is time
         // goes backwards. Here it must return 2^32 + 5.
         let mut w = WideTick::default();
@@ -296,7 +290,7 @@ mod tests {
         assert_eq!(
             after,
             (1u64 << 32) + 5,
-            "a volta tem de aparecer no word alto"
+            "the wrap has to show up in the high word"
         );
         assert_eq!(w.wraps(), 1);
     }

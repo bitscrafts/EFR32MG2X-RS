@@ -209,29 +209,29 @@ mod error_display_tests {
     /// above and be worth nothing.
     #[test]
     fn the_text_comes_from_the_driver() {
-        assert!(texto_de(&crate::adc::Error::Timeout).contains("timeout"));
-        assert!(texto_de(&crate::i2c::Error::Nack)
+        assert!(text_of(&crate::adc::Error::Timeout).contains("timeout"));
+        assert!(text_of(&crate::i2c::Error::Nack)
             .to_ascii_lowercase()
             .contains("nack"));
     }
 
-    fn texto_de<T: core::fmt::Display>(valor: &T) -> Texto {
+    fn text_of<T: core::fmt::Display>(value: &T) -> Text {
         use core::fmt::Write as _;
-        struct Sink<'a>(&'a mut Texto);
+        struct Sink<'a>(&'a mut Text);
         impl core::fmt::Write for Sink<'_> {
             fn write_str(&mut self, s: &str) -> core::fmt::Result {
                 self.0 .0.s(s.as_bytes());
                 Ok(())
             }
         }
-        let mut t = Texto(crate::record::Record::<96>::new());
-        let _ = write!(Sink(&mut t), "{valor}");
+        let mut t = Text(crate::record::Record::<96>::new());
+        let _ = write!(Sink(&mut t), "{value}");
         t
     }
 
-    struct Texto(crate::record::Record<96>);
+    struct Text(crate::record::Record<96>);
 
-    impl Texto {
+    impl Text {
         fn as_str(&self) -> &str {
             core::str::from_utf8(self.0.bytes()).unwrap_or("")
         }
@@ -240,10 +240,10 @@ mod error_display_tests {
             self.as_str().contains(agulha)
         }
 
-        fn to_ascii_lowercase(&self) -> Texto {
+        fn to_ascii_lowercase(&self) -> Text {
             let mut r = crate::record::Record::<96>::new();
             r.s(self.as_str().to_ascii_lowercase().as_bytes());
-            Texto(r)
+            Text(r)
         }
     }
 }

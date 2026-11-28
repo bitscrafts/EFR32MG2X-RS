@@ -338,7 +338,7 @@ impl Sysrtc {
             // ever arrives. Measured 2026-11-21: counter at 32,673,464 ticks (so this path), 40 M spins and no wake.
             //
             // Quem started o modulo continua a ser dono do `CFG`; o canal de comparacao e' da aplicacao e e'
-            // legal enquanto o contador corre. Sao dois donos de coisas diferentes, e o retorno tratava-os como um.
+            // legal while the counter runs. They are two owners of different things, and the return treated them as one.
             this.arm_group0();
             return this;
         }

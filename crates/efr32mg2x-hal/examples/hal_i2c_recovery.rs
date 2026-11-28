@@ -59,41 +59,41 @@ fn main() -> ! {
         .i2c0(Config::new(Speed::Standard100kHz), board.clock_hz())
         .expect("I2C0 is handed out once");
 
-    // 1. Controlo: o bus funciona antes de qualquer erro.
+    // 1. Control: the bus works before any error.
     let mut id = [0u8; 1];
-    let antes = match i2c.write_read(IMU, WHO_AM_I, &mut id) {
+    let before = match i2c.write_read(IMU, WHO_AM_I, &mut id) {
         Ok(()) => id[0],
         Err(_) => 0,
     };
 
-    // 2. O erro: um endereco onde nao ha nada. Tem de ser uma recusa, e nao um timeout.
-    let mut lixo = [0u8; 1];
-    let erro = match i2c.write_read(AUSENTE, WHO_AM_I, &mut lixo) {
-        Ok(()) => 0, // 0 = respondeu: nao devia, nada esta' ligado ai
+    // 2. The error: an address where there is nothing. It has to be a refusal, and not a timeout.
+    let mut junk = [0u8; 1];
+    let error = match i2c.write_read(AUSENTE, WHO_AM_I, &mut junk) {
+        Ok(()) => 0, // 0 = it answered: it should not have, nothing is connected there
         Err(I2cError::Nack) => 1,
         Err(I2cError::Timeout) => 2,
         Err(_) => 3,
     };
 
-    // 3. A pergunta: depois da recusa, o bus volta?
+    // 3. The question: after the refusal, does the bus come back?
     let mut id2 = [0u8; 1];
-    let depois = match i2c.write_read(IMU, WHO_AM_I, &mut id2) {
+    let after = match i2c.write_read(IMU, WHO_AM_I, &mut id2) {
         Ok(()) => id2[0],
         Err(_) => 0,
     };
 
-    // 4. O outro ponto de entrada bloqueante -- `write` -- e uma leitura de varios bytes.
+    // 4. The other blocking entry point -- `write` -- and a read of several bytes.
     //
-    //    CTRL1_XL (0x10) e' de leitura/escrita no LSM6DS3TR-C: escrever 0x40 poe o acelerometro a 104 Hz. Com ele a
-    //    correr, OUTX_L_A (0x28) devolve 6 bytes de aceleracao, e em repouso o eixo Z marca cerca de 1 g -- portanto
-    //    "os seis bytes a zero" e' a assinatura de uma transferencia que nao aconteceu (o ponteiro volta a 0 num
-    //    STOP, e uma leitura sem ponteiro devolve o registo 0), e e' isso que este passo recusa.
+    //    CTRL1_XL (0x10) is read/write on the LSM6DS3TR-C: writing 0x40 puts the accelerometer at 104 Hz. With it
+    //    running, OUTX_L_A (0x28) returns 6 bytes of acceleration, and at rest the Z axis reads about 1 g -- so "the
+    //    six bytes all zero" is the signature of a transfer that did not happen (the pointer returns to 0 on a STOP,
+    //    and a read without a pointer returns register 0), and that is what this step refuses.
     //
-    //    Ler **seis** bytes e' tambem o que fecha `I2C0-READ-DEFECT.md` para mais do que um byte: o defeito era o
-    //    ultimo byte ser lido com ACK, o escravo continuar a conduzir e o mestre nunca fechar a recepcao.
+    //    Reading **six** bytes is also what closes `I2C0-READ-DEFECT.md` for more than one byte: the defect was the
+    //    last byte being read with an ACK, the slave going on driving, and the master never closing the reception.
     //
-    //    O `read` simples (sem registo) continua sem oraculo neste dispositivo, e fica de fora por honestidade: a
-    //    sequencia que ele usa e' a segunda metade da transaccao 1, essa medida.
+    //    The plain `read` (with no register) still has no oracle on this part, and is left out for honesty's sake:
+    //    the sequence it uses is the second half of transaction 1, which is the one that was measured.
     const CTRL1_XL: u8 = 0x10;
     const OUTX_L_A: u8 = 0x28;
     let mut ctrl = [0u8; 1];
@@ -101,15 +101,15 @@ fn main() -> ! {
         Ok(()) => ctrl[0],
         Err(_) => 0,
     };
-    let escrito = i2c.write(IMU, &[CTRL1_XL, 0x40]).is_ok();
-    // Uma amostra a 104 Hz leva 9.6 ms a aparecer; 20 ms chegam e sobram.
+    let written = i2c.write(IMU, &[CTRL1_XL, 0x40]).is_ok();
+    // A sample at 104 Hz takes 9.6 ms to appear; 20 ms is enough and then some.
     board.delay().delay_ms(20);
     let mut acc = [0u8; 6];
-    let lidos = i2c.write_read(IMU, OUTX_L_A, &mut acc).is_ok();
-    let nao_zero = acc.iter().any(|b| *b != 0);
-    let mut lido = [0u8; 1];
-    let volta = match i2c.write_read(IMU, CTRL1_XL, &mut lido) {
-        Ok(()) => lido[0],
+    let bytes_read = i2c.write_read(IMU, OUTX_L_A, &mut acc).is_ok();
+    let non_zero = acc.iter().any(|b| *b != 0);
+    let mut readback = [0u8; 1];
+    let cycle = match i2c.write_read(IMU, CTRL1_XL, &mut readback) {
+        Ok(()) => readback[0],
         Err(_) => 0,
     };
     let _ = i2c.write(IMU, &[CTRL1_XL, original]);
@@ -126,22 +126,28 @@ fn main() -> ! {
         }
     };
     push(b"i2c-rec: before=", &mut n);
-    hex(&mut h, antes);
+    hex(&mut h, before);
     push(&h, &mut n);
     push(b" error=", &mut n);
-    push(&[b'0' + erro], &mut n);
+    push(&[b'0' + error], &mut n);
     push(b" after=", &mut n);
-    hex(&mut h, depois);
+    hex(&mut h, after);
     push(&h, &mut n);
-    push(if escrito { b" wr=1" } else { b" wr=0" }, &mut n);
-    push(if lidos { b" rd6=1" } else { b" rd6=0" }, &mut n);
-    push(if nao_zero { b" nz=1" } else { b" nz=0" }, &mut n);
+    push(if written { b" wr=1" } else { b" wr=0" }, &mut n);
+    push(if bytes_read { b" rd6=1" } else { b" rd6=0" }, &mut n);
+    push(if non_zero { b" nz=1" } else { b" nz=0" }, &mut n);
     push(b" cycle=", &mut n);
-    hex(&mut h, volta);
+    hex(&mut h, cycle);
     push(&h, &mut n);
     push(b"\n", &mut n);
 
-    if antes == 0x6A && erro == 1 && depois == 0x6A && escrito && lidos && nao_zero && volta == 0x40
+    if before == 0x6A
+        && error == 1
+        && after == 0x6A
+        && written
+        && bytes_read
+        && non_zero
+        && cycle == 0x40
     {
         mailbox::pass(&line[..n]);
     } else {

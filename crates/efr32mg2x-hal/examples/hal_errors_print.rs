@@ -42,10 +42,10 @@ fn main() -> ! {
     let adc = efr32mg2x_hal::adc::Error::Timeout;
     let timer = efr32mg2x_hal::timer::Error::InvalidDutyCycle;
 
-    let mut texto = Record::<160>::new();
+    let mut printed_text = Record::<160>::new();
     let mut printed = 0u32;
     {
-        let mut sink = Sink(&mut texto);
+        let mut sink = Sink(&mut printed_text);
         for erro in [
             &(&i2c as &dyn core::fmt::Display),
             &(&spi as &dyn core::fmt::Display),
@@ -66,7 +66,7 @@ fn main() -> ! {
     }
     let control_empty = controlo.is_empty();
 
-    let ok = printed == 4 && control_empty && texto.len() > 20;
+    let ok = printed == 4 && control_empty && printed_text.len() > 20;
 
     let mut out = Record::<200>::new();
     out.s(b"errors: ok=")
@@ -74,11 +74,11 @@ fn main() -> ! {
         .s(b" printed=")
         .u(printed)
         .s(b" len=")
-        .u(texto.len() as u64)
+        .u(printed_text.len() as u64)
         .s(b" control_empty=")
         .bit(control_empty)
         .s(b" text=")
-        .s(texto.bytes());
+        .s(printed_text.bytes());
     mailbox::write(mailbox::Status::Pass, out.bytes());
     loop {
         cortex_m::asm::wfi();
