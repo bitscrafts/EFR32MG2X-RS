@@ -21,7 +21,7 @@
 //! delay.delay_us(100);
 //! ```
 
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use cortex_m::peripheral::syst::SystClkSource;
 use cortex_m::peripheral::SYST;
 use embedded_hal::delay::DelayNs;
@@ -55,14 +55,25 @@ fn ticks_per_ms(sysclk_hz: u32) -> u32 {
 /// After this, a wait only *observes* the tick; nothing reprograms it. Two handles can then only make each other wait
 /// **longer** -- one may consume the wrap flag the other was waiting for -- and never shorter, which is the safe
 /// direction and the reason the hazard is closed rather than forbidden.
-fn configure_once(syst: &mut SYST, sysclk_hz: u32) {
-    if CONFIGURED.swap(true, Ordering::SeqCst) {
+fn configure_for(syst: &mut SYST, sysclk_hz: u32) {
+    // The reload has to follow the core clock. It used to be set once and never again, which made two things true at the
+    // same time: a board that boosted its clock kept a reload computed for the old one (every delay short by the ratio,
+    // silently), and the control in `examples/hal_delay_clock.rs` -- a `Delay` told the core runs twice as fast, which
+    // must take twice as long -- could not work, because the second `with_sysclk` was ignored.
+    //
+    // Re-arming mid-flight can make a *concurrent* handle's wait longer (it may lose the wrap it was waiting for) and
+    // never shorter, which is the same safe direction `Free()` already documents for two handles sharing one tick.
+    static LAST_HZ: AtomicU32 = AtomicU32::new(0);
+    let unchanged =
+        LAST_HZ.swap(sysclk_hz, Ordering::SeqCst) == sysclk_hz && CONFIGURED.load(Ordering::SeqCst);
+    if unchanged {
         return;
     }
     syst.set_clock_source(SystClkSource::Core);
     syst.set_reload(ticks_per_ms(sysclk_hz));
     syst.clear_current();
     syst.enable_counter();
+    CONFIGURED.store(true, Ordering::SeqCst);
 }
 
 impl Delay {
@@ -83,12 +94,14 @@ impl Delay {
     /// let delay = Delay::new(cp.SYST, &clocks);
     /// ```
     pub fn new(mut syst: SYST, clocks: &FrozenClocks) -> Self {
-        syst.set_clock_source(SystClkSource::Core);
+        let sysclk = clocks.sysclk();
+        // This constructor used to set the clock source and nothing else, so the counter never started and every
+        // `delay_ms` waited for a wrap that could not come. It is the constructor this crate's own documentation
+        // teaches, in `lib.rs` and in the example above, and its doctest is `no_run` -- which is why nothing caught it.
+        // Found by an outside review, 2026-11-28, and verified here before being believed.
+        configure_for(&mut syst, sysclk.0);
 
-        Self {
-            syst,
-            sysclk: clocks.sysclk(),
-        }
+        Self { syst, sysclk }
     }
 
     /// Create a delay provider from a stated clock frequency.
@@ -96,7 +109,7 @@ impl Delay {
     /// For callers that own the board but not its `FrozenClocks` — the BSP facade is one:
     /// the HAL's `Board` keeps no clock handle, so it cannot hand one out.
     pub fn with_sysclk(mut syst: SYST, sysclk_hz: u32) -> Self {
-        configure_once(&mut syst, sysclk_hz);
+        configure_for(&mut syst, sysclk_hz);
 
         // KNOWN DEFECT, measured 2026-11-12: delays come out about 2.3x shorter than requested.
         // `emlib_clock` compares `delay_ms(10)` against emlib's two clock readings and the DWT; it
