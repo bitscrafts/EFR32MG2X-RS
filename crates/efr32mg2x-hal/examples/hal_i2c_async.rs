@@ -56,8 +56,15 @@ static IRQS: AtomicU32 = AtomicU32::new(0);
 pub extern "C" fn I2C0_IRQHandler() {
     let _pending = efr32mg2x_hal::i2c::on_interrupt();
     IRQS.fetch_add(1, Ordering::Relaxed);
-    WOKEN.store(true, Ordering::SeqCst);
+    // Nothing here touches the executor's flag. Waking the task is the driver's job -- `on_interrupt` wakes the waker
+    // `poll` recorded -- and this is the line that used to hide its absence: the handler wrote `WOKEN` itself, so the
+    // task was polled again whether or not the driver had ever stored a waker. Under Embassy, which wakes a task only
+    // when its waker fires, nothing would have happened at all.
 }
+
+/// How many times the driver woke the task through the waker the future recorded. Zero means the future is never
+/// polled again by a real executor, however well it happens to work under a loop that re-polls on its own.
+static WAKES: AtomicU32 = AtomicU32::new(0);
 
 /// Set by the waker when someone asks for another poll.
 static WOKEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
@@ -66,6 +73,7 @@ unsafe fn waker_clone(p: *const ()) -> core::task::RawWaker {
     core::task::RawWaker::new(p, &VTABLE)
 }
 unsafe fn waker_wake(_p: *const ()) {
+    WAKES.fetch_add(1, Ordering::Relaxed);
     WOKEN.store(true, Ordering::SeqCst);
 }
 unsafe fn waker_drop(_p: *const ()) {}
@@ -86,9 +94,10 @@ fn block_on<F: Future>(fut: F) -> F::Output {
             Poll::Ready(v) => return v,
             Poll::Pending => {
                 PENDINGS.fetch_add(1, Ordering::Relaxed);
-                if !WOKEN.swap(false, Ordering::SeqCst) {
-                    // Nobody asked for another poll: sleep until an interrupt (none is expected on this path, so
-                    // `wfi=0` is the correct result and what the record shows).
+                // Sleep until the *waker* says a poll is due. Polling again merely because an interrupt woke the core
+                // is what made this example pass with a driver that never recorded a waker: `wfi` returns on any
+                // interrupt, and the loop then polled whether or not the task had been woken.
+                while !WOKEN.swap(false, Ordering::SeqCst) {
                     WFIS.fetch_add(1, Ordering::Relaxed);
                     cortex_m::asm::wfi();
                 }
@@ -97,8 +106,8 @@ fn block_on<F: Future>(fut: F) -> F::Output {
     }
 }
 
-fn report(ok: bool, who: u8, pendings: u32, irqs: u32, wfis: u32) {
-    let mut m = [0u8; 112];
+fn report(ok: bool, who: u8, pendings: u32, irqs: u32, wfis: u32, wakes: u32) {
+    let mut m = [0u8; 132];
     let mut n = 0usize;
     fn text(m: &mut [u8], n: &mut usize, s: &[u8]) {
         for b in s {
@@ -145,6 +154,8 @@ fn report(ok: bool, who: u8, pendings: u32, irqs: u32, wfis: u32) {
     number(&mut m, &mut n, irqs);
     text(&mut m, &mut n, b" wfi=");
     number(&mut m, &mut n, wfis);
+    text(&mut m, &mut n, b" wakes=");
+    number(&mut m, &mut n, wakes);
     if ok {
         mailbox::write(mailbox::Status::Pass, &m[..n]);
     } else {
@@ -154,6 +165,9 @@ fn report(ok: bool, who: u8, pendings: u32, irqs: u32, wfis: u32) {
 
 #[entry]
 fn main() -> ! {
+    // Invalidate first: without this a hang leaves the previous run's record in place, and a hang then reads as a
+    // pass. Every instrument here does this for the same reason.
+    mailbox::invalidate();
     let board = Board::take().unwrap();
     let led = board.output_on(Port::A, 7, false);
 
@@ -197,17 +211,21 @@ fn main() -> ! {
 
     // The IMU answers 0x6a in `WHO_AM_I`. And the path has to have really waited: a future that never returns
     // `Pending` would have `wfi=0`, which is what the blocking version would do.
+    let wakes = WAKES.load(Ordering::Relaxed);
     let ok = res.is_ok()
         && who[0] == 0x6a
         && pendings > 0
         && irqs > 0
         && wfis > 0
+        // The one this example was missing: the task was woken **through the waker it recorded**, not by a handler
+        // that poked the executor's own flag. Zero here means the future is never polled again by a real executor.
+        && wakes > 0
         && irq_scaled
         && wfi_scaled
         && res2.is_ok()
         && who2[0] == 0x6a;
 
-    report(ok, who[0], pendings, irqs, wfis);
+    report(ok, who[0], pendings, irqs, wfis, wakes);
     led.on();
     loop {
         cortex_m::asm::wfi();

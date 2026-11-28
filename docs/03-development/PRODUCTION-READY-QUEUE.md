@@ -61,11 +61,13 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - The sync wait was bounded and then ignored: after 200 000 polls the function returned and the write went ahead into a register that had not finished synchronising. It returns a result now, every writing path propagates it, and `try_schedule_at` takes the budget as an argument so the refusal is reachable on a bench.
 - done when: `sysrtcsync: ok=1 armed=1 window=1 refused=1 nowrite=1 accepted=1 wrote=1`, three runs: a zero budget is refused, the compare register still holds its previous value, and the same call with the normal budget writes. The instrument also caught a real bug in the fix -- `if spins == budget` never matched a zero budget, so a refusal of zero polls waited as long as any other.
 
-### R8 -- OPEN
+### R8 -- CLOSED (this commit, waker; see note on 16)
 
 - review: 15, 16
-- The future never registers a waker: it only works because something else polls. And it clears a latched event before arming it.
-- done when: The async I2C example runs under an executor that actually sleeps (not busy-poll) and completes a transfer with an interrupt, and the event is armed before it is cleared.
+- closed by: the commit that carries this line
+- `Until::poll` dropped `cx` on the floor and `on_interrupt` woke nothing; the example only worked because its ISR poked the executor's own flag and the loop re-polled after every `wfi`. `poll` now records the waker before arming the interrupt, and `on_interrupt` wakes it.
+- done when: `i2c-async: who=0x6a pending=12 irq=12 wfi=12 wakes=12`, two runs, under an executor that sleeps until the *waker* says a poll is due. The control -- the driver without the waker -- hangs and leaves no record.
+- open: finding 16 (the latched event is cleared before it is armed) is **not** closed here. The order in `poll` is still clear-then-arm, and the review rates it medium confidence because it depends on which waits are fed by latched `IF` bits. It needs its own instrument.
 
 ### R9 -- OPEN
 

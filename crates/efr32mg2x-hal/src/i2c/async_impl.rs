@@ -22,6 +22,14 @@ use core::task::{Context, Poll};
 
 use embedded_hal_async::i2c::{I2c as AsyncI2c, Operation};
 
+/// The task waiting on this peripheral, if any.
+///
+/// One slot, because one transfer is in flight at a time: the bus is a single resource and the future holds it
+/// exclusively. A second task waiting on the same bus would overwrite this and the first would never be woken, which
+/// is why the transfer's API takes `&mut self` and there is only one `I2c0` to take.
+static WAKER: critical_section::Mutex<core::cell::Cell<Option<core::task::Waker>>> =
+    critical_section::Mutex::new(core::cell::Cell::new(None));
+
 use super::{Error, I2c0, WAIT_POLLS};
 
 // ## What made this fail, and why the answer was in the host-tested core
@@ -108,9 +116,18 @@ const IEN_MSTOP: u32 = 1 << 8;
 
 /// A future that ends when `ready` says yes, or with an error when the bus refuses.
 ///
-/// The bound is not a wall-clock timeout: it counts **how many times the task was woken**, and it exists so that a
-/// lost interrupt becomes a visible error instead of a task that never runs again. A 100 kHz I2C transfer raises
-/// these notifications tens of times, not thousands.
+/// ## The waker
+///
+/// `poll` records the caller's waker before it returns `Pending`, and [`on_interrupt`] is what wakes it. That pair is
+/// the whole of the asynchronous contract, and it used to be missing: the future dropped `cx` on the floor and said so
+/// in a comment ("the task does not ask to be polled, the interrupt wakes it"). What the interrupt woke was the
+/// **core**, out of `wfi` -- so the driver only worked under an executor that re-polled the future after every sleep
+/// on its own, which is a busy-poll loop wearing a `Waker::noop()`. Under Embassy, or any executor that wakes a task
+/// only when its waker fires, this never completed at all.
+///
+/// There is **no bound** on the wait. An earlier version of this comment claimed one that counted wake-ups; it did
+/// not exist, and a timeout that does not exist is worse than a documented absence. What a caller gets instead is a
+/// driver that is woken by the peripheral it is waiting for.
 struct Until<F> {
     /// The `IEN` bit for the expected event. One at a time: see the note at the top.
     mask: u32,
@@ -143,6 +160,10 @@ where
             core::sync::atomic::Ordering::Relaxed,
         );
 
+        // Record the waker *before* the interrupt is armed: an event that arrives between arming and recording would
+        // otherwise wake nothing, and the task would sleep until something else happened to poll it.
+        critical_section::with(|cs| WAKER.borrow(cs).set(Some(cx.waker().clone())));
+
         // Clear the event *before* arming it: an `IF` already set would make the interrupt fire immediately and the
         // handler would disarm it without the condition having changed. The `_CLR` window is where writing 1 clears.
         // SAFETY: the I2C0 secure window is the same block at another offset, and only flag bits are written.
@@ -158,8 +179,6 @@ where
         // what turns `Pending` into a sleeping core instead of a spinning task.
         // SAFETY: `unmask` touches the NVIC, which is not a peripheral of this HAL; the effect is one more interrupt.
         unsafe { cortex_m::peripheral::NVIC::unmask(efr32mg2x_pac::Interrupt::I2C0) };
-        // No `wake_by_ref()`: the task does not ask to be polled, the interrupt wakes it.
-        let _ = cx;
         Poll::Pending
     }
 }
@@ -178,6 +197,11 @@ pub fn on_interrupt() -> u32 {
     // SAFETY: `_CLR` window of the same block; writing 1 into each pending bit clears it.
     let clear = unsafe { crate::alias::clear_window(efr32mg2x_pac::I2c0S::ptr()) };
     clear.if_().write(|w| unsafe { w.bits(pending) });
+    // Wake the task that armed this wait. Taken out of the slot rather than cloned: the task re-records itself on the
+    // next poll, and waking a waker twice for one event only costs a spurious poll.
+    if let Some(waker) = critical_section::with(|cs| WAKER.borrow(cs).take()) {
+        waker.wake();
+    }
     pending
 }
 
