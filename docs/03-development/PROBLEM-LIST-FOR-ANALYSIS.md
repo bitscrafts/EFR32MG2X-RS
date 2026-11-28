@@ -107,6 +107,47 @@ settle it. Where a claim is unproven it says so.
 - **For the analysis run**: whether the `Handout`/claim shape is right for a chip crate at all, or whether ownership
   should be carried by the peripheral value (moved into the driver) with the claim as a compatibility bridge.
 
+## P9 — False or stale SAFETY notes
+
+- **Severity**: major (a SAFETY note that is wrong teaches the next reader the wrong thing).
+- **What**: at least one was found during this work -- `pin.rs` claimed `DOUT` had no atomic window, which is a claim
+  about the SVD presented as a claim about the silicon, and the silicon has the window (`p=1 s=1 c=1 n=1`). The audit
+  that produced this list did not re-read every note.
+- **Would settle it**: a pass over every `// SAFETY:` in the crate, each one either backed by a measurement in
+  `docs/04-reference/` or rewritten as what it actually knows.
+
+## P10 — The front page and the module READMEs are partly untrue
+
+- **Severity**: minor each, major in aggregate: a stranger's first five minutes.
+- **What**: the README's tables and the LDMA/microphone claims have drifted; some module documentation describes paths
+  that were never measured. `USABILITY-BASELINE-2026-11-28.md` measures the shape (1 of 1 README example compiles,
+  53 of 466 functions documented with an example, 3 of 17 error types printable).
+- **Would settle it**: regenerate, then re-measure the baseline and put the new numbers in the same file.
+
+## P11 — 14 of 17 error types cannot be printed
+
+- **Severity**: minor individually; the aggregate is why an embedded product debugs badly.
+- **What**: most `Error` enums have no `Display` and no `defmt::Format`, so a product cannot log why a driver refused.
+- **Would settle it**: `defmt::Format` behind the existing feature, `Display` always, and a test that every public
+  error type implements both.
+
+## P12 — The gate reports N failures for one broken library
+
+- **Severity**: process, not code -- but it cost two rounds today.
+- **What**: a single missing method in `adc/mod.rs` produced seventeen "examples do not build" rows in one gate report,
+  and on another run a `fifodata` typo listed every HAL example. The signal is there and the noise is not separated.
+- **Would settle it**: the gate reports a library compile failure once, and only enumerates example failures when the
+  library built.
+
+## P13 — Unproven claims carried forward from earlier work
+
+- **Severity**: honesty, not code.
+- **What**: these are recorded as unverified in the queue and should be re-checked or removed:
+  - `measured=960` in `hal_timer_instances` attributed to probe latency;
+  - `libraries/gpcrc-core` described as an oracle rather than a second implementation;
+  - the six warnings in `apps/dosimeter-ble` claimed to be pre-existing (never bisected).
+- **Would settle it**: one instrument or bisection each, or the claim deleted.
+
 ## P14 — Where the parts live: three layers, an agnostic base, and a standard pinout
 
 - **Status**: **decision in progress**, discussed with the operator on 2026-11-28. Nothing implemented, nothing moved.
@@ -174,3 +215,96 @@ The consequences that follow and are worth an outside read:
 4. Where does the variant matrix belong so a product cannot silently pick a combination that does not exist (MG24
    normal + `base`, wanting an IMU)?
 
+## P15 — A binary in this workspace cannot link without a critical-section provider
+
+- **Severity**: major for whoever builds it; it is a link error, so at least it is loud.
+- **What**: `cargo build --example bt_version` in `crates/efr32mg24-bluetooth-sys` fails with
+  `rust-lld: error: undefined symbol: _critical_section_1_0_acquire`, referenced from
+  `critical-section-1.2.0/src/lib.rs:202` in the example's `main`.
+- **Why it is on this list rather than fixed**: the tree is otherwise green and the gate passes, which means the gate
+  builds that crate by a different route than the one that fails -- a manual `cargo build --examples` is not the gate's
+  invocation, and concluding from it would be the parity mistake this workspace has already paid for. The same defect
+  was found and fixed in the README snippet on 2026-11-28 (the library does not choose a provider; the application
+  does), and the fix is the same here: the example's dependency set needs `critical-section-single-core`.
+- **Would settle it**: find the difference between the gate's invocation and the failing one, then either bring the
+  gate down to the failing case (so it catches this) or fix the example. Both, ideally.
+
+## P16 — The HAL's source tree is organised by accident
+
+- **Status**: measured 2026-11-28, operator's words *«estou notando que o hal esta mal organizado!!!!»*. Nothing moved.
+- **Severity**: major for a reader, and it compounds P8 and P14 — the same five categories are interleaved in one
+  directory, so "is this the chip or the board" is answered by a file's name rather than by where it lives.
+
+### The inventory, measured
+
+| module | lines | shape | what it is |
+|---|---|---|---|
+| `cores/` | 3458 | directory, **no README** | claim tables, the timer planner, host-tested pure logic |
+| `board.rs` | 1647 | loose file | a BSP |
+| `dma/` | 1501 | directory | chip peripheral, and the largest single driver |
+| `i2c/` `spi/` `clock/` `timer/` `wdog/` `rtc/` `usart/` `adc/` `emu/` `eusart/` `acmp/` `burtc/` `aes/` `delay/` `mvp/` | 917 … 218 | directories | chip peripherals |
+| `sensors/` | 503 | directory | two parts (BME68x, LSM6DS3TR-C) |
+| `bus/` | 371 | directory | a shared-bus wrapper — infra, not a peripheral |
+| `display/` | 234 | directory | a part (SSD1306) |
+| `microphone.rs` | 529 | loose file | a part (MSM381ACT001) |
+| `buzzer.rs` | — | loose file | a part with no datasheet: PWM on a pad |
+| `sysrtc.rs` + `sysrtc/` | — | file + directory with **0 `.rs` lines** | the directory holds only `README.md` |
+| `pwm.rs` `prs.rs` `route.rs` `record.rs` `sleep.rs` `pin.rs` `pcnt.rs` `gpcrc.rs` `letimer.rs` `extint.rs` `dwt.rs` `alias.rs` | — | loose files, each with a sibling directory that holds only a README | the same split as `sysrtc` |
+
+### The three symptoms
+
+1. **Two module conventions in one crate.** Some modules keep their code in `foo/` (`dma`, `i2c`, `spi`); others keep it
+   in `foo.rs` beside a `foo/` that holds nothing but `README.md` (`sysrtc`, `pwm`, `prs`, `route`, `record`, `sleep`,
+   `pin`, `pcnt`, `gpcrc`, `letimer`, `extint`, `dwt`, `alias`). Neither is wrong; having both, decided per module by
+   whoever edited last, is.
+2. **The most important module is the one outside the pattern.** `cores/` is 3458 lines — the largest thing in the crate
+   — and it is the only module without a README, while every peripheral has one.
+3. **Five categories at one level**: chip peripherals, parts, the board, infrastructure and pure logic all sit in `src/`
+   with no rule. A reader cannot tell from the path what a module is allowed to know.
+
+### The candidate structure (offered, not decided)
+
+```
+src/
+  lib.rs
+  periph/   adc acmp aes burtc dma emu eusart gpcrc i2c letimer mvp pcnt prs spi sysrtc timer usart wdog clock gpio
+  infra/    alias route record bus sleep delay dwt extint
+  cores/    claim tables, the planner, pure logic -- with a README
+  handoff.rs   the refusal type, today buried inside board.rs
+```
+
+Leaves the crate: `board.rs`, `buzzer`, `display`, `sensors`, `microphone`, `rtc/pcf8563` (P14).
+One rule for the whole crate: **every module is a directory with `mod.rs` and `README.md`**.
+
+Order: document the rule; move the parts and the board out (≈2 800 lines leave the chip crate); normalise the layout;
+split `dma` (1501) and `cores` (3458), the two modules over the crate's own ~400–600-line guideline.
+
+### The two options, and their cost
+
+- **(a) `periph/` + `infra/` + `cores/`** — arranges the crate, touches every `use` path in the crate and the re-exports
+  in `lib.rs`. One large mechanical commit, one bisect step lost.
+- **(b) peripherals stay at the root, only `infra/` and `cores/` are new** — fewer edits, but the root keeps ~20 entries
+  and the "what is this module allowed to know" question stays answerable only by name.
+
+### The questions for the analysis pass
+
+1. Is a `periph/` layer worth the churn, or does Rust's flat `foo.rs` + `foo/` convention already carry enough meaning
+   when the *names* stop lying (i.e. once the parts and the board are gone)?
+2. `cores/` at 3458 lines with no README: split by responsibility, or does it stay one module because the claim tables and
+   the planner share state?
+3. Should `alias`, `route` and `record` be public at all, or are they implementation detail that only looks like API
+   because they are modules?
+4. Where do the parts' *primitives* belong once the parts leave — `bus` (a shared-bus wrapper) is infrastructure every
+   part needs, and `microphone` currently uses LDMA directly. Is `infra/` the right home, or does the HAL need a
+   documented "drivers of parts sit on top of these five things" contract?
+
+---
+
+## How this list is used
+
+The operator decides when an analysis pass runs and with which model. When it does, hand over **this file** and
+`docs/04-reference/PRODUCTION-READINESS-REVIEW-2026-11-28.md` (the previous outside review, verbatim, 34 findings) --
+the first says what is still open, the second what an outside reader found before. Entries here that the analysis
+closes move to the queue with their commit; entries it adds come back into this file.
+
+Nothing on this list is dispatched, published or sent anywhere by an agent. The list is a document.

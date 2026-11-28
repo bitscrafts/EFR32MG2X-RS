@@ -7,6 +7,21 @@
 
 use crate::pac;
 
+pub use crate::cores::slots::{PinBusy, Pins};
+
+/// Open the GPIO bus clock, once.
+///
+/// A bus clock that is off does not answer: the first write to `PORTA_MODEL` faults with a precise bus error, which
+/// reads exactly like a driver bug and is not one. The board does this while it takes the peripherals, so every board
+/// example gets it for free -- and every product without a board has to call it before the first pin, which is what
+/// makes this a chip-level function rather than something the board hides. Measured 2026-11-28: `hal_no_board` without
+/// this call faults before it can record; with it, the record appears.
+///
+/// Idempotent: setting an already-set gate bit changes nothing.
+pub fn enable_clock(cmu: &crate::pac::CmuS) {
+    cmu.clken0().modify(|_r, w| w.gpio().set_bit());
+}
+
 /// Which GPIO port a pin is on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Port {
@@ -199,12 +214,18 @@ pub struct Output<'a> {
 
 impl<'a> Output<'a> {
     /// Configure one pin as a push-pull output, starting in the off state.
-    pub(crate) fn new(
+    ///
+    /// Takes the **claim table** as an argument, and that is the point: a pin somebody else already drives is a pin
+    /// whose mode and latch the two of them will overwrite in turn, invisibly. `Board` keeps one table for its own
+    /// hand-outs; a product without a board keeps its own, which is what makes this callable outside the board at all.
+    pub fn new(
         gpio: &'a pac::gpio_s::RegisterBlock,
+        pins: &mut crate::cores::slots::Pins,
         port: Port,
         pin: u8,
         active_low: bool,
-    ) -> Self {
+    ) -> Result<Self, crate::cores::slots::PinBusy> {
+        pins.claim(crate::route::port_number(port), pin)?;
         set_mode(gpio, port, pin, mode::PUSH_PULL);
         let mask = 1 << pin;
         // Off is "not asserted": high for an active-low pin, low for an active-high one.
@@ -214,12 +235,12 @@ impl<'a> Output<'a> {
             read_dout(gpio, port) & !mask
         };
         write_dout(gpio, port, latch);
-        Self {
+        Ok(Self {
             gpio,
             port,
             mask,
             active_low,
-        }
+        })
     }
 
     /// Assert or release the pin, honouring the polarity it was built with.
@@ -294,16 +315,22 @@ pub struct Input<'a> {
 }
 
 impl<'a> Input<'a> {
-    /// Configure one pin as an input with the internal pull-up.
-    pub(crate) fn with_pull_up(gpio: &'a pac::gpio_s::RegisterBlock, port: Port, pin: u8) -> Self {
+    /// An input with the internal pull-up, claimed the same way an output is.
+    pub fn with_pull_up(
+        gpio: &'a pac::gpio_s::RegisterBlock,
+        pins: &mut crate::cores::slots::Pins,
+        port: Port,
+        pin: u8,
+    ) -> Result<Self, crate::cores::slots::PinBusy> {
+        pins.claim(crate::route::port_number(port), pin)?;
         set_mode(gpio, port, pin, mode::INPUT_PULL);
         // The pull-up is selected by the output latch, not by the mode alone.
         write_dout(gpio, port, read_dout(gpio, port) | (1 << pin));
-        Self {
+        Ok(Self {
             gpio,
             port,
             mask: 1 << pin,
-        }
+        })
     }
 
     /// True while the pin is pulled low — the pressed state of a button to ground.

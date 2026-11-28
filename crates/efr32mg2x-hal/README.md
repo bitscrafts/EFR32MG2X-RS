@@ -28,7 +28,7 @@ Read from the source, so it cannot drift:
 | `Acmp0S` | `src/acmp/mod.rs`, `src/board.rs` |
 | `BurtcNs` | `src/board.rs`, `src/burtc/mod.rs` |
 | `CmuNs` | `src/mvp/mod.rs` |
-| `CmuS` | `src/acmp/mod.rs`, `src/adc/mod.rs`, `src/burtc/mod.rs` (+7 more) |
+| `CmuS` | `src/acmp/mod.rs`, `src/adc/mod.rs`, `src/burtc/mod.rs` (+8 more) |
 | `EmuNs` | `src/emu/mod.rs` |
 | `EmuS` | `src/board.rs`, `src/emu/mod.rs` |
 | `Eusart0S` | `src/board.rs`, `src/spi/mod.rs` |

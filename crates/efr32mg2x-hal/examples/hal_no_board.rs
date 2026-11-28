@@ -32,7 +32,7 @@ mod mailbox;
 use cortex_m_rt::entry;
 use defmt_rtt as _;
 use efr32mg2x_hal::adc::{Adc, Config, Reference};
-use efr32mg2x_hal::pin::Port;
+use efr32mg2x_hal::pin::{Output, Pins, Port};
 use efr32mg2x_hal::record::Record;
 use efr32mg2x_hal::Peripherals;
 use panic_probe as _;
@@ -65,7 +65,22 @@ fn main() -> ! {
     let first = adc.read_on(Port::C, 9);
     let count = adc.fifo_count();
     let value = first.unwrap_or(0);
-    let ok = built && first.is_ok() && count == 0;
+
+    // GPIO without a board: the claim table is the caller's, and the second handle on one pad is refused -- which is
+    // the whole reason `Output::new` takes the table instead of a board reference.
+    // The bus clock the GPIO block counts. Without a board nobody has opened it, and the first mode write would fault
+    // -- which is the whole reason this is a chip-level function and not something `Board` hides.
+    efr32mg2x_hal::pin::enable_clock(&dp.cmu_s);
+    let mut pins = Pins::new();
+    let led = Output::new(&dp.gpio_s, &mut pins, Port::A, 7, true);
+    let second = Output::new(&dp.gpio_s, &mut pins, Port::A, 7, true);
+    let gpio_ok = led.is_ok() && second.is_err();
+    if let Ok(led) = led {
+        led.on();
+        let _ = led.is_high();
+    }
+
+    let ok = built && first.is_ok() && count == 0 && gpio_ok;
 
     let mut r = Record::<200>::new();
     r.s(b"noboard: ok=")
@@ -77,7 +92,11 @@ fn main() -> ! {
         .s(b" count=")
         .u(count as u32)
         .s(b" v=")
-        .u(value as u32);
+        .u(value as u32)
+        .s(b" gpio=")
+        .bit(gpio_ok)
+        .s(b" twice_refused=")
+        .bit(second.is_err());
 
     if ok {
         mailbox::pass(r.bytes());

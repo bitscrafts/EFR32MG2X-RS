@@ -88,27 +88,6 @@ impl Board {
         Ok(())
     }
 
-    /// Claim one pad for a GPIO handle, or refuse because somebody else drives it.
-    ///
-    /// The claim is **for the life of the program**: the handle does not give it back, because a handle on this part
-    /// holds nothing but the register block and giving it back would mean a board reference inside every `Output` and
-    /// `Input`, which is a lifetime through every example in the crate. A pin claimed once and never released is what a
-    /// firmware wants anyway.
-    ///
-    /// Separate from [`Self::claim`] because it is a different table: a peripheral slot is about blocks, a pin is about
-    /// pads, and a pad can legitimately be a `USART` line and a GPIO at once -- what cannot happen is two `Output`s on
-    /// one pad, where neither can see the other's writes.
-    fn claim_pin(
-        &self,
-        port: crate::pin::Port,
-        pin: u8,
-    ) -> Result<(), crate::cores::slots::PinBusy> {
-        let mut table = self.pins.get();
-        table.claim(crate::route::port_number(port), pin)?;
-        self.pins.set(table);
-        Ok(())
-    }
-
     /// The hardware I2C0, with its clock enabled and its two lines still unrouted.
     ///
     /// `hfclk` is passed in rather than read here: the `Board` holds the CMU inside `Peripherals`
@@ -1436,13 +1415,10 @@ impl Board {
         pin: u8,
         active_low: bool,
     ) -> Result<crate::pin::Output<'_>, crate::cores::slots::PinBusy> {
-        self.claim_pin(port, pin)?;
-        Ok(crate::pin::Output::new(
-            &self.dp.gpio_s,
-            port,
-            pin,
-            active_low,
-        ))
+        let mut table = self.pins.get();
+        let output = crate::pin::Output::new(&self.dp.gpio_s, &mut table, port, pin, active_low)?;
+        self.pins.set(table);
+        Ok(output)
     }
 
     /// An input with the internal pull-up on the pin the caller names.
@@ -1451,8 +1427,10 @@ impl Board {
         port: crate::pin::Port,
         pin: u8,
     ) -> Result<crate::pin::Input<'_>, crate::cores::slots::PinBusy> {
-        self.claim_pin(port, pin)?;
-        Ok(crate::pin::Input::with_pull_up(&self.dp.gpio_s, port, pin))
+        let mut table = self.pins.get();
+        let input = crate::pin::Input::with_pull_up(&self.dp.gpio_s, &mut table, port, pin)?;
+        self.pins.set(table);
+        Ok(input)
     }
 
     /// Point an external-interrupt channel at `port`/`pin` and have it react to the edges named.

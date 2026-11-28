@@ -27,9 +27,11 @@ PC04, PD5 and PA7 in its own board module.
 | `WIRED_AND` | const | Open-drain output: pulls low, releases high; the pull-up brings it back. |
 | `channel` | fn | The external-interrupt channel this watch drives, which is also the PRS `SIGSEL` for `SOURCE = GPIO`. |
 | `clear` | fn | Clear this channel's flag through the alias window. |
+| `enable_clock` | fn | Open the GPIO bus clock, once. |
 | `flags` | fn | The whole `IF` word, for a probe that reports what the hardware latched rather than what it expected. |
 | `is_high` | fn | True while the pad reads high. |
 | `is_low` | fn | True while the pin is pulled low — the pressed state of a button to ground. |
+| `new` | fn | Configure one pin as a push-pull output, starting in the off state. |
 | `off` | fn | Release the pin. |
 | `on` | fn | Assert the pin. |
 | `pending` | fn | True while this channel's flag is latched. |
@@ -38,6 +40,7 @@ PC04, PD5 and PA7 in its own board module.
 | `set_edges` | fn | Arm or disarm the two edge masks, leaving the channel's binding and its flag alone. |
 | `set_pull_up` | fn | Choose which way the internal pull resistor drives the pin. |
 | `toggle` | fn | Invert the pin. |
+| `with_pull_up` | fn | An input with the internal pull-up, claimed the same way an output is. |
 
 ## Registers it touches
 

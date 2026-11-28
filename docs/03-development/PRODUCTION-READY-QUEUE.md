@@ -247,7 +247,12 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
   1. **DONE**: `hal_no_board` builds an IADC from `pac::Peripherals` with no `Board` in the file --
      `noboard: ok=1 built=1 read=1 count=0 v=0` -- and the gate refuses any reference to the board crate in that file.
      GPIO is not in it yet: `Output::new` is `pub(crate)`, which step 2 has to fix;
-  2. `handout` and the clock-gating helper become public API, because step 1 needs them;
+  2. **DONE 2026-11-28**: `pin::Output::new` and `pin::Input::with_pull_up` are public and take the **claim table** --
+     `Output::new(gpio, &mut pins, port, pin, active_low) -> Result<_, PinBusy>` -- so there is no way to build a pin
+     without owning it, with or without a board. `hal_no_board` now builds an IADC **and** claims a GPIO, and the second
+     handle on one pad is refused: `noboard: ok=1 ... gpio=1 twice_refused=1`. The step also found the missing
+     chip-level piece: `pin::enable_clock(&cmu)` opens the GPIO bus clock, which only `Board::take` had been doing --
+     without it the first mode write faults, which is what the first run of the extended example did;
   3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath;
   4. `hal/src/board.rs` is deleted **by moving** -- every method either becomes chip API or lands in the BSP.
 - done when: `grep -rn 'XIAO\|D10\|PA8\|PA9\|PC9' crates/efr32mg2x-hal/src/` returns nothing, `hal_no_board` is in

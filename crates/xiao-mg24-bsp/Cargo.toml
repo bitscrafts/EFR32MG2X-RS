@@ -134,3 +134,38 @@ required-features = ["sense", "stack"]
 name = "module_nvm3_probe"
 required-features = ["stack"]
 
+[[example]]
+name = "module_audio_budget"
+required-features = ["sense"]
+
+[[example]]
+name = "module_mic_paced"
+required-features = ["sense"]
+
+[[example]]
+name = "module_mic_probe"
+required-features = ["sense"]
+
+[[example]]
+name = "module_mic_rate"
+required-features = ["sense"]
+
+[[example]]
+name = "module_mic_stats"
+required-features = ["sense"]
+
+[[example]]
+name = "module_mic_stream"
+required-features = ["sense"]
+
+[[example]]
+name = "module_imu_regs"
+required-features = ["sense"]
+
+[[example]]
+name = "module_clock_boost"
+required-features = ["sense"]
+
+[[example]]
+name = "module_dosimeter"
+required-features = ["sense", "stack"]
