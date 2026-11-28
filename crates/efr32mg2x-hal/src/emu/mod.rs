@@ -176,54 +176,34 @@ impl Emu {
     /// // Execution continues here after wake
     /// ```
     pub fn enter_em2(&self, config: Em2Config) -> Result<(), Error> {
-        // Configure voltage scaling for EM2/EM3
-        // SAFETY: Critical section ensures atomic register access.
-        // Writing to CTRL register configures EM2/EM3 voltage scaling and debug mode.
+        // Voltage scaling and the debug gate, in one critical section.
+        //
+        // SAFETY: Critical section ensures atomic register access, and every field written here is one this crate
+        // encodes from the manual -- `EM23VSCALE` is two bits with three legal values and `EM2DBGEN` is a gate.
         critical_section::with(|_cs| {
             let emu = unsafe { &(*pac::EmuS::ptr()) };
-
-            // Configure EM2/EM3 voltage scaling and debug mode
             emu.ctrl().modify(|_, w| {
-                // SAFETY: Writing voltage scale value from enum
                 let vscale_bits = match config.voltage_scale {
                     VoltageScale::Vscale0 => 0,
                     VoltageScale::Vscale1 => 1,
                     VoltageScale::Vscale2 => 2,
                 };
-
-                // SAFETY: `EM23VSCALE` is a 2-bit field and `vscale_bits` is one of this crate's `VS2`/`VS1`/`VS0` encodings,
-                // taken from the manual rather than computed.
+                // SAFETY: `EM23VSCALE` is a 2-bit field and `vscale_bits` is one of this crate's `VS2`/`VS1`/`VS0`
+                // encodings, taken from the manual rather than computed.
                 unsafe {
                     w.em23vscale().bits(vscale_bits);
                 }
-
-                // Enable/disable debugging in EM2
                 w.em2dbgen().bit(config.debug_enable)
             });
         });
 
-        // Set SLEEPDEEP bit in ARM Cortex-M SCB
-        // SAFETY: Setting SLEEPDEEP bit is safe. This causes WFI to enter EM2.
-        cortex_m::interrupt::free(|_| {
-            let scb = unsafe { &*cortex_m::peripheral::SCB::PTR };
-            unsafe {
-                // Set SLEEPDEEP bit (bit 2) in SCR register
-                scb.scr.modify(|scr| scr | (1 << 2));
-            }
-        });
-
-        // SAFETY: WFI instruction is safe. CPU will wake on EM2-capable interrupts.
-        cortex_m::asm::wfi();
-
-        // Device wakes here
-        // Clear SLEEPDEEP for next EM1 entry
-        // SAFETY: Clearing SLEEPDEEP after wake is safe.
-        cortex_m::interrupt::free(|_| {
-            let scb = unsafe { &*cortex_m::peripheral::SCB::PTR };
-            unsafe {
-                scb.scr.modify(|scr| scr & !(1 << 2));
-            }
-        });
+        // The sleep itself is **one implementation**, and it is `Sleep::enter`. This method used to write `SCR` through
+        // a raw pointer, set `1 << 2` by hand and clear it afterwards; `sleep.rs` did the same three steps with
+        // `set_sleepdeep`/`clear_sleepdeep`. Two doors into EM2 means the one that gains a fix -- a new wake source, a
+        // different `SLEEPDEEP` order -- is the one somebody reads last.
+        // SAFETY: `EmuNs` is a zero-sized singleton over a fixed address and this crate already holds it -- the same
+        // borrow `sleep.rs` takes for the block it writes. Nothing here reads a value out of it.
+        crate::sleep::Sleep::new(unsafe { &*pac::EmuNs::ptr() }).enter();
 
         Ok(())
     }

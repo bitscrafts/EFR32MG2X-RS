@@ -144,11 +144,36 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 
 ## Group C -- reachability, ownership, wake-up
 
-### R16 -- OPEN
+### R16 -- HALF CLOSED: one door into EM2, measured; the comparator's wake is still open
 
 - review: 21, 22
-- The comparator cannot wake the part at all: no interrupt, no edge API. And two EM2 doors disagree.
-- done when: ACMP raises an interrupt that wakes the part from EM2 (instrument: the part sleeps, the comparator fires, the counter advanced); `Board::sleep()` goes through the EMU claim.
+- closed by: the commit that carries this line, for the second half only
+- **Two doors, now one.** `Emu::enter_em2` wrote `SCR` through a raw pointer, set `1 << 2` by hand and cleared it
+  afterwards; `Sleep::enter` did the same three steps through `set_sleepdeep`/`clear_sleepdeep`. `enter_em2` now
+  configures only the EMU and delegates the sleep itself, so the `SLEEPDEEP` order and any future wake-source work
+  live in one place.
+- Measured with a new instrument, `examples/hal_em2_door.rs`, which drives **that** door (the one nobody measured
+  before) and records through the mailbox rather than RTT:
+  `em2door: ok=1 armed=1 entered=1 slept=1 before=479023088 after=479027090 em2=1` -- 4002 ticks for a 4000-tick
+  interval, and `em2=1` is the EMU saying the part was in EM2.
+- **And the control refuted the instrument, which is recorded rather than hidden.** With the compare disarmed the
+  record still appears: `before=479764492 after=480245250 em2=1`, 480 758 ticks later. Something in this image wakes
+  the part on its own -- most likely a `GRP0_IF` already pending when `unmask_interrupt` opens the vector. So `armed`
+  is not evidence about the waker, and the example no longer counts it in its verdict; its doc says all of this.
+- **Still open, the comparator half**: the ACMP has `IF`/`IEN` in the module doc but no method that arms a wake-up,
+  and waking a part whose comparator input must change *while the core is asleep* needs an external stimulus this
+  bench does not have. The plan is a pin and a jumper before claiming anything: a wake claimed without a measured
+  crossing is exactly the class of claim this queue exists to avoid.
+
+### R26 -- what wakes the part when nothing is armed
+
+- Found by R16's control: `hal_em2_door` with the SYSRTC compare disarmed still woke after 480 758 ticks.
+- The candidates in order: a `GRP0_IF` pending at `unmask_interrupt`; the SYSRTC's own overflow; the debugger surviving
+  the sleep (`EM2DBGEN = 1` keeps the DAP alive and the DAP is an interrupt source); a wake from the LDMA or an
+  `EXTINT` flag left set by whatever image ran before.
+- done when: the same instrument reads `GRP0_IF` and `GRP0_IEN` either side of the sleep, and the run that wakes is
+  the one whose flag was armed before it -- with a control where the flag is cleared first and the part stays asleep
+  until reset.
 
 ### R17 -- OPEN
 

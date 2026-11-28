@@ -29,6 +29,7 @@ Read from the source, so it cannot drift:
 | `BurtcNs` | `src/board.rs`, `src/burtc/mod.rs` |
 | `CmuNs` | `src/mvp/mod.rs` |
 | `CmuS` | `src/acmp/mod.rs`, `src/adc/mod.rs`, `src/burtc/mod.rs` (+7 more) |
+| `EmuNs` | `src/emu/mod.rs` |
 | `EmuS` | `src/board.rs`, `src/emu/mod.rs` |
 | `Eusart0S` | `src/board.rs`, `src/spi/mod.rs` |
 | `Eusart1S` | `src/board.rs`, `src/spi/mod.rs` |
@@ -97,7 +98,7 @@ crate has no binary, so it installs only with `--example`, and its crate page wo
 
 ## What is in the tree, measured
 
-35 public modules (`pub mod` in `src/lib.rs`) and 50 examples. A date next to an example means a record was
+35 public modules (`pub mod` in `src/lib.rs`) and 51 examples. A date next to an example means a record was
 read back off the part — not that the code compiled; the table below is counted by the README generator, not by hand.
 
 **Watched on the board (2026-11-15)**
@@ -295,7 +296,7 @@ cargo doc --no-deps --features rt --open
 
 ## Examples
 
-50 examples, **32 of them watched on the part**. A `--` in the last column means nobody
+51 examples, **32 of them watched on the part**. A `--` in the last column means nobody
 has read a value back off the hardware for it; it does not mean the code is unverified and it does not
 mean it works.
 
@@ -315,6 +316,7 @@ mean it works.
 | `hal_dma_irq.rs` | Does the LDMA end a transfer with an interrupt, with the core asleep, and does `IEN` gate it? | 2026-11-27 |
 | `hal_dma_link.rs` | Do the LDMA's linked descriptors actually chain, and does the second leg move only because of the link? | 2026-11-27 |
 | `hal_dma_stop.rs` | Does `stop()` really disable the DMA channel? | 2026-11-23 |
+| `hal_em2_door.rs` | Does the second door into EM2 still sleep, and does it still come back? | -- |
 | `hal_em2_sleep.rs` | EM2: ten one-second naps, with the SYSRTC doing the waking. | -- |
 | `hal_emu_voltage.rs` | The EMU's voltage scale, changed and put back, reported rather than assumed. | 2026-11-24 |
 | `hal_eusart1_loopback.rs` | EUSART1 in asynchronous mode: eight bytes out and back through `CFG0.LOOPBK`, and a control that reads none. | 2026-11-27 |
