@@ -237,6 +237,13 @@ else
   grep -E '^  FAIL|^        ' /tmp/gate-module-readmes.log | head -8 | while IFS= read -r line; do fail "${line#  FAIL  }"; done
 fi
 
+if bash scripts/check-no-mangle-names.sh --self-test >/tmp/gate-no-mangle.log 2>&1 \
+   && bash scripts/check-no-mangle-names.sh >>/tmp/gate-no-mangle.log 2>&1; then
+    pass "no-mangle: every symbol the HAL exports carries the HAL_ prefix"
+else
+    fail "lib:       a #[no_mangle] item in the HAL has a bare name (a product may own it)" /tmp/gate-no-mangle.log
+fi
+
 # `missing_docs` as a mechanism, not a slogan: every crate denies the lint, the only `allow` in the tree
 # sits on a module that includes bindgen output, and a fixture with an undocumented item is compiled to
 # prove the lint still fires. The measurement behind it is 0 undocumented items across 33 crates

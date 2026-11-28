@@ -65,42 +65,51 @@ use super::{Error, I2c0, WAIT_POLLS};
 // A wait that is never satisfied writes no record at all, and a silent firmware does not say which of `put_byte`'s
 // three waits failed. These counters are read from RAM over SWD (`nm` on the ELF, `probe-rs read`) while the program
 // is stopped, and they answer that question without another flash per hypothesis.
+//
+// **Every one of them is prefixed `HAL_I2C0_`**, because `#[no_mangle]` in a library puts the name in the product's
+// global namespace. They were `WAITS_TXBL`, `LAST_STATUS`, `LAST_IF`, `LAST_WAIT` and `WAITS_TXC` -- five names any
+// product might define for its own purposes, exported from a dependency, in writable memory. A product with its own
+// `LAST_STATUS` would either fail to link or, worse, have two writers of one symbol and no way to tell. The prefix
+// keeps the `nm` handle the diagnostic needs and takes the name out of everyone else's way.
 #[used]
 #[no_mangle]
-static WAITS_TXBL: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+static HAL_I2C0_WAITS_TXBL: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 #[used]
 #[no_mangle]
-static WAITS_TXC: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+static HAL_I2C0_WAITS_TXC: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 /// The `STATUS` at the moment a wait last failed.
 ///
 /// This is the measurement that separates the hypotheses: it says whether the peripheral is busy, has received,
 /// is waiting for ACK -- or never started. A counter says *where* it stopped; this says *in what state*.
 #[used]
 #[no_mangle]
-static LAST_STATUS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+static HAL_I2C0_LAST_STATUS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 /// The `IF` at the same instant -- to see the NACKs and errors `STATUS` does not show.
 #[used]
 #[no_mangle]
-static LAST_IF: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+static HAL_I2C0_LAST_IF: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 /// 1 = waiting for TXBL, 2 = for TXC, 3 = for PSTART, 4 = for PSTOP, 5 = for RXDATAV.
 #[used]
 #[no_mangle]
-static LAST_WAIT: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+static HAL_I2C0_LAST_WAIT: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
 /// The counters, for a caller who wants them without `nm`.
 pub fn waits() -> (u32, u32, u32) {
     use core::sync::atomic::Ordering::Relaxed;
     (
-        WAITS_TXBL.load(Relaxed),
-        WAITS_TXC.load(Relaxed),
-        LAST_WAIT.load(Relaxed),
+        HAL_I2C0_WAITS_TXBL.load(Relaxed),
+        HAL_I2C0_WAITS_TXC.load(Relaxed),
+        HAL_I2C0_LAST_WAIT.load(Relaxed),
     )
 }
 
 /// The `(STATUS, IF)` of the last failed wait -- the reading that says what state the bus was left in.
 pub fn last_state() -> (u32, u32) {
     use core::sync::atomic::Ordering::Relaxed;
-    (LAST_STATUS.load(Relaxed), LAST_IF.load(Relaxed))
+    (
+        HAL_I2C0_LAST_STATUS.load(Relaxed),
+        HAL_I2C0_LAST_IF.load(Relaxed),
+    )
 }
 
 /// The `IEN` bits this file arms, one per wait.
@@ -151,11 +160,11 @@ where
 
         // Record the state at the instant of the failure: that is what says what state the peripheral is in, not
         // only where the task stopped. `read()` is a register read and changes nothing.
-        LAST_STATUS.store(
+        HAL_I2C0_LAST_STATUS.store(
             i2c.status().read().bits(),
             core::sync::atomic::Ordering::Relaxed,
         );
-        LAST_IF.store(
+        HAL_I2C0_LAST_IF.store(
             i2c.if_().read().bits(),
             core::sync::atomic::Ordering::Relaxed,
         );
@@ -223,14 +232,14 @@ impl I2c0 {
     /// The NACK is read **in the secure alias**: `if_` in this peripheral's non-secure view does not reflect the
     /// event, and this file's first version read it there (always zero) and therefore saw no refusal at all.
     async fn put_byte(&mut self, byte: u8) -> Result<(), Error> {
-        LAST_WAIT.store(1, core::sync::atomic::Ordering::Relaxed);
-        WAITS_TXBL.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        HAL_I2C0_LAST_WAIT.store(1, core::sync::atomic::Ordering::Relaxed);
+        HAL_I2C0_WAITS_TXBL.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
         self.until(IEN_TXBL, |r| r.status().read().txbl().bit_is_set())
             .await?;
         // SAFETY: `TXDATA` takes the byte being shifted out; `byte` is a `u8`, so the widening to `u32` adds nothing.
         self.i2c.txdata().write(|w| unsafe { w.bits(byte as u32) });
-        LAST_WAIT.store(2, core::sync::atomic::Ordering::Relaxed);
-        WAITS_TXC.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        HAL_I2C0_LAST_WAIT.store(2, core::sync::atomic::Ordering::Relaxed);
+        HAL_I2C0_WAITS_TXC.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
         self.until(IEN_TXC, |r| r.status().read().txc().bit_is_set())
             .await?;
         // SAFETY: the same two lines as the blocking path -- the I2C0 secure window and clearing one flag.

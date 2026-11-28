@@ -78,14 +78,18 @@ settle it. Where a claim is unproven it says so.
   all, or whether the executor should be handed a token instead. That is a design opinion worth an outside read; the
   defect (a gate that was not there) is closed, and `sysrtcsync` still measures what it did.
 
-## P7 — Unmangled globals with generic names
+## P7 — Unmangled globals with generic names — **the library half resolved 2026-11-28**
 
-- **Severity**: minor, with a real failure mode: two crates in one image can define `SYSRTC_APP_IRQHandler` and the
-  linker takes one.
-- **What**: interrupt vectors are `#[no_mangle] extern "C"` functions in examples (`SYSRTC_APP_IRQHandler`,
-  the GPIO pair). Nothing namespaces them, so a product linking two HAL examples gets whichever the linker saw first.
-- **Would settle it**: a policy -- the product owns the vectors, the crate exposes handlers to call -- and the
-  examples following it. `hal_em2_door` already needs this to exist before the ACMP wake can be measured.
+- **Severity**: was major (a symbol collision in the product).
+- **What was found**: the review pointed at examples defining interrupt vectors; the actual defect was five
+  `#[no_mangle]` **statics in the library** (`i2c/async_impl.rs`) named `WAITS_TXBL`, `WAITS_TXC`, `LAST_STATUS`,
+  `LAST_IF`, `LAST_WAIT` -- SWD diagnostics compiled into every product, under names any program might use.
+- **What was done**: prefixed `HAL_I2C0_`, with `scripts/check-no-mangle-names.sh` in the gate (self-tested) refusing
+  any unprefixed `#[no_mangle]` in the HAL.
+- **Still open for the analysis run**: (a) the counters should be behind a `diagnostics` feature, not compiled into a
+  release product; (b) the examples still define vectors named `SYSRTC_APP_IRQHandler` and the GPIO pair by convention,
+  and nothing states the rule that a *product* owns its vectors and a crate only exposes service functions. That rule
+  needs writing before the ACMP wake (P4) can be measured with two images.
 
 ## P8 — The HAL is a board crate
 

@@ -202,11 +202,21 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - done when: `sysrtcsync: ok=1 armed=1 window=1 refused=1 nowrite=1 accepted=1 wrote=1 before=35648 after=35648 w1=1
   w2=1 polls=1` -- unchanged after the guard, so the path the time driver uses still works.
 
-### R18 -- OPEN
+### R18 -- CLOSED: the library exported five bare names into every product
 
 - review: 17
-- The library exports `#[no_mangle]` globals with generic names -- a collision waiting in a product with two HALs.
-- done when: `nm` on a release build shows no unmangled symbols with generic names from this crate; the debugging counters are behind a feature.
+- closed by: the commit that carries this line
+- The finding was in the crate, not in the examples: `src/i2c/async_impl.rs` declared five `#[no_mangle]` statics --
+  `WAITS_TXBL`, `WAITS_TXC`, `LAST_STATUS`, `LAST_IF`, `LAST_WAIT` -- for SWD diagnostics. `#[no_mangle]` in a
+  dependency puts the name in the **product's** namespace, in writable memory, so a product with its own `LAST_STATUS`
+  gets a link error or, worse, two writers of one symbol with nothing to tell them apart.
+- All five are prefixed `HAL_I2C0_` now, which keeps the `nm` handle the diagnostic exists for and takes the name out
+  of everyone else's way. The rule is enforced, not remembered: `scripts/check-no-mangle-names.sh` (in the gate, with
+  `--self-test`) refuses any `#[no_mangle]` item in the HAL that is not `HAL_`-prefixed.
+- done when: `PASS  no-mangle: all 5 exported symbol(s) in the HAL carry the HAL_ prefix`, and the self-test refuses a
+  bare `LAST_STATUS` -- which is the case that would otherwise read as a pass.
+- **Not done, and named**: the counters are still compiled into every product. Putting them behind a `diagnostics`
+  feature is the right next step and is a separate change; the collision, which is what breaks a product, is gone.
 
 ### R19 -- PARTLY CLOSED (this commit)
 
