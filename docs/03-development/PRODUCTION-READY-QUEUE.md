@@ -1,0 +1,170 @@
+# Production-ready queue, opened 2026-11-28
+
+One row is one commit. A row closes only with the evidence named in `done when`, and the gate must be green on a clean
+tree -- the two standing rules of this workspace: no commit on a red tree, and an instrument that cannot fail is not an
+instrument.
+
+The 34 findings behind the rows are in `PRODUCTION-READINESS-REVIEW-2026-11-28.md`, verbatim, with their `file:line`.
+Rows whose review numbers are `--` come from the usability measurement in `USABILITY-BASELINE-2026-11-28.md` instead.
+
+**Nothing here publishes anything.** The crate stays unpublished until this queue is empty and the operator says so.
+
+
+## Group A -- a program hangs or corrupts memory (do these first)
+
+### R1 -- CLOSED 892c32a
+
+- review: 1
+- closed by: 892c32a
+- `Delay::new` delegated to the arming path; the constructor the crate's own doc teaches now starts the tick.
+- done when: `delayclk` on the board: `d1=199995 e1=0`, two boots identical (measured 2026-11-28)
+
+### R2 -- CLOSED 892c32a
+
+- review: 4
+- closed by: 892c32a
+- `configure_for` re-arms when the declared clock differs. Before this the control read 200 ms, i.e. it could not fail.
+- done when: `delayclk` control `x=400016 ex=0` -- a `Delay` told the core runs twice as fast must take twice as long
+
+### R3 -- CLOSED faba352
+
+- review: 23
+- closed by: faba352
+- The front page did not compile (5 unused imports, `let mut board`) and did not link (missing `critical-section-single-core`).
+- done when: `bash scripts/check-readme-snippet.sh` in the gate, with a `--self-test` that refuses a snippet with an unused import
+
+### R4 -- CLOSED 3c22ec4
+
+- review: --
+- closed by: 3c22ec4
+- Wrong premise in `pin.rs`: `DOUT` has the `+0x1000`/`+0x2000` windows. `Pin::set` is now one store and ISR-callable.
+- done when: `gpio-alias: dout=00000040 p=1 s=1 c=1 n=1 modeh=0000003c`, two boots (`pac_gpio_alias`)
+
+### R5 -- OPEN
+
+- review: 2, 3
+- `free()` hands the counter back; whether a later `delay_ms` can hang or be short is unmeasured. Also sub-millisecond delays straddle a reload.
+- done when: `hal_delay_clock` extended: a delay taken after `Delay::free()` and re-created still meets its deadline; a 500 us delay is measured against TIMER0 at both clock states. Two boots agree.
+
+### R6 -- OPEN
+
+- review: 5, 6
+- Arming a compare writes `IEN` and disarms the overflow -- with 36.4 h lost per wrap. Reading the 64-bit counter is torn against that interrupt.
+- done when: A SYSRTC instrument that arms a compare and then checks the overflow interrupt is still enabled, and a 64-bit read taken while an overflow fires returns a monotonic value across 100 000 wraps.
+
+### R7 -- OPEN
+
+- review: 7
+- The sync waits give up silently and the write proceeds anyway.
+- done when: A SYSRTC sync wait that times out returns `Err`; a test drives the timeout path and asserts the operation did NOT happen.
+
+### R8 -- OPEN
+
+- review: 15, 16
+- The future never registers a waker: it only works because something else polls. And it clears a latched event before arming it.
+- done when: The async I2C example runs under an executor that actually sleeps (not busy-poll) and completes a transfer with an interrupt, and the event is armed before it is cleared.
+
+### R9 -- OPEN
+
+- review: 9, 11
+- Safe code can make the LDMA write freed memory through a forgotten guard; `Channel<0>` can be handed out any number of times.
+- done when: A host test that `mem::forget`s a transfer guard and proves the buffer is not written afterwards; `Dma::channel0` can be taken once.
+
+
+## Group B -- the API cannot do the job, or is unsound
+
+### R10 -- OPEN
+
+- review: 10
+- `Board` keeps `dp.dma` and hands nothing back, so the controller is unreachable from the only entry point the crate offers.
+- done when: An example that takes the DMA controller inside a `Board` program, links, and moves bytes with it -- built by the gate.
+
+### R11 -- OPEN
+
+- review: 8
+- The clock check is a bounded wait whose result is thrown away.
+- done when: `Board::adc(...)` returns an error if the IADC clock is not running at the moment it hands the peripheral out; the instrument shows the refusal.
+
+### R12 -- OPEN
+
+- review: 13, 14
+- `read_on` returns `SINGLEDATA` without popping, so the next read can return the previous conversion. `Copy` lets a converter skip the claim table.
+- done when: `Adc::read_on` pops the FIFO; a board instrument reads the same channel twice and gets two conversions. `Converter` is no longer `Copy` (or its claim table is `#[must_use]`-level).
+
+### R13 -- OPEN
+
+- review: 18, 20
+- `EdgeWatch::bind` still has the `debug_assert` that `set_mode` was fixed for, so a release build rewrites another channel. Mode writes are read-modify-write.
+- done when: A host test binds an out-of-range pin and gets `Err`; GPIO mode and edge-select writes are one store or inside a critical section, and the doc says which.
+
+### R14 -- OPEN
+
+- review: 19
+- Any number of `Pin` handles can drive one pin, from `Board` and from a free function that needs no `Board`.
+- done when: Two handles for one pin cannot be created: the second returns `Err` or does not compile, proved by a host test and by a board run.
+
+### R15 -- OPEN
+
+- review: 26
+- Nine bounded waits break the loop and then do the write that this crate has already measured to fault.
+- done when: Each of the nine waits, on the timeout path, does NOT perform the write; a test per path proves it, and the crate's own fault record is cited.
+
+
+## Group C -- reachability, ownership, wake-up
+
+### R16 -- OPEN
+
+- review: 21, 22
+- The comparator cannot wake the part at all: no interrupt, no edge API. And two EM2 doors disagree.
+- done when: ACMP raises an interrupt that wakes the part from EM2 (instrument: the part sleeps, the comparator fires, the counter advanced); `Board::sleep()` goes through the EMU claim.
+
+### R17 -- OPEN
+
+- review: 24
+- Two drivers for one SYSRTC, and the second claims a clock this part refuses.
+- done when: One SYSRTC driver: the second is gone or is the only one, and the example that used it still measures the same tick.
+
+### R18 -- OPEN
+
+- review: 17
+- The library exports `#[no_mangle]` globals with generic names -- a collision waiting in a product with two HALs.
+- done when: `nm` on a release build shows no unmangled symbols with generic names from this crate; the debugging counters are behind a feature.
+
+### R19 -- OPEN
+
+- review: 30
+- `Board` swallows the Cortex-M core peripherals and gives none back.
+- done when: A `Board::core()` (or equivalent) hands out `SYST`/`NVIC`/`SCB`; an example uses it. With RTIC the PAC singleton is not burnt.
+
+### R21 -- OPEN
+
+- review: 31
+- 313 SAFETY notes exist and several are false -- presence is not soundness.
+- done when: Every SAFETY note that says the register is one store is backed by a measurement or rewritten; a script lists notes claiming more than the code does.
+
+
+## Group D -- the front page, the claims, the floor of usability
+
+### R20 -- OPEN
+
+- review: 25
+- The HAL is a board crate: XIAO-specific `Board`, sensors, display and buzzer inside it, and no GPIO without `Board`.
+- done when: A board-agnostic entry: a driver can be built from `Peripherals` alone, proved by an example with no `Board` in it, compiled by the gate.
+
+### R22 -- OPEN
+
+- review: 29, 12
+- The `proven`/`absent` tables miss what a product reader needs, and `CLAUDE.md` claims a microphone stream the driver does not implement.
+- done when: The README's tables state, per module, what is measured on the board and what is not; the LDMA/microphone claim is removed or made true.
+
+### R23 -- OPEN
+
+- review: 27, 28
+- The `mg24` feature cannot be turned off and the manifest says the opposite; the PAC imposes the linker layout and the HAL ships a second copy.
+- done when: Turning `mg24` off still builds (or the manifest says why it cannot); the HAL does not carry a second `device.x`.
+
+### R24 -- OPEN
+
+- review: --
+- My own measurement: 14 of 17 error types cannot be printed, so a product cannot log why a call failed.
+- done when: Every public error type implements `Display` and, behind `defmt`, `defmt::Format`; a script counts 17 of 17.
