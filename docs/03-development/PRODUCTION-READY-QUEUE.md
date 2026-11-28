@@ -101,11 +101,23 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - done when: `adcfifo: ok=1 popped=1 again=1` -- the FIFO count is 0 after the read, twice. The control, the same instrument against `SINGLEDATA`, reads `popped=0 again=0`: the FIFO stays full and every read is the same conversion.
 - **Open**: finding 13 (`Converter` is `Copy`, so a copy can skip the claim table) is a separate change and stays in this row until it is done.
 
-### R13 -- OPEN
+### R13 -- CLOSED for the assertion; the read-modify-write half is open
 
 - review: 18, 20
-- `EdgeWatch::bind` still has the `debug_assert` that `set_mode` was fixed for, so a release build rewrites another channel. Mode writes are read-modify-write.
-- done when: A host test binds an out-of-range pin and gets `Err`; GPIO mode and edge-select writes are one store or inside a critical section, and the doc says which.
+- closed by: `b040e87`
+- `EdgeWatch::bind` carried the `debug_assert!(pin < 16)` that `set_mode` had already been fixed for -- and in a
+  release build a `debug_assert` does not exist, so `pin = 20` computed `1 << 20` and a four-bit field at `4 * 20` and
+  rewrote the *next* channel's configuration. `pin::tests::pin_20_is_refused_instead_of_landing_on_pa12` covered
+  `set_mode` and nothing else. The arithmetic is `channel_for(pin) -> Result<u8, PinError>` now, `bind` returns it,
+  `Board::watch_edges`/`count_edges` propagate it, and the examples `.expect("the pin exists")` where a pin is a
+  constant of the program.
+- done when: `test pin::edge_tests::an_edge_channel_needs_a_pin_that_exists ... ok` (20 and 16 refused, 15 and 0
+  accepted), plus both board paths still measuring: `gpioirq: n=8 ... cnt=8 off=0 dis=0` and
+  `pcnt: ch=3 ... ok=25000 bad=50000`, both PASS.
+- **Open** (review 18): `MODEH`, `MODEL`, `EXTIRISE`, `EXTIFALL` are still read-modify-write. A store to the alias
+  windows sets or clears whole bits and a four-bit mode field cannot be written with one of them; what is left needs
+  either a critical section around every mode write or the claim table R14 introduced extended to ports. Listed for
+  the analysis run.
 
 ### R14 -- CLOSED
 
