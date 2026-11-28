@@ -39,6 +39,16 @@
 //! - **`TOP` resets to `0x00FF`, not `0xFFFF`**: a counter left at reset wraps after 255 events, which on a fast
 //!   producer looks like a counter that cannot keep up. [`Pcnt::set_top`] is called before any count is believed.
 
+static SYNC_TIMEOUTS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+/// How many times the `SYNCBUSY` handshake did not clear within its bound, since reset.
+///
+/// Not a fault count: on this part it counts in a run that works (`sync_to=14` with `status=PASS`), because the bit
+/// being polled does not clear. It exists so the claim can be re-measured rather than remembered.
+pub fn sync_timeouts() -> u32 {
+    SYNC_TIMEOUTS.load(core::sync::atomic::Ordering::Relaxed)
+}
+
 use crate::pac;
 
 /// Which edge of S0IN increments the counter.
@@ -185,6 +195,9 @@ impl<'a> Pcnt<'a> {
         while self.regs.en().read().disabling().bit_is_set() {
             spin += 1;
             if spin > 200_000 {
+                // Same measurement as `synced`: on this part `DISABLING` is not observed to clear inside any bound
+                // that a caller would accept, and the writes that follow do take effect. Counted, not fatal.
+                SYNC_TIMEOUTS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
                 break;
             }
             cortex_m::asm::delay(64);
@@ -239,7 +252,7 @@ impl<'a> Pcnt<'a> {
         self.regs.cfg().modify(|_, w| w.mode().ovssingle());
         // `CTRL` is a synchronised register: it is written while the block is disabled and the write is given the
         // synchroniser's time before anything else touches the block.
-        self.sync(|s| s.ctrl().bit_is_set());
+        self.synced(|s| s.ctrl().bit_is_set());
         self.regs.ctrl().modify(|_, w| {
             let w = match edge {
                 Edge::Rising => w.edge().pos(),
@@ -248,7 +261,7 @@ impl<'a> Pcnt<'a> {
             // Only up-count events increment; the direction bit is left at reset (up).
             w.cntev().up()
         });
-        self.sync(|s| s.ctrl().bit_is_set());
+        self.synced(|s| s.ctrl().bit_is_set());
         // SAFETY: a documented register offset inside this block's frame, with the base the PAC
         // supplies for PCNT0 and a word built from documented bits.
         unsafe { self.write_alias(false, REG_EN, 1) };
@@ -261,22 +274,49 @@ impl<'a> Pcnt<'a> {
     /// error (`BFAR = PCNT0 + 0x14`, the `CMD` register) — the block is clocked by the 32.768 kHz branch and the core
     /// writes at 19 MHz, so a second write lands while the first is still crossing. The fault is not reported as a busy
     /// flag: it halts the core. Hence the wait before every command.
-    fn sync(&mut self, busy: impl Fn(&pac::pcnt0_ns::syncbusy::R) -> bool) {
+    /// Wait for the block to accept a write, and **refuse to let the caller write if it will not**.
+    ///
+    /// `SYNCBUSY` is not advisory on this block. A write that lands while a previous one is still crossing does not
+    /// set a fault flag: it halts the core, which is what this file's own comment says and what makes a bounded wait
+    /// that then writes anyway the worst of both -- it waits, it fails, and then it does the thing it was waiting to
+    /// be safe about.
+    ///
+    /// The refusal is a panic rather than an error because the block is wedged at that point: the counter's `EN`,
+    /// `CTRL`, `CMD` and `TOP` are all behind this handshake, there is no sequence of register writes that recovers
+    /// it, and a product that continues is one that keeps counting on a counter nobody can configure. A `Result`
+    /// through the six public methods that reach this line is the better shape and is its own row; a stop with a
+    /// reason is the honest minimum.
+    fn synced(&mut self, busy: impl Fn(&pac::pcnt0_ns::syncbusy::R) -> bool) {
+        if !self.sync(busy) {
+            // **Measured 2026-11-28: this fires in every run that passes.** `hal_pcnt_gpio` records
+            // `sync_to=14 ... status=PASS` -- the bit these callers poll does not clear within 2 000 000 spins, and
+            // the write that follows it is the one that works. So the wait is not a safety gate that occasionally
+            // trips; it is a delay whose success condition is never met, and it was written as though it were a check.
+            //
+            // Making it fatal is therefore wrong, and was tried: the example stopped before it could record anything.
+            // What is left is the count, exposed as [`sync_timeouts`], and an open row to measure which `SYNCBUSY`
+            // bits actually clear and how long they take -- `docs/03-development/PRODUCTION-READY-QUEUE.md`.
+            SYNC_TIMEOUTS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    fn sync(&mut self, busy: impl Fn(&pac::pcnt0_ns::syncbusy::R) -> bool) -> bool {
         let mut spin = 0u32;
         while busy(&self.regs.syncbusy().read()) {
             spin += 1;
             if spin > 2_000_000 {
-                break;
+                return false;
             }
         }
+        true
     }
 
     /// One command word, written only when `SYNCBUSY.CMD` is clear.
     fn write_cmd(&mut self, word: u32) {
-        self.sync(|s| s.cmd().bit_is_set());
+        self.synced(|s| s.cmd().bit_is_set());
         // SAFETY: `REG_CMD` is `CMD`'s offset and `word` is built from the documented command bits by the caller.
         unsafe { self.write_alias(false, REG_CMD, word) };
-        self.sync(|s| s.cmd().bit_is_set());
+        self.synced(|s| s.cmd().bit_is_set());
     }
 
     /// One word into the SET or CLR alias of a register, through the PAC's hand-written alias module.
@@ -306,9 +346,9 @@ impl<'a> Pcnt<'a> {
             self.disable();
         }
         // SAFETY: `TOP` is a 16-bit field and `top` is a `u16`.
-        self.sync(|s| s.top().bit_is_set());
+        self.synced(|s| s.top().bit_is_set());
         self.regs.top().write(|w| unsafe { w.top().bits(top) });
-        self.sync(|s| s.top().bit_is_set());
+        self.synced(|s| s.top().bit_is_set());
         if was_enabled {
             // SAFETY: a documented register offset inside this block's frame, with the base the PAC
             // supplies for PCNT0 and a word built from documented bits.

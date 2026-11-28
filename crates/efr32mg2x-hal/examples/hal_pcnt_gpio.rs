@@ -348,7 +348,9 @@ fn main() -> ! {
     t.u(h.rising);
     t.s(b" em=");
     t.u(stopped_moved.moved);
-    t.s(b" if=0x");
+    t.s(b" sync_to=")
+        .u(efr32mg2x_hal::pcnt::sync_timeouts())
+        .s(b" if=0x");
     t.h32(pcnt.flags());
 
     // Every treated count is compared to the edges the pad actually made, not to the number of toggles asked for: a

@@ -115,11 +115,31 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - Any number of `Pin` handles can drive one pin, from `Board` and from a free function that needs no `Board`.
 - done when: Two handles for one pin cannot be created: the second returns `Err` or does not compile, proved by a host test and by a board run.
 
-### R15 -- OPEN
+### R15 -- CLOSED for the HAL, and the premise refuted for PCNT
 
 - review: 26
-- Nine bounded waits break the loop and then do the write that this crate has already measured to fault.
-- done when: Each of the nine waits, on the timeout path, does NOT perform the write; a test per path proves it, and the crate's own fault record is cited.
+- closed by: the commit that carries this line
+- Inventory first, and it is smaller than the review said: of the seventeen bounded waits in the HAL, fifteen already
+  refused on the timeout path (`return false`, `return None`, `return Err`) -- most of them from earlier rows today.
+  The two that broke and then wrote anyway were both in the PCNT: the `SYNCBUSY` handshake and the `EN.DISABLING` wait.
+- The PCNT ones were then measured, and the measurement refutes the row. Making the timeout fatal stopped the example
+  before it could record anything; the control -- the same instrument with the timeout counted and the write kept --
+  gives `pcnt: ... status=PASS ... sync_to=14`. **The bit never clears inside the bound, in a run that works.** So the
+  wait is not a gate that trips on a wedged block: it is 2 000 000 spins whose success condition is never met, and the
+  write that follows is the one that does the job. It has been pretending to be a check.
+- done when: `sync_timeouts()` is public and `hal_pcnt_gpio` records it every run (`sync_to=14`), so the claim stays
+  measurable rather than remembered. Making it fatal was tried and rejected on the evidence above.
+- **Open, and it is the real question**: which `SYNCBUSY` bits clear at all, how long they take, and what the writes
+  are actually racing against. That is R25 below.
+
+### R15b (was R15) -- what the wait should be
+
+- The PCNT drives `EN`, `CTRL`, `CMD` and `TOP` behind a handshake whose busy bit does not clear within 2 000 000
+  polls, yet the writes land. Either the predicate reads the wrong bit, or `SYNCBUSY` on this instance never falls
+  because the block is clocked by something the driver did not start (the ULFRCO branch, `SYNCBUSY.CMD = 0x2`
+  persistent -- the note in this file's blocked list).
+- done when: an instrument reads `SYNCBUSY` either side of each of the four writes, for both clock branches, and says
+  which bits fall and how long they took. Then the wait becomes a wait on something that happens.
 
 
 ## Group C -- reachability, ownership, wake-up

@@ -62,6 +62,7 @@ producer looks like a counter that cannot keep up. [`Pcnt::set_top`] is called b
 | `set_top` | fn | The counter's wrap value. |
 | `start` | fn | Resume counting with the configuration already in place. |
 | `stop` | fn | Stop counting. |
+| `sync_timeouts` | fn | How many times the `SYNCBUSY` handshake did not clear within its bound, since reset. |
 | `use_prs_input` | fn | Point S0IN at a PRS channel instead of the pad, and select `channel` as its source. |
 | `words` | fn | `(CFG, CTRL, STATUS)`, so a probe can report the words it configured instead of the ones it meant to configure. |
 
