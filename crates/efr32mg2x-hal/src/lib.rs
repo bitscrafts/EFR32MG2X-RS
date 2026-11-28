@@ -130,7 +130,6 @@ pub mod clock;
 // caller needs from it is re-exported by the driver it belongs to (`sysrtc::is_future`, ...).
 mod cores;
 pub mod delay;
-pub mod display;
 pub mod dma;
 pub mod dwt;
 pub mod emu;
@@ -201,7 +200,7 @@ mod error_display_tests {
         printable::<crate::prs::Error>();
         printable::<crate::route::RouteError>();
         printable::<crate::rtc::Error>();
-        printable::<crate::rtc::pcf8563::RtcError>();
+        // `pcf8563::RtcError` left with the external RTC: an RTC on the expansion base is not a chip type.
         printable::<crate::spi::Error>();
         printable::<crate::timer::Error>();
         printable::<crate::wdog::Error>();

@@ -19,7 +19,7 @@
 //! What it can do is count the bytes the controller acknowledged, which is what
 //! the examples report.
 
-use crate::bus::{BusError, I2cBus};
+use efr32mg2x_hal::bus::{BusError, I2cBus};
 
 /// Address the Expansion Base OLED answers on.
 pub const DEFAULT_ADDR: u8 = 0x3C;

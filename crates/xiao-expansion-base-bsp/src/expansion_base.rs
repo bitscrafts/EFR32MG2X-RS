@@ -31,12 +31,12 @@
 
 use core::cell::RefCell;
 
+use crate::display::Ssd1306;
+use crate::pcf8563::Pcf8563;
 use crate::sensors::bme68x::Bme68x;
 use efr32mg2x_hal::board::i2c_static;
 use efr32mg2x_hal::bus::{BitBangI2c, Bus, I2cBus, SharedBus};
-use efr32mg2x_hal::display::Ssd1306;
 use efr32mg2x_hal::pin::{Input, Output, Port};
-use efr32mg2x_hal::rtc::pcf8563::Pcf8563;
 use xiao_mg24_bsp::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, ImuError, Lsm6ds3trc};
 use xiao_mg24_bsp::Module;
 

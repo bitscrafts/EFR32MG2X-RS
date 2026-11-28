@@ -165,10 +165,6 @@ name = "module_mic_stream"
 required-features = ["sense"]
 
 [[example]]
-name = "module_imu_regs"
-required-features = ["sense"]
-
-[[example]]
 name = "module_clock_boost"
 required-features = ["sense"]
 

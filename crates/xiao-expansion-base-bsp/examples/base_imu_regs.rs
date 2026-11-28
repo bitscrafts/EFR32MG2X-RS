@@ -25,10 +25,10 @@
 use core::cell::RefCell;
 
 use panic_halt as _;
+use xiao_expansion_base_bsp::display::append;
 use xiao_mg24_bsp::hal::board::Board;
 use xiao_mg24_bsp::hal::bus::Bus;
 use xiao_mg24_bsp::hal::bus::{I2cBus, SharedBus};
-use xiao_mg24_bsp::hal::display::append;
 use xiao_mg24_bsp::hal::entry;
 use xiao_mg24_bsp::hal::pin::Port;
 use xiao_mg24_bsp::sensors::Lsm6ds3trc;

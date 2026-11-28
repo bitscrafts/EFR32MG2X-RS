@@ -23,7 +23,7 @@
 #![no_main]
 
 use panic_halt as _;
-use xiao_expansion_base_bsp::hal::display::{append, format_fixed};
+use xiao_expansion_base_bsp::display::{append, format_fixed};
 use xiao_expansion_base_bsp::hal::entry;
 use xiao_expansion_base_bsp::ExpansionBase;
 

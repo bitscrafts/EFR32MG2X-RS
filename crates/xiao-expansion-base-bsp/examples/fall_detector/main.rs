@@ -40,10 +40,10 @@ use core::cell::RefCell;
 
 use motion_detection::Event;
 use panic_halt as _;
+use xiao_expansion_base_bsp::display::Ssd1306;
 use xiao_expansion_base_bsp::hal::board::Board;
 use xiao_expansion_base_bsp::hal::bus::Bus;
 use xiao_expansion_base_bsp::hal::bus::SharedBus;
-use xiao_expansion_base_bsp::hal::display::Ssd1306;
 use xiao_expansion_base_bsp::hal::entry;
 use xiao_expansion_base_bsp::hal::pin::Port;
 use xiao_mg24_bsp::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config};

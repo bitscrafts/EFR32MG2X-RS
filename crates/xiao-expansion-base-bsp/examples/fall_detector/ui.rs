@@ -3,7 +3,7 @@
 //! Kept apart so the application can be read without display code in the middle of
 //! it, and so a different panel (or none) changes this file alone.
 
-use xiao_expansion_base_bsp::hal::display::{append, Ssd1306};
+use xiao_expansion_base_bsp::display::{append, Ssd1306};
 
 use crate::app::Status;
 

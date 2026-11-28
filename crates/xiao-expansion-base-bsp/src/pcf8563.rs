@@ -24,7 +24,7 @@
 //! are needed to answer "what time is it" — adding them without a use would be
 //! untested code pretending to be a feature.
 
-use crate::bus::{BusError, I2cBus};
+use efr32mg2x_hal::bus::{BusError, I2cBus};
 
 /// Default 7-bit address of the PCF8563.
 pub const ADDR_DEFAULT: u8 = 0x51;

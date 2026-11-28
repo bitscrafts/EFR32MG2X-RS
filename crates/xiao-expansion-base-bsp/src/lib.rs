@@ -38,7 +38,9 @@
 #![deny(missing_docs)]
 #![no_std]
 
+pub mod display;
 pub mod expansion_base;
+pub mod pcf8563;
 pub mod sensors;
 
 pub use expansion_base::{Devices, ExpansionBase};

@@ -30,13 +30,13 @@
 use core::cell::RefCell;
 
 use panic_halt as _;
+use xiao_expansion_base_bsp::display::{append, Ssd1306};
 use xiao_expansion_base_bsp::hal::board::Board;
 use xiao_expansion_base_bsp::hal::bus::Bus;
 use xiao_expansion_base_bsp::hal::bus::SharedBus;
-use xiao_expansion_base_bsp::hal::display::{append, Ssd1306};
 use xiao_expansion_base_bsp::hal::entry;
 use xiao_expansion_base_bsp::hal::pin::Port;
-use xiao_expansion_base_bsp::hal::rtc::pcf8563::{DateTime, Pcf8563, RtcError};
+use xiao_expansion_base_bsp::pcf8563::{DateTime, Pcf8563, RtcError};
 
 #[path = "common/mailbox.rs"]
 mod mailbox;
