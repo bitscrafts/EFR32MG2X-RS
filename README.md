@@ -401,11 +401,10 @@ cargo build --release --target thumbv8m.main-none-eabihf
 
 **Build Results**:
 - PAC: 112 MB .rlib with 133 peripherals
-- HAL: 32 public modules (`adc`, `board`, `bus`, `buzzer`, `clock`, `delay`, `display`, `dma`, `dwt`, `emu`, `gpcrc`,
-  `i2c`, `letimer`, `microphone`, `mvp`, `pcnt`, `pin`, `prs`, `pwm`, `record`, `route`, `rtc`, `sensors`, `sleep`, `spi`,
-  `sysrtc`, `timer`, `usart`, `wdog`, `prelude`)
-- Build Time: ~3 minutes (release mode)
-- Clean Compilation: ✅ No errors or warnings
+- HAL: 32 public modules -- the list is above, counted from `lib.rs`, and not repeated here. It used to be here as well,
+  and this second copy still named `buzzer`, `display`, `microphone` and `sensors` a day after they left the crate:
+  a fact written down twice is a fact that will disagree with itself.
+- Clean Compilation: no errors, no warnings (`scripts/gate.sh` runs clippy on every crate)
 
 ## Contributing
 
