@@ -356,6 +356,22 @@ green, and the measurement it produced is worth more than the move would have be
    with the 47 examples that call it.
 4. The HAL keeps what the chip owns. `microphone` stays until step 3, because `board.rs` holds it.
 
+### Done 2026-11-28 (`56f46f7`): the module's two parts left the chip crate
+
+Operator's rule, verbatim: *«o imu e o microfone ficam no bsp da placa»*. `lsm6ds3trc` and `microphone` now live in
+`xiao-mg24-bsp`; `bme68x` went to `xiao-expansion-base-bsp`, where the base's own bus reaches it. The HAL is at 34 public
+modules and `board.converter()` became `board.iadc0_for_microphone()` -- the chip's concerns (claim, odd bus, IADC clock,
+HFRCOEM23) with no driver type crossing a crate boundary. `alias` had to become public to follow its only remaining
+consumer out of `pub(crate)`; `wdog` and `i2c` keep using it in place.
+
+Remaining, and the order does not change:
+
+1. `display/`, `pcf8563.rs` and `buzzer.rs` to the expansion base (the base already uses all three; nothing in the HAL's
+   `board.rs` touches them).
+2. `board.rs` loses its `buzzer` and `pace_microphone` conveniences, then moves to `xiao-mg24-bsp` with the 47 examples
+   that call `Board::take`. This is the last step, because it is the node, not a leaf.
+3. What is left in the HAL is what the chip owns.
+
 Two of this pass's tools were wrong and are recorded so they are not repeated: `git checkout -- .` does not undo a
 **staged rename**, and `git clean -fdq` is the prohibited command — it destroyed the in-flight destination copies. Nothing
 was lost (the originals were in `HEAD`), the copies were parked in `_trash/`, and the tree was verified clean before
