@@ -34,7 +34,12 @@ use efr32mg2x_pac as pac;
 /// A handle and not a register block: the public API of this crate must never hand a caller a
 /// `pac` type, because the moment it does, the caller has to own the PAC singleton to use a
 /// driver — which is exactly how an example ends up writing `Peripherals::steal()`.
-#[derive(Clone, Copy)]
+///
+/// **Not `Copy`, and not `Clone`.** It was both until 2026-11-28, and that made the claim table
+/// decorative: `Board::converter` hands the converter out once, and then a caller could copy the
+/// handle and own two of them. Two owners of one IADC's configuration means the last writer wins
+/// with nothing saying so — the same defect the pin table fixed one level down, in the one place
+/// nobody had looked. A handle that owns a block is moved, not copied.
 pub struct Converter {
     reg: &'static pac::iadc0_s::RegisterBlock,
 }

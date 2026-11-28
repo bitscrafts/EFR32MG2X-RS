@@ -187,6 +187,16 @@ else
   fail "crates.io: $(grep -m1 '^  ' /tmp/gate-publishable.log)"
 fi
 
+# A handle that owns a peripheral block must not be duplicable. `Board::converter` hands the converter out once, and a
+# `Copy` on that handle walked straight past the claim table -- two owners of one IADC, last writer wins, nothing saying
+# so. Checked by shape (a public struct holding a block, with Copy or Clone) rather than by name, so the next one of
+# these is caught without anyone remembering this paragraph.
+if bash scripts/check-handles-are-unique.sh crates/efr32mg2x-hal/src >/tmp/gate-handles.log 2>&1; then
+  pass "claims: no handle that owns a block can be duplicated"
+else
+  fail "claims: $(grep -m1 '^FAIL' /tmp/gate-handles.log | sed 's/^FAIL //')"
+fi
+
 # Every crate must point at the layer below it: hal -> pac, bsp -> hal and pac. A crate that never
 # names what it is built on reads as though it were standalone, and a reader landing there cannot walk
 # the stack. The rule lives here, not in a habit, because this is the kind of thing that erodes.

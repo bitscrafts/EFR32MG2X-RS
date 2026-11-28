@@ -11,7 +11,7 @@ settle it. Where a claim is unproven it says so.
 
 ---
 
-## P1 — A `Copy` converter can skip the ADC claim table
+## P1 — A `Copy` converter can skip the ADC claim table — **CLOSED 2026-11-28**
 
 - **Severity**: major (silent).
 - **What**: `Adc`'s converter handle derives `Copy`. The peripheral claim (F10) stops a *second hand-out*, but a copy
@@ -20,6 +20,15 @@ settle it. Where a claim is unproven it says so.
 - **Measured**: the claim table itself is host-tested; the `Copy` escape is not covered by anything.
 - **Would settle it**: remove `Copy` (keep `Clone` out too), which forces the caller to pass `&mut`; a host test that a
   converter cannot be duplicated; then the IADC examples re-run on the board unchanged.
+
+- **Closed how**: `microphone::Converter` no longer derives `Clone` or `Copy`; it is moved
+  into `microphone()`, which is what that signature always meant. Nothing else in the tree changed: the examples
+  compiled as they were, which says the copy was never used for anything but a convenience.
+  The instrument is `scripts/check-handles-are-unique.sh`, now in the gate: it finds the **shape** (a public struct
+  holding a `pac` block, with `Copy` or `Clone` in its derive) rather than the name, and its control is the old file --
+  `git show 0d27beb:.../microphone.rs` fed to the script still reports `Converter`, while the tree passes.
+  It found a second case nothing had looked at, `clock::Clocks`, which is a read-only snapshot: allowed explicitly in
+  the script with the reason, and the allowlist fails if it ever stops matching, so it cannot rot into silence.
 
 ## P2 — GPIO mode and edge writes are read-modify-write
 
