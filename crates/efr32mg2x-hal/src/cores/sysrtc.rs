@@ -220,7 +220,7 @@ mod tests {
 
     #[test]
     fn um_deadline_no_passado_vira_um_tick_a_frente() {
-        // O defeito H25: sem isto o waiter esperava pelo wrap do contador, 36,4 h.
+        // Defect H25: without this the waiter waited for the counter to wrap, 36.4 h.
         let (alvo, atrasado) = compare_target(10_000, 9_000);
         assert!(atrasado, "a deadline in the past must be reported as late");
         assert_eq!(alvo, 10_001, "must be reprogrammed for the next tick");
@@ -247,7 +247,7 @@ mod tests {
 
     #[test]
     fn a_decisao_sobrevive_ao_contador_a_passar_por_zero() {
-        // O contador esta' quase no topo e o deadline cai ja' depois do zero: 100 ticks a frente.
+        // The counter is nearly at the top and the deadline falls just past zero: 100 ticks ahead.
         let now = 0xFFFF_FF00u32;
         let deadline = now.wrapping_add(100);
         let (alvo, atrasado) = compare_target(now, deadline);
@@ -288,13 +288,13 @@ mod tests {
 
     #[test]
     fn o_tick_largo_conta_uma_volta() {
-        // O defeito B7: alargar o contador sem contar a volta devolve 5 depois de 0xFFFF_FFF0, ou seja o tempo
+        // Defect B7: widening the counter without counting the wrap returns 5 after 0xFFFF_FFF0, which is time
         // goes backwards. Here it must return 2^32 + 5.
         let mut w = WideTick::default();
         w.update(0xFFFF_FFF0);
-        let depois = w.update(5);
+        let after = w.update(5);
         assert_eq!(
-            depois,
+            after,
             (1u64 << 32) + 5,
             "a volta tem de aparecer no word alto"
         );
@@ -306,7 +306,7 @@ mod tests {
         let mut w = WideTick::default();
         w.update(0xFFFF_FF00);
         w.update(10);
-        let depois = w.update(0xFFFF_FF10);
+        let after = w.update(0xFFFF_FF10);
         w.update(3);
         assert_eq!(w.wraps(), 2);
         assert_eq!(w.value(), (2u64 << 32) + 3);
@@ -334,9 +334,9 @@ mod tests {
     fn the_tick_does_not_go_backwards_across_a_wrap() {
         // What this parenthesis proves: the tick has to be monotonic across the wrap, or a wait that straddles it
         // measures 36.4 h too little and the comparator arms against an instant that has already passed.
-        let antes = wide_from_wraps(0, u32::MAX - 2);
-        let depois = wide_from_wraps(1, 1);
-        assert!(depois > antes, "{depois} must be greater than {antes}");
-        assert_eq!(depois - antes, 4);
+        let before = wide_from_wraps(0, u32::MAX - 2);
+        let after = wide_from_wraps(1, 1);
+        assert!(after > before, "{after} must be greater than {before}");
+        assert_eq!(after - before, 4);
     }
 }

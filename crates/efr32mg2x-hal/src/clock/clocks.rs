@@ -132,7 +132,7 @@ impl Clocks {
         cmu: crate::pac::CmuS,
         config: ClockConfig,
     ) -> Result<(Self, crate::pac::CmuS), ClockError> {
-        // ## O HFXO: ligar, esperar, e so' depois seleccionar
+        // ## The HFXO: enable, wait, and only then select
 
         // Before this sequence, the constructor recorded the requested frequency and did not touch the clock: a caller
         // asking for 39 MHz got `hfclk() == 39` while the core ran at 19. The I2C divider, the delay's SysTick and the

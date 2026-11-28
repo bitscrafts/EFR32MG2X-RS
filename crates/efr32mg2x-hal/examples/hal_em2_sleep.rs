@@ -82,22 +82,23 @@ fn main() -> ! {
     defmt::info!("fase 1: comparador sem EM2");
     // Antes de esperar por uma interrupcao, ver se ha' um contador a andar. Quatro numeros dizem qual das tres
     // coisas esta' em falta: o periferico nao estar ligado (enabled), o relogio nao o fazer contar (running), ou o
-    // pedido de comparacao ser recusado (armado). Sem isto, "nao dispara" tem tres causas e nenhum culpado.
+    // request for a compare can be refused (armed). Without this, "it does not fire" has three causes and no
+    // suspect.
     let hz_antes = rtc.now();
     let ligado = rtc.is_enabled();
     let a_correr = rtc.is_running();
     // A recusa e' um resultado: sem isto, "nao dispara" tinha tres causas e nenhum culpado.
-    let armado = rtc.schedule_in(TICKS_1S).unwrap_or(false);
+    let armed = rtc.schedule_in(TICKS_1S).unwrap_or(false);
     // Uma pausa curta e' uma medida: se o contador nao avancou, nao ha' relogio e nenhuma comparacao vai disparar.
     for _ in 0..4_000_000 {
         cortex_m::asm::nop();
     }
     let hz_depois = rtc.now();
     defmt::info!(
-        "contador: enabled={} running={} armado={} antes={} depois={} andou={}",
+        "counter: enabled={} running={} armed={} before={} after={} moved={}",
         ligado,
         a_correr,
-        armado,
+        armed,
         hz_antes,
         hz_depois,
         hz_depois.wrapping_sub(hz_antes)
@@ -121,7 +122,7 @@ fn main() -> ! {
     for i in 0..10u32 {
         led.set(true);
         // A recusa e' um resultado: sem isto, "nao dispara" tinha tres causas e nenhum culpado.
-        let armado = rtc.schedule_in(TICKS_1S).unwrap_or(false);
+        let armed = rtc.schedule_in(TICKS_1S).unwrap_or(false);
         let antes = ACORDARES.load(core::sync::atomic::Ordering::Relaxed);
         sleep.enter();
         // O handler ja' limpou a flag; o que se le aqui e' o contador que ele subiu.
@@ -129,9 +130,9 @@ fn main() -> ! {
         let foi_o_compare = depois > antes;
         led.set(false);
         defmt::info!(
-            "acordar #{} armado={} compare={} conta={}",
+            "wake #{} armed={} compare={} count={}",
             i,
-            armado,
+            armed,
             foi_o_compare,
             depois
         );

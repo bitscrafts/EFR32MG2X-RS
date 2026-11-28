@@ -15,7 +15,7 @@
 //!      register restored to the value it had. `write` is the other blocking entry point and it was rerouted through
 //!      the transaction layer in the same change; without this step it would ship unmeasured.
 //!
-//! The record is `antes=<hex> erro=<n> depois=<hex> wr=<0|1> volta=<hex>`, and it only passes when all of them are
+//! The record is `before=<hex> error=<n> after=<hex> wr=<0|1> cycle=<hex>`, and it only passes when all of them are
 //! right: the control answered, the refusal came back as Nack, the bus came back, and the round trip wrote and read
 //! back the same byte.
 //!
@@ -125,18 +125,18 @@ fn main() -> ! {
             }
         }
     };
-    push(b"i2c-rec: antes=", &mut n);
+    push(b"i2c-rec: before=", &mut n);
     hex(&mut h, antes);
     push(&h, &mut n);
-    push(b" erro=", &mut n);
+    push(b" error=", &mut n);
     push(&[b'0' + erro], &mut n);
-    push(b" depois=", &mut n);
+    push(b" after=", &mut n);
     hex(&mut h, depois);
     push(&h, &mut n);
     push(if escrito { b" wr=1" } else { b" wr=0" }, &mut n);
     push(if lidos { b" rd6=1" } else { b" rd6=0" }, &mut n);
     push(if nao_zero { b" nz=1" } else { b" nz=0" }, &mut n);
-    push(b" volta=", &mut n);
+    push(b" cycle=", &mut n);
     hex(&mut h, volta);
     push(&h, &mut n);
     push(b"\n", &mut n);

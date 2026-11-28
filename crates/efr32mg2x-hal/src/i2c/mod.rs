@@ -99,7 +99,8 @@ macro_rules! impl_hw_bus {
             /// the NACK of one transaction was still set when the next one began -- and `write` checks the flag
             /// *before* it loads the byte, to tell a refusal from a timeout, so the next transaction was refused by
             /// the previous refusal without touching the bus. Measured: `hal_i2c_recovery`,
-            /// `antes=0x6a erro=1 depois=0x00`.
+            /// `before=0x6a error=1 after=0x00` (recorded as «antes=0x6a erro=1 depois=0x00» before the firmware's labels were
+            /// translated; the bytes did not change).
             fn limpar_nack(&self) {
                 // SAFETY: the clear window of this instance's block; writing a flag bit has no other effect.
                 unsafe { crate::alias::clear_window(<$seguro>::ptr()) }

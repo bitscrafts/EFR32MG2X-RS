@@ -570,7 +570,7 @@ impl Sysrtc {
             }
         }
         let now = regs.cnt().read().bits();
-        // A decisao (prazo no passado, ou igual a agora) vive em `cores::sysrtc`, testada no host.
+        // The decision (a deadline in the past, or equal to now) lives in `cores::sysrtc`, tested on the host.
         let (target, passed) = crate::cores::sysrtc::compare_target(now, deadline);
         // SAFETY: `CMP0VALUE` is a 32-bit compare point and any 32-bit value is legal -- the deadline is produced by
         // the same wrapping arithmetic the counter uses.
@@ -632,8 +632,8 @@ impl Sysrtc {
         if !self.wait_sync_with(budget) {
             return Err(SyncTimeout);
         }
-        // A decisao (deadline no passado, ou igual a agora) vive em `libraries/sysrtc-core`, onde o host a
-        // testa; este crate e' so' cross-compilado, logo aritmetica aqui nunca seria exercida. H25/B8.
+        // The decision (a deadline in the past, or equal to now) lives in `libraries/sysrtc-core`, where the host
+        // tests it; this crate is only cross-compiled, so arithmetic here would never be exercised. H25/B8.
         let (target, passed) = crate::cores::sysrtc::compare_target(self.now(), deadline);
         wr(self.regs as usize + off::GRP0_CMP0VALUE, target);
         // SET-window, not a store: arming this compare used to write `GRP0_IEN` as `CMP0` alone, which disarmed the
