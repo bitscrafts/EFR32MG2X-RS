@@ -24,7 +24,7 @@ code that compiles.
 What is proven on the part today (records verbatim, 2026-11-23 → 11-25):
 
 ```
-i2c-rec: antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40      PASS   I2C0 survives a NACK
+i2c-rec: «antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40»     PASS   I2C0 survives a NACK
 dma-stop: st0=0 armed=1 stA=1 busyA=0 stS=0 ctl=1 stRe=0 stS2=0        PASS   stop() really stops
 wdog: fed 116 st80000000 sb0 lock1                                     PASS   WDOG feeds across the domain crossing
 emu: VS2->VS1 5/5 , VS1->VS2 5/5                                        PASS   voltage scaling both ways

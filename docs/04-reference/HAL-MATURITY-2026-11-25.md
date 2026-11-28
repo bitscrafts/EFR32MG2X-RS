@@ -44,7 +44,7 @@ A driver's maturity in this project is not its line count; it is whether a recor
 |---|---|---|
 | `pin`, `route`, `delay` | `hal_led_blink` `PASS` (2026-11-15), LED watched at 1 Hz; routing proved by every I2C example | **proven** |
 | `bus` (bit-banged) | `hal_i2c_bitbang` `PASS scan n=3 3c 51 76` (2026-11-15) | **proven** |
-| `i2c` blocking | `hal_i2c_recovery` `PASS ... depois=0x6a wr=1 rd6=1 nz=1 volta=0x40` (2026-11-23) | **proven** |
+| `i2c` blocking | `hal_i2c_recovery` `PASS ...` with «depois=0x6a wr=1 rd6=1 nz=1 volta=0x40» (2026-11-23) | **proven** |
 | `i2c` async | measured `who=0x6a` with no blocking call before it (2026-11-22), no dated marker yet | **measured, undated** |
 | `dma` | `hal_dma_stop` `PASS ... stA=1 stS=0 stRe=0` (2026-11-23); LDMA streams the microphone (`hal_mic_level` `PASS`) | **proven** |
 | `timer` | `hal_timer_compare` `PASS late=1 fired=1` and `hal_timer_ticks` `PASS fast=18961kHz` (2026-11-24); `hal_timer0_pwm` `PASS buzzer tick=19000000Hz top=3518 tone=2700Hz` (2026-11-25) after three stacked defects were found and fixed | **proven** |

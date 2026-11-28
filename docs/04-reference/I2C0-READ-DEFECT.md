@@ -9,7 +9,7 @@ cleared nothing.
 The evidence today, one boot, on this board:
 
 ```
-i2c-rec: antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40      status=PASS
+i2c-rec: «antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40»     status=PASS
 ```
 
 `rd6=1 nz=1` is a six-byte burst read of the IMU's acceleration registers with data that is not zero; `wr=1` is a

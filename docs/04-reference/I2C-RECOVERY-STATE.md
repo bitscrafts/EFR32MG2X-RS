@@ -5,11 +5,12 @@
 mailbox record:
 
 ```
-i2c-rec: antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40      status=PASS
+i2c-rec: «antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40»     status=PASS
 ```
 
-in order: the control read answered (`antes`); the absent address came back as **Nack** and not a timeout (`erro=1`);
-the device that *is* there answered again after the refusal (`depois`); a plain `write` landed (`wr=1`); a
+in order: the control read answered (field «antes»); the absent address came back as **Nack** and not a timeout
+(field «erro=1»); the device that *is* there answered again after the refusal (field «depois»); a plain `write` landed
+(field «wr=1»); a
 **six-byte** burst came back with data that is not zero (`rd6`, `nz`); and the register read back the value that was
 written (`volta=0x40`). `nz=1` is not decoration: a transfer that quietly returns zeros is the signature of a read
 that never happened on this device (its register pointer returns to 0 at STOP), so a zero burst is refused.
@@ -42,10 +43,10 @@ clear was put back on the plain `IF` and **every other change kept**.
 
 | firmware | record | verdict |
 |---|---|---|
-| before any change | `antes=0x6a erro=1 depois=0x00` | FAIL |
-| all four changes | `antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40` | PASS |
-| **control**: only the clear reverted to plain `IF` | `antes=0x6a erro=1 depois=0x00` | **FAIL** |
-| control reverted, fix restored | `... depois=0x6a ...` | PASS |
+| before any change | «antes=0x6a erro=1 depois=0x00» | FAIL |
+| all four changes | «antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40» | PASS |
+| **control**: only the clear reverted to plain `IF` | «antes=0x6a erro=1 depois=0x00» | **FAIL** |
+| control reverted, fix restored | «... depois=0x6a ...» | PASS |
 
 Same instrument, same board, same session, one binary apart. That makes the clear load-bearing and makes the
 instrument demonstrably sensitive to it. It does **not** prove each of the other changes necessary: `ABORT` with

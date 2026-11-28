@@ -4,13 +4,12 @@
 
 `crates/efr32mg2x-hal/src/i2c/async_impl.rs` carried this, dated from the first attempt:
 
-> A primeira versão deste ficheiro armava `IEN` para `txc`/`rxdatav`/`nack`/`mstop` e acordava a tarefa na interrupção.
+> «A primeira versão deste ficheiro armava `IEN` para `txc`/`rxdatav`/`nack`/`mstop` e acordava a tarefa na interrupção.
 > Medido na placa: **44 647 591** entradas no handler em poucos segundos (`ICSR = 0x82b`, vector 43), porque neste
-> periférico o flag de `IF` volta a afirmar-se enquanto a condição for verdadeira — limpar não o desarma.
+> periférico o flag de `IF` volta a afirmar-se enquanto a condição for verdadeira — limpar não o desarma.»
 
 The conclusion drawn then was to give up on the interrupt and self-wake (`cx.waker().wake_by_ref()`), which meant the
-core never slept during a transfer. The note also said what the fix had to be: *armar um bit de cada vez, e não todos
-de uma vez*. That is what is now done.
+core never slept during a transfer. The note also said what the fix had to be: «armar um bit de cada vez, e não todos de uma vez». That is what is now done.
 
 ## What changed
 

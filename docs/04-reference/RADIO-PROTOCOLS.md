@@ -2,7 +2,7 @@
 
 Constraint set by the user on 2026-11-13, while Bluetooth was being brought up:
 
-> *"levar sempre em consideração a futura implementação do zigbee e do thread!"*
+> «levar sempre em consideração a futura implementação do zigbee e do thread!»
 
 This is a design constraint on **today's** code, not a backlog item. The EFR32MG24 has one 2.4 GHz radio,
 and Zigbee and Thread are 802.15.4 on that same radio. Anything built for Bluetooth that assumes it owns the

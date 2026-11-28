@@ -39,7 +39,10 @@ while IFS= read -r f; do
         *) continue ;;
     esac
     # Strip the guillemet quotations before counting: his words stay in his words.
-    clean=$(sed 's/«[^»]*»//g' "$f" 2>/dev/null | tr -d '\000')
+    # Quotations are stripped with a slurp, not line by line: a quoted note that spans three lines has its closing
+    # guillemet on the third, and `sed` never sees the pair -- which counted the note as prose and made the exemption
+    # look broken. `perl -0777` reads the file as one string, which is what a quotation is.
+    clean=$(perl -0777 -pe 's/«.*?»//gs' "$f" 2>/dev/null | tr -d '\000')
     n=$(printf '%s' "$clean" | grep -ioE "$MARKERS" | wc -l)
     if [ "$n" -gt 0 ]; then
         hits=$((hits + n))

@@ -145,7 +145,7 @@ failure path without a line on the screen.**
 
 ## Why the phone is asked to pair again after the dosimeter is power-cycled
 
-Measured 2026-11-17, reported by the operator as *"quando desligo esta pedindo sempre para emparelhar novamente"*,
+Measured 2026-11-17, reported by the operator as «quando desligo esta pedindo sempre para emparelhar novamente»,
 and located in our own code:
 
 ```
