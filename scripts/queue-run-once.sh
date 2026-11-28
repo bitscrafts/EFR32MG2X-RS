@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Um item da fila por invocação. Despacha o worker, corre o gate, commita só se verde.
+# One queue item per invocation. Dispatches the worker, runs the gate, commits only if green.
 #
-# Porque é que isto existe, e porque é que é um script:
-#   um despacho é a acção mais cara do projecto; tem de ser revísivel antes de correr e
-#   re-executável depois de falhar. Um comando inline existe só no histórico do terminal,
-#   e um shell em background não herda o ambiente (PATH, cargo, credenciais) -- por isso
-#   tudo o que é preciso é fixado aqui dentro.
+# Why this exists, and why it is a script:
+#   a dispatch is the most expensive action in the project; it has to be reviewable before it runs and
+#   re-runnable after it fails. An inline command exists only in the terminal's history,
+#   and a background shell does not inherit the environment (PATH, cargo, credentials) -- which is why
+#   everything it needs is pinned down in here.
 #
-# Saídas:  0 item feito e commitado | 1 gate vermelho (item fica na fila) | 2 erro de ambiente
-#          3 fila vazia | 4 o worker não produziu trabalho (item fica na fila)
-#          5 três vermelhos seguidos, fila parada (BLOCKED)
+# Exits:   0 item done and committed | 1 red gate (item stays in the queue) | 2 environment error
+#          3 empty queue | 4 the worker produced no work (item stays in the queue)
+#          5 three reds in a row, queue stopped (BLOCKED)
 #
-# O 4 existe para não confundir "não houve trabalho" com "acabaram os itens": um chamador que
-# trata o 3 como fim de fila pararia a linha inteira por causa de um worker que não fez nada.
+# The 4 exists so as not to confuse "there was no work" with "the items ran out": a caller that
+# treated 3 as the end of the queue would stop the whole line because of a worker that did nothing.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 2
@@ -20,16 +20,16 @@ REPO=$(pwd)
 
 QUEUE="$REPO/docs/05-operations/QUEUE.md"
 LOG="$REPO/docs/05-operations/QUEUE-RUN-LOG.md"
-ESTADO="$REPO/_tmp/queue/state.json"
+STATE="$REPO/_tmp/queue/state.json"
 GATE_LOG="$REPO/_tmp/queue/gate.log"
 WORKER_LOG="$REPO/_tmp/queue/worker.log"
-# O modelo NAO tem valor por omissao. Um default foi o que escolheu o Gemini e gastou
-# a quota antes de o worker sequer arrancar. Quem chama decide, e diz aqui.
+# The model has NO default value. A default is what picked Gemini and spent
+# the quota before the worker even starts. Whoever calls it decides, and says so here.
 MODELO="${QUEUE_MODEL:-}"
 TECTO_TURNS="${QUEUE_MAX_TURNS:-60}"
-# O binario do worker e' configuravel pela mesma razao que o modelo: um script que so' se pode
-# correr com o worker real nao se pode testar. Com um stub aqui, os defeitos da fila (marcar antes
-# de commitar, aceitar "nada mudou" como trabalho) ficam exercíveis num repositorio descartavel.
+# The worker binary is configurable for the same reason as the model: a script that can only be
+# run with the real worker cannot be tested. With a stub here, the queue's defects (marking before
+# committing, accepting "nothing changed" as work) stay exercisable in a disposable repository.
 WORKER_BIN="${QUEUE_PI:-pi}"
 MAX_VERMELHOS=3
 
@@ -37,51 +37,51 @@ mkdir -p "$REPO/_tmp/queue"
 export PATH="/usr/local/cargo/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
 
-# O relatorio sai daqui, do que o gate provou -- nao de um agente a ler ficheiros.
-# E por isso que este script pode correr com no_agent: nenhuma quota de modelo no caminho.
-relatorio() {
-    local id="$1" veredicto="$2" sha="$3" estado="$4"
+# O report sai daqui, do que o gate provou -- nao de um agente a ler ficheiros.
+# Which is why this script can run with no_agent: no model quota in the path.
+report() {
+    local id="$1" verdict="$2" sha="$3" status="$4"
     printf 'ITEM      %s -- %s\n' "$id" "$OBJECTIVO"
-    printf 'GATE      %s\n' "$veredicto"
+    printf 'GATE      %s\n' "$verdict"
     if [ -n "$sha" ]; then
         printf 'COMMIT    %s\n' "$sha"
         printf 'FICHEIROS\n'
         git show --stat --format='' "$sha" | sed 's/^/          /' | head -12
     else
-        printf 'COMMIT    nenhum -- o item continua na fila\n'
+        printf 'COMMIT    none -- the item stays in the queue\n'
         grep -E '^  FAIL' "$GATE_LOG" | head -3 | sed 's/^ */FALHAS    /'
     fi
     printf 'WORKER    rc=%s, %ss -- %s\n' "$rc_worker" "$segundos" "${ultima_linha:-}"
     printf 'FILA      %s itens por fazer\n' "$(grep -c '^- \[ \] ' "$QUEUE" || echo 0)"
 }
 
-agora() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-nota() {
+note() {
     printf '%s\n' "$*" >> "$LOG"
 }
 
-# --- a primeira linha nao marcada e o item da vez -----------------------------------------
-linha=$(grep -n '^- \[ \] ' "$QUEUE" | head -1 || true)
-if [ -z "$linha" ]; then
-    nota "- $(agora) **QUEUE EMPTY** — nada por fazer; é hora de planear mais itens."
+# --- the first unmarked line is the item of the moment ------------------------------------
+line=$(grep -n '^- \[ \] ' "$QUEUE" | head -1 || true)
+if [ -z "$line" ]; then
+    note "- $(now) **QUEUE EMPTY** -- nothing to do; it is time to plan more items."
     echo "QUEUE EMPTY"
     exit 3
 fi
-numero_linha=${linha%%:*}
-corpo=${linha#*:}
-ID=$(printf '%s' "$corpo" | sed 's/^- \[ \] //' | cut -d'|' -f1 | tr -d ' ')
-SPEC=$(printf '%s' "$corpo" | cut -d'|' -f2 | sed 's/^ *//;s/ *$//')
-OBJECTIVO=$(printf '%s' "$corpo" | cut -d'|' -f3- | sed 's/^ *//')
+line_number=${line%%:*}
+body=${line#*:}
+ID=$(printf '%s' "$body" | sed 's/^- \[ \] //' | cut -d'|' -f1 | tr -d ' ')
+SPEC=$(printf '%s' "$body" | cut -d'|' -f2 | sed 's/^ *//;s/ *$//')
+OBJECTIVO=$(printf '%s' "$body" | cut -d'|' -f3- | sed 's/^ *//')
 
 if [ ! -f "$REPO/$SPEC" ]; then
-    echo "ERRO: a spec do item $ID nao existe: $SPEC"
-    nota "- $(agora) **$ID** sem spec ($SPEC) — fila parada, nada foi feito."
+    echo "ERROR: a spec do item $ID nao existe: $SPEC"
+    note "- $(now) **$ID** has no spec ($SPEC) -- queue stopped, nothing was done."
     exit 2
 fi
 
 if [ -z "$MODELO" ]; then
-    echo "ERRO: QUEUE_MODEL nao definido. Passa o modelo na linha de comando:"
+    echo "ERROR: QUEUE_MODEL is not set. Pass the model on the command line:"
     echo "  QUEUE_MODEL=<provider>:<model> bash scripts/queue-run-once.sh"
     echo "  exemplos: nvidia:deepseek-ai/deepseek-v4-flash-0731  |  deepseek:deepseek-chat"
     echo "  proibido: qualquer rota ollama-cloud, e o gemini (quota esgotada, 429)."
@@ -97,23 +97,23 @@ if [ "${1:-}" = "--dry-run" ]; then
 fi
 
 echo "== $ID =="
-nota ""
-nota "## $(agora) — $ID"
-nota "$OBJECTIVO"
+note ""
+note "## $(now) -- $ID"
+note "$OBJECTIVO"
 
 # --- despacho ---------------------------------------------------------------------------
 brief="$REPO/_tmp/queue/$ID-brief.txt"
 {
-    echo "Implementa esta spec neste repositório. Trabalha só nos ficheiros que o bloco Files dela nomeia."
-    echo "Nao facas commit, nao publiques, nao flashes. Deixa o trabalho na arvore."
-    echo "Quando acabares, escreve um paragrafo com o que fizeste e o que ficou por fazer."
+    echo "Implement this spec in this repository. Work only on the files its Files block names."
+    echo "Do not commit, do not publish, do not flash. Leave the work in the tree."
+    echo "When you are done, write a paragraph on what you did and what is left to do."
     echo
     cat "$REPO/$SPEC"
 } > "$brief"
 
-# A sessao e retomada, nunca recriada: o contexto do trabalho (o que ja se leu, o que se
+# The session is resumed, never recreated: the work's context (what has already been read, what has
 # decidiu, os erros que ja se pagaram) vive nela, e um item novo nao pode comecar do zero.
-# `--session <ficheiro>` continua a sessao cujo .jsonl e este; e o mesmo ficheiro entre itens.
+# `--session <file>` continues the session whose .jsonl this is; it is the same file across items.
 SESSAO="$REPO/_tmp/queue/pi-session.jsonl"
 pi_args=(-p --yolo --session "$SESSAO")
 [ -n "$MODELO" ] && pi_args+=(--model "$MODELO")
@@ -124,52 +124,52 @@ timeout 3000 "$WORKER_BIN" "${pi_args[@]}" "$(cat "$brief")" > "$WORKER_LOG" 2>&
 rc_worker=$?
 ultima_linha=$(tail -3 "$WORKER_LOG" | tr "\n" " " | cut -c1-160)
 segundos=$(( $(date +%s) - inicio ))
-nota "- worker: rc=$rc_worker, ${segundos}s, log \`_tmp/queue/worker.log\`"
+note "- worker: rc=$rc_worker, ${segundos}s, log \`_tmp/queue/worker.log\`"
 
 # --- o gate e a unica opiniao que conta --------------------------------------------------
 bash "$REPO/scripts/gate.sh" > "$GATE_LOG" 2>&1
 rc_gate=$?
-veredicto=$(grep -E '^VERDICT' "$GATE_LOG" | tail -1)
+verdict=$(grep -E '^VERDICT' "$GATE_LOG" | tail -1)
 
 if [ $rc_gate -ne 0 ]; then
-    nota "- gate: ${veredicto:-sem veredicto} (rc=$rc_gate) — **nada foi commitado**, o item fica na fila"
-    nota "- primeiras falhas:"
+    note "- gate: ${verdict:-no verdict} (rc=$rc_gate) -- **nothing was committed**, the item stays in the queue"
+    note "- primeiras falhas:"
     grep -E '^  FAIL' "$GATE_LOG" | head -3 | sed 's/^/    - /' >> "$LOG"
 
-    vermelhos=0
-    [ -f "$ESTADO" ] && vermelhos=$(python3 -c "import json;print(json.load(open('$ESTADO')).get('vermelhos',0))" 2>/dev/null || echo 0)
-    vermelhos=$((vermelhos + 1))
-    python3 - "$ESTADO" "$vermelhos" <<'PY'
+    reds=0
+    [ -f "$STATE" ] && reds=$(python3 -c "import json;print(json.load(open('$STATE')).get('reds',0))" 2>/dev/null || echo 0)
+    reds=$((reds + 1))
+    python3 - "$STATE" "$reds" <<'PY'
 import json, sys
-open(sys.argv[1], "w").write(json.dumps({"vermelhos": int(sys.argv[2])}))
+open(sys.argv[1], "w").write(json.dumps({"reds": int(sys.argv[2])}))
 PY
-    if [ "$vermelhos" -ge "$MAX_VERMELHOS" ]; then
-        nota "- **BLOCKED**: $vermelhos vermelhos seguidos. A fila para aqui e nao volta a tentar sozinha."
-        echo "BLOCKED: $vermelhos vermelhos seguidos"
+    if [ "$reds" -ge "$MAX_VERMELHOS" ]; then
+        note "- **BLOCKED**: $reds reds seguidos. A fila para aqui e nao volta a tentar sozinha."
+        echo "BLOCKED: $reds reds seguidos"
         exit 5
     fi
-    relatorio "$ID" "${veredicto:-sem veredicto}" "" vermelho
+    report "$ID" "${verdict:-sem verdict}" "" vermelho
     exit 1
 fi
 
-# --- verde: só conta como feito se houver trabalho, e só depois do commit ------------------
+# --- green: it only counts as done if there was work, and only after the commit ------------------
 #
-# Duas coisas mudaram aqui, cada uma a fechar um defeito medido em 2026-11-18:
+# Two things changed here, each one closing a defect measured on 2026-11-18:
 #
-#   a) um gate verde sobre uma árvore INALTERADA era aceite como trabalho feito -- dois itens
-#      ficaram "feitos" sem trabalho nenhum e sem commit. O gate a dizer "nada mudou" é o
-#      contrário de uma prova de trabalho: é a ausência da coisa que se queria provar.
-#   b) o item era marcado ANTES do commit. Se o commit falhasse, a fila já dizia "feito".
+#   a) a green gate over an UNCHANGED tree was accepted as work done -- two items
+#      were marked "done" with no work at all and no commit. A gate saying "nothing changed" is the
+#      opposite of a proof of work: it is the absence of the thing that was to be proven.
+#   b) the item was marked BEFORE the commit. If the commit failed, the queue already said "done".
 #
-# Agora: primeiro pergunta-se se houve trabalho; depois marca-se, commita-se, e se o commit
-# falhar a marcação é reposta de uma cópia. A fila nunca conta um item que não está no histórico.
+# Now: first it asks whether there was work; then it marks, commits, and if the commit
+# fails the mark is restored from a copy. The queue never counts an item that is not in the history.
 #
-# Ficheiros por rastrear contam como trabalho: um worker que só cria ficheiros novos não mexe em
-# `git diff`, e tratá-lo como "não fez nada" perderia o trabalho dele. Mas o que o PRÓPRIO lane
-# escreve não é trabalho de ninguém: o brief, o log do worker, o log do gate, o estado -- e o
-# `QUEUE-RUN-LOG.md`, que é escrito por `nota` ANTES de chegar aqui. Medido no harness: sem estas
-# exclusões, um stub que só faz `exit 0` marcava o item e commitava, porque o log do lane tinha
-# mudado e isso era lido como trabalho do worker.
+# Untracked files count as work: a worker that only creates new files does not touch
+# `git diff`, and treating it as "did nothing" would lose its work. But what the lane ITSELF
+# writes is nobody's work: the brief, the worker log, the gate log, the state -- and
+# `QUEUE-RUN-LOG.md`, which is written by `note` BEFORE it gets here. Measured in the harness: without
+# these exclusions, a stub that only does `exit 0` marked the item and committed, because the lane log
+# had changed and that was read as the worker's work.
 LOG_REL="docs/05-operations/QUEUE-RUN-LOG.md"
 sem_mudanca=0
 git diff --quiet -- . ":(exclude)$LOG_REL" || sem_mudanca=1
@@ -178,13 +178,13 @@ outros=$(git ls-files --others --exclude-standard | grep -v -e '^_tmp/' -e "^$LO
 if [ -n "$outros" ]; then sem_mudanca=1; fi
 
 if [ "$sem_mudanca" -eq 0 ]; then
-    nota "- gate: ${veredicto:-PASS} — **a árvore não mudou** (nem ficheiros por rastrear): o worker não produziu trabalho; item NÃO marcado, continua na fila"
-    relatorio "$ID" "${veredicto:-PASS}" "" sem-trabalho
+    note "- gate: ${verdict:-PASS} -- **the tree did not change** (not even untracked files): the worker produced no work; item NOT marked, it stays in the queue"
+    report "$ID" "${verdict:-PASS}" "" no-work
     exit 4
 fi
 
 cp "$QUEUE" "$REPO/_tmp/queue/QUEUE.md.backup"
-python3 - "$QUEUE" "$numero_linha" <<'PY'
+python3 - "$QUEUE" "$line_number" <<'PY'
 import sys, pathlib
 f, n = pathlib.Path(sys.argv[1]), int(sys.argv[2])
 linhas = f.read_text().splitlines()
@@ -192,13 +192,13 @@ linhas[n-1] = linhas[n-1].replace("- [ ] ", "- [x] ", 1)
 f.write_text("\n".join(linhas) + "\n")
 PY
 
-# O hook de commit recusa uma árvore que o marcador não certificou. O gate correu agora,
-# mas o marcador é do commit anterior: refaz-se aqui, sobre o que vai ser commitado.
+# The commit hook refuses a tree the marker did not certify. The gate ran just now,
+# but the marker is from the previous commit: it is redone here, over what is going to be committed.
 HOOK="$HOME/.config/git/hooks/gate-pass.sh"
 if [ -x "$HOOK" ]; then
     bash "$HOOK" >/dev/null 2>&1 || {
         cp "$REPO/_tmp/queue/QUEUE.md.backup" "$QUEUE"
-        echo "ERRO: gate-pass recusou a árvore; marcação reposta"
+        echo "ERROR: gate-pass refused the tree; mark restored"
         exit 2
     }
 fi
@@ -206,39 +206,39 @@ fi
 git add -A
 if git -c user.name="Marcelo Correa" -c user.email="mvcorrea@gmail.com" \
     commit -q -m "$ID: $OBJECTIVO"; then
-    # A guarda acima pergunta se houve trabalho ANTES do commit, e um ficheiro perdido na árvore
-    # (um log, um rascunho, o log deste harness) responde que sim. A invariante que interessa é
-    # outra e verifica-se depois: o commit tem de conter algo além da fila e do log do lane.
-    # Sem isto, um item pode ser marcado e commitado com zero trabalho, que é exactamente o
-    # defeito que este bloco existe para fechar.
-    trabalho=$(git show --name-only --format='' HEAD \
+    # The guard above asks whether there was work BEFORE the commit, and a file lost in the tree
+    # (a log, a draft, this harness's own log) answers yes. The invariant that matters is
+    # another one and is checked afterwards: the commit has to contain something beyond the queue and the lane log.
+    # Without this, an item can be marked and committed with zero work, which is exactly the
+    # defect that this block exists to close.
+    work=$(git show --name-only --format='' HEAD \
         | grep -vE "^(docs/05-operations/QUEUE\.md|${LOG_REL}|_tmp/)" | grep -v '^$' || true)
-    if [ -z "$trabalho" ]; then
+    if [ -z "$work" ]; then
         git reset -q --soft HEAD~1
         cp "$REPO/_tmp/queue/QUEUE.md.backup" "$QUEUE"
-        nota "- o commit não trazia trabalho nenhum (só a fila e o log do lane): commit desfeito, item continua na fila"
-        relatorio "$ID" "${veredicto:-PASS}" "" sem-trabalho
+        note "- the commit carried no work at all (only the queue and the lane log): commit undone, item stays in the queue"
+        report "$ID" "${verdict:-PASS}" "" no-work
         exit 4
     fi
     sha=$(git rev-parse --short HEAD)
-    nota "- gate: ${veredicto:-PASS} — commit \`$sha\`"
+    note "- gate: ${verdict:-PASS} — commit \`$sha\`"
 else
     cp "$REPO/_tmp/queue/QUEUE.md.backup" "$QUEUE"
-    nota "- commit **falhou** — marcação reposta, o item continua na fila; o trabalho fica na árvore"
-    relatorio "$ID" "${veredicto:-PASS}" "" commit-falhou
+    note "- commit **failed** -- mark restored, the item stays in the queue; the work stays in the tree"
+    report "$ID" "${verdict:-PASS}" "" commit-failed
     exit 2
 fi
 
-python3 - "$ESTADO" <<'PY'
+python3 - "$STATE" <<'PY'
 import json, sys
-open(sys.argv[1], "w").write(json.dumps({"vermelhos": 0}))
+open(sys.argv[1], "w").write(json.dumps({"reds": 0}))
 PY
 
-relatorio "$ID" "${veredicto:-PASS}" "$(git rev-parse --short HEAD)" feito
+report "$ID" "${verdict:-PASS}" "$(git rev-parse --short HEAD)" done
 restantes=$(grep -c '^- \[ \] ' "$QUEUE" || true)
 if [ "$restantes" -eq 0 ]; then
     echo
-    echo "FILA VAZIA -- nada mais a fazer."
+    echo "QUEUE EMPTY -- nothing more to do."
     echo "ITENS FECHADOS"
     grep '^- \[x\] ' "$QUEUE" | sed 's/^- \[x\] /          /'
     echo "BACKLOG (precisa de spec para entrar na fila)"

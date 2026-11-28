@@ -42,6 +42,12 @@ Three decisions in that description were paid for:
   line-oriented stripper never matches the pair and counts the whole note as prose. The exemption looked broken while
   being correct.
 
+The list was widened once, and the widening is worth recording: it used to count 26 markers, and 30 Portuguese-only
+words were missing from it -- «falha», «trabalho», «linha», «estado», «valor», «bloco». The count jumped from 686 to 935 in
+one step, and none of that jump was new debt: it was debt the instrument had been certifying as clean, including a
+shell script whose messages ("item continues in the queue", "mark restored") had never been counted at all. The ceiling
+was raised that one time, in the same commit as the note explaining why, and only falls from there.
+
 The first version of this check counted **accented characters only** and declared the library sources clean. Portuguese
 written without accents -- `nao`, `e'`, `so'`, `esta'`, `nucleo` -- is abundant here and the regex saw none of it, so
 `src/clock/clocks.rs` was certified clean with seven Portuguese comment lines still in it. A check whose input is not the
