@@ -62,6 +62,12 @@ BUDGET_FILE="scripts/language-budget.txt"
 budget=$(sed -n 's/^[[:space:]]*\([0-9]\+\)[[:space:]]*$/\1/p' "$BUDGET_FILE" 2>/dev/null | head -1)
 [ -n "${budget:-}" ] || budget=0
 
+# `--list` prints the per-file report even when the count is inside the ceiling. Without it the only way to see the
+# shape of the debt is to break the ceiling, which is a bad trade: the number is for the gate, the list is for whoever
+# has to pay it.
+show_list=0
+[ "${1:-}" = "--list" ] && show_list=1
+
 if [ "$hits" -eq 0 ]; then
     echo "  PASS  language: tracked prose is English"
     exit 0
@@ -69,6 +75,7 @@ fi
 
 if [ "$hits" -le "$budget" ]; then
     echo "  PASS  language: $hits Portuguese marker(s) in $files file(s), within the budget of $budget"
+    [ "$show_list" -eq 1 ] && printf '%s' "$report"
     if [ "$hits" -lt "$budget" ]; then
         echo "        (the tree improved: lower scripts/language-budget.txt from $budget to $hits)"
     fi
