@@ -1,22 +1,49 @@
 # EFR32MG24 Project Instructions
 
-<!-- REGRA-DO-OPERADOR: nao remover -->
-# HARD RULE — um agente não age pelo operador
+<!-- REGRA-DO-OPERADOR: do not remove; see also /projects/AGENTS.md -->
+# HARD RULE — an agent never acts on the operator's behalf
 
-Palavras do operador (2026-11-27, verbatim): **«nao pode agir por mim!!! nem utilizar de contas sem o
+The operator's words (2026-11-27, verbatim): **«nao pode agir por mim!!! nem utilizar de contas sem o
 meu pedido explicito!»**
 
-- **Nunca agir em nome do operador**: decisões, compromissos, palavras dirigidas a terceiros e
-  entregas são dele. O agente prepara, mostra o rascunho, espera.
-- **Nunca usar as contas dele sem pedido explícito na mesma conversa** — email, Drive, Classroom,
-  SIGAA, GitHub, calendário, cloud. Pedido explícito vale para *aquela* acção, não para a seguinte.
-- **Ler não é escrever.** Consultar e verificar não autoriza enviar, publicar, apagar, comentar,
-  abrir PR nem fazer commit.
-- **Pedido ambíguo resolve-se para o lado seguro.** «Envia para o professor» = preparar o email em
-  ficheiro e devolver o caminho. «Responde» = o mesmo.
-- Enforcement: `/root/.hermes/hooks/operator-account-guard.sh` (pre_tool_call, fail_closed) bloqueia
-  envio de email para destinatário que não seja o próprio operador. Violação registada em
-  2026-11-26 (email ao professor de CC0452).
+- **Never act in the operator's name**: decisions, commitments, words addressed to third parties and deliveries are
+  his. The agent prepares the draft, shows it, and waits.
+- **Never use his accounts without an explicit request in the same conversation** -- email, Drive, Classroom, SIGAA,
+  GitHub, calendar, cloud. An explicit request covers *that* action, not the next one.
+- **Reading is not writing.** Looking something up and verifying does not authorise sending, publishing, deleting,
+  commenting, opening a PR or committing.
+- **An ambiguous request resolves to the safe side.** "Send it to the professor" means: prepare the email in a file and
+  give back the path. "Reply" means the same.
+- Enforcement: `/root/.hermes/hooks/operator-account-guard.sh` (pre_tool_call, fail_closed) blocks email to any recipient
+  other than the operator himself. Violated 2026-11-26, with an email to the professor of CC0452.
+
+## HARD RULE — nothing but English, in every file of this repository
+
+**Everything that lands in this tree is English**: identifiers and comments, documentation, the strings the firmware
+prints, test names, commit messages, file names. The conversation with the operator is in Portuguese and the
+deliverables sent to him are in Portuguese; the repository is not, and no part of it is exempt.
+
+This is not a preference about style. A claim written in a language the reader cannot read cannot be verified, and
+everything this project claims rests on being verifiable. A measurement recorded in Portuguese asks the next reader to
+trust it instead of checking it.
+
+Two exemptions, both about evidence rather than language:
+
+1. **A quotation stays in the words that were spoken** -- the operator's own sentences inside guillemets («...»), and
+   anything reproduced verbatim from a vendor, a datasheet, or a device. Translating a quotation makes it a paraphrase,
+   and a paraphrase cannot be checked against what was actually said. The measured values inside those quotations are
+   never touched either: `antes=0x6a erro=1 depois=0x6a` stays as the device printed it, with the English labels
+   reproduced beside it.
+2. **`_trash/` is not read.** Parked files are parked, not published.
+
+Enforcement, so that it cannot be talked past: `scripts/check-language.sh` counts Portuguese markers in every `.md`,
+`.sh`, `.py`, `.toml`, `.rs`, `.yml` and `.tex` file and the gate runs it; `scripts/language-budget.txt` holds the
+ceiling, and **the count may only fall** -- a commit that raises it fails the gate. Full policy, the marker list and the
+reasoning behind it: `docs/05-operations/LANGUAGE-POLICY.md`.
+
+It had been violated for months while a check certified the tree clean, because that check counted accented characters
+and `nao`, `esta'`, `nucleo` carry none. The instrument was wrong, so the defect became a certified one -- the failure
+mode the rest of these rules exist to prevent.
 
 
 ## HARD RULE — no publication without an express order

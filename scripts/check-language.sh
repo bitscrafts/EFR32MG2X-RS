@@ -9,7 +9,8 @@
 #
 #   1. A quotation of the operator inside guillemets («...») is kept in the words he used. Translating a quotation makes
 #      it a paraphrase, and a paraphrase cannot be checked against what he said.
-#   2. `_trash/` is not read: those files are parked, not published.
+#   2. `_trash/`, `_tmp/`, `.archive/` and `target/` are not read: parked and generated files are not published, and
+#      counting them made the number move with whatever a session happened to be doing.
 #
 # The word list is deliberately Portuguese-only markers, not a language detector: words like "a", "e", "para" and "com"
 # either collide with English ("a", "e" as in e-mail) or appear inside code samples. The markers below are accented or
@@ -30,7 +31,13 @@ files=0
 report=""
 
 while IFS= read -r f; do
-    case "$f" in _trash/*) continue ;; esac
+    # Parked and generated files are not published, so they are not measured: `_trash/` (files moved aside), `_tmp/`
+    # (scratch), `.archive/` (superseded copies) and `target/`. The list comes from `git ls-files`, so untracked scratch
+    # never counted anyway -- this line is the guard for the day one of those directories is tracked, not a fix for a
+    # number that moved. Said plainly because I once wrote here that it was: the 792 markers attributed to `_tmp/` were
+    # measured with a glob over the working tree, not with `git ls-files`, and the two instruments do not answer the
+    # same question.
+    case "$f" in _trash/*|_tmp/*|.archive/*|target/*) continue ;; esac
     # The marker list lives in this file, so it cannot be measured by it.
     [ "$f" = "scripts/check-language.sh" ] && continue
     # Only files that carry prose or comments: sources of the tree, not the generated PDF.
@@ -76,7 +83,7 @@ The rule, and its two exemptions:
 
   - prose in the tree is English: documents, comments, commit messages, READMEs;
   - a quotation inside «...» keeps the operator's own words, untranslated;
-  - `_trash/` is not read.
+  - `_trash/`, `_tmp/`, `.archive/` and `target/` are not read.
 
 Translate the file, or move what is no longer published to `_trash/` with a one-line reason.
 

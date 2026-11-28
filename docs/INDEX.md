@@ -104,6 +104,7 @@ Research, analysis, and reference materials.
 - [Usability baseline: what a stranger meets](04-reference/USABILITY-BASELINE-2026-11-28.md)
 - [Production-ready queue](03-development/PRODUCTION-READY-QUEUE.md)
 - [Production readiness review, outside eyes](04-reference/PRODUCTION-READINESS-REVIEW-2026-11-28.md) - 34 findings, verbatim, with the review's own provenance and its verdict on publishing - one row per open defect, each with the measurement that closes it; four rows already closed with their commit - the front page measured: 0 doctests (the crate cannot have them), 53 of 466 documented examples, 14 of 17 error types that cannot be printed, and the two defects found by building the README's snippet as a stranger would - twenty modules read against the vendor's own drivers: one defect (the PCNT's command), one statement corrected (LFXO can be started; its readiness cannot be read), the rest at parity or outside what this crate drives
+- [Language policy: English only, in the whole repository](05-operations/LANGUAGE-POLICY.md) - the rule, its two exemptions for quotations and `_trash/`, the marker-based instrument the gate runs, and the ratchet that only lets the count fall
 - [Code written in Portuguese: what is left, counted](05-operations/LANGUAGE-DEBT-2026-11-28.md) - 87 lines in two files (`i2c/async_impl.rs`, `sleep.rs`), why they are worth translating carefully, and the command that re-measures the debt
 - [The core split: what the check was saying, and what is left](05-operations/CORE-SPLIT-REMAINING-2026-11-28.md) - five crates were reported as holding their own code; two of those were the check mis-counting `pub mod` and a wrapped `pub use`, and the three that remain are named with the question to answer
 - [SYSRTC compare channel ownership](04-reference/SYSRTC-OWNERSHIP.md) - channel 0 belongs to the Bluetooth sleep timer; the application takes 1 or 2, and the token that would enforce it
@@ -265,7 +266,7 @@ When adding or updating documentation:
 | 02-guides | 3 | 2026-11-28 |
 | 03-development | 28 | 2026-11-28 |
 | 04-reference | 97 | 2026-11-28 |
-| 05-operations | 18 | 2026-11-28 |
+| 05-operations | 19 | 2026-11-28 |
 | 06-book | 84 | 2026-11-28 |
 | 99-archive | 31 | 2026-11-28 |
 | **Total** | **283** | **2026-11-28** |

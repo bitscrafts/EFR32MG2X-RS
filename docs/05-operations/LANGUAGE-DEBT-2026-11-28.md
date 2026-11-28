@@ -1,5 +1,8 @@
 # Code written in Portuguese: two counts, and why the first one lied
 
+> **The rule itself lives in [`LANGUAGE-POLICY.md`](LANGUAGE-POLICY.md)**, and this document is the measurement record that
+> produced it: what was counted, with which instrument, and where the instrument was wrong.
+
 The project's rule is that code is written in English. Measured on 2026-11-28 -- and the measurement itself is the
 first thing to report, because the first version of it certified a false green.
 
