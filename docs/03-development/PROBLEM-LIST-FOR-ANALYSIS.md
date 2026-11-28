@@ -125,14 +125,22 @@ settle it. Where a claim is unproven it says so.
 - **For the analysis run**: whether the `Handout`/claim shape is right for a chip crate at all, or whether ownership
   should be carried by the peripheral value (moved into the driver) with the claim as a compatibility bridge.
 
-## P9 — False or stale SAFETY notes
+## P9 — False or stale SAFETY notes — **scope measured 2026-11-28, not closed**
 
 - **Severity**: major (a SAFETY note that is wrong teaches the next reader the wrong thing).
 - **What**: at least one was found during this work -- `pin.rs` claimed `DOUT` had no atomic window, which is a claim
   about the SVD presented as a claim about the silicon, and the silicon has the window (`p=1 s=1 c=1 n=1`). The audit
   that produced this list did not re-read every note.
-- **Would settle it**: a pass over every `// SAFETY:` in the crate, each one either backed by a measurement in
-  `docs/04-reference/` or rewritten as what it actually knows.
+- **Scope measured 2026-11-28**: **292** `// SAFETY:` notes in the HAL; **70** of them assert something a reader
+  could check (a reset word, an address, an exclusivity argument, a hardware guarantee) rather than restating the code.
+  The remaining 222 are of the "`&mut` is exclusive" kind and are true by construction.
+- **One verified against its own cited source, one already known wrong**: the `acmp` note claims `CFG`'s reset word is
+  `0x0000_0004` (`BIAS = 4`) and cites `_ACMP_CFG_RESETVALUE`; the SVD that ships in this tree
+  (`crates/efr32mg2x-pac/svd/EFR32MG24B220F1536IM48.svd`) says `ACMP0_S.CFG resetValue = 0x00000004`. It matches. The
+  note known to be wrong is the `DOUT` atomic-window one, refuted by measurement and fixed earlier the same day.
+- **Would settle it, and what is not built**: the SVD is in the tree, so the 70 notes that quote a hex word next to a
+  register name could be checked mechanically -- extract the pair, look up `resetValue`, fail on a mismatch. That
+  verifier does not exist yet; until it does, this row is a sample and says so rather than claiming a sweep.
 
 ## P10 — The front page and the module READMEs are partly untrue
 
