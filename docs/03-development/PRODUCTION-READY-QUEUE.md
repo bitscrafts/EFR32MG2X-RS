@@ -93,7 +93,10 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - The wait for HFRCOEM23 was bounded and its result thrown away, and the IADC clock was then pointed at it anyway -- which on this part faults on the first `CTRL` write (`0x49004008`). It returns a result now, and both hand-outs (`adc`, `converter`) propagate it; the two copies of that wait became one.
 - done when: both paths still measure what they did (`adcgpio: ... up=4 off=0`, `mic: dez leituras de um segundo`, PASS). **Not proven**: the refusal is not drivable on this bench -- HFRCOEM23 comes up every time -- so the evidence is the type plus the bounded loop, written down rather than dressed up.
 
-### R12 -- CLOSED for finding 14; 13 still open
+Finding 13 closed as **P1**: `microphone::Converter` no longer derives `Copy`, and `scripts/check-handles-are-unique.sh`
+(in the gate) finds the shape rather than the name. See `PROBLEM-LIST-FOR-ANALYSIS.md` P1 for the control.
+
+### R12 -- CLOSED (both halves, 2026-11-28: finding 14 was the FIFO read, finding 13 the `Copy` converter)
 
 - review: 13, 14
 - closed by: `b040e87`
@@ -101,7 +104,11 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - done when: `adcfifo: ok=1 popped=1 again=1` -- the FIFO count is 0 after the read, twice. The control, the same instrument against `SINGLEDATA`, reads `popped=0 again=0`: the FIFO stays full and every read is the same conversion.
 - **Open**: finding 13 (`Converter` is `Copy`, so a copy can skip the claim table) is a separate change and stays in this row until it is done.
 
-### R13 -- CLOSED for the assertion; the read-modify-write half is open
+The read-modify-write half closed as **P2**: `set_mode` and `EdgeWatch::bind` are inside one critical section each,
+because the claim table makes the handles unique and not the port-wide register they share. Not measured -- nothing on
+the bench interleaves two contexts there -- and the entry says so.
+
+### R13 -- CLOSED (both halves, 2026-11-28: the `debug_assert` refusal, then the read-modify-write)
 
 - review: 18, 20
 - closed by: `b040e87`
