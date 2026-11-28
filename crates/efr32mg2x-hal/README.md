@@ -41,7 +41,7 @@ Read from the source, so it cannot drift:
 | `I2c0Ns` | `src/board.rs`, `src/i2c/async_impl.rs`, `src/i2c/mod.rs` |
 | `I2c0S` | `src/i2c/async_impl.rs`, `src/i2c/mod.rs` |
 | `I2c1S` | `src/board.rs`, `src/i2c/mod.rs` |
-| `Iadc0S` | `src/adc/mod.rs`, `src/board.rs`, `src/microphone.rs` |
+| `Iadc0S` | `src/adc/mod.rs`, `src/board.rs` |
 | `Interrupt` | `src/dma/irq.rs`, `src/extint.rs`, `src/i2c/async_impl.rs` (+1 more) |
 | `LdmaS` | `src/dma/irq.rs`, `src/dma/linked.rs`, `src/dma/mod.rs` |
 | `LdmaxbarS` | `src/dma/mod.rs` |
@@ -65,7 +65,7 @@ Read from the source, so it cannot drift:
 | `emu_ns` | `src/sleep.rs` |
 | `gpio_s` | `src/board.rs`, `src/bus/bitbang.rs`, `src/pin.rs` |
 | `i2c0_ns` | `src/i2c/async_impl.rs` |
-| `iadc0_s` | `src/board.rs`, `src/microphone.rs` |
+| `iadc0_s` | `src/board.rs` |
 | `pcnt0_ns` | `src/pcnt.rs` |
 | `prs_s` | `src/adc/mod.rs`, `src/pcnt.rs` |
 | `timer0_s` | `src/board.rs`, `src/pwm.rs` |
@@ -98,7 +98,7 @@ crate has no binary, so it installs only with `--example`, and its crate page wo
 
 ## What is in the tree, measured
 
-35 public modules (`pub mod` in `src/lib.rs`) and 53 examples. A date next to an example means a record was
+34 public modules (`pub mod` in `src/lib.rs`) and 51 examples. A date next to an example means a record was
 read back off the part — not that the code compiled; the table below is counted by the README generator, not by hand.
 
 **Watched on the board (2026-11-15)**
@@ -296,7 +296,7 @@ cargo doc --no-deps --features rt --open
 
 ## Examples
 
-53 examples, **32 of them watched on the part**. A `--` in the last column means nobody
+51 examples, **30 of them watched on the part**. A `--` in the last column means nobody
 has read a value back off the hardware for it; it does not mean the code is unverified and it does not
 mean it works.
 
@@ -330,10 +330,8 @@ mean it works.
 | `hal_i2c_bitbang.rs` | The bit-banged transport: scan whatever two pins you give it. | 2026-11-15 |
 | `hal_i2c_hardware_imu.rs` | The IMU on the hardware I2C bus: routed pins, a power gate, one byte back. | -- |
 | `hal_i2c_recovery.rs` | After a NACK, does the bus still work? | 2026-11-23 |
-| `hal_imu_read.rs` | The IMU at the HAL's level: two pins, a power gate and a driver. | 2026-11-24 |
 | `hal_led_blink.rs` | Blink at the HAL's level: one pin primitive, no board. | 2026-11-15 |
 | `hal_letimer_compare.rs` | Does `LETIMER0` hold the top it was given, and does a compare below it fire twice? | 2026-11-26 |
-| `hal_mic_level.rs` | Shout at the board and the light gets brighter — with hardware PWM. | 2026-11-24 |
 | `hal_mvp_bench.rs` | Does the MVP pay for itself? One number, measured both ways — with a clock that works without a probe. | 2026-11-25 |
 | `hal_no_board.rs` | The chip without the board: one driver, built from the peripherals the chip crate hands out, with no board in | -- |
 | `hal_one_of_each.rs` | One of each: the board refuses to hand the same peripheral out twice. | -- |

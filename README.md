@@ -142,7 +142,7 @@ built over a hundred example targets.
 - `libraries/`: 23 -- domain policy with no hardware, built and tested on the host
 - outside the workspace, built by their own scripts: `efr32mg2x-bootloader`, `efr32mg2x-bootloader-test-app`
 
-**HAL modules**: 35 public modules (`pub mod` in `crates/efr32mg2x-hal/src/lib.rs`): `acmp`, `adc`, `aes`, `board`, `bus`, `burtc`, `buzzer`,
+**HAL modules**: 34 public modules (`pub mod` in `crates/efr32mg2x-hal/src/lib.rs`): `acmp`, `adc`, `aes`, `board`, `bus`, `burtc`, `buzzer`,
 `clock`, `delay`, `display`, `dma`, `dwt`, `emu`, `eusart`, `extint`, `gpcrc`, `i2c`, `letimer`, `microphone`, `mvp`, `pcnt`, `pin`, `prs`, `pwm`,
 `record`, `route`, `rtc`, `sensors`, `sleep`, `spi`, `sysrtc`, `timer`, `usart`, `wdog` and `prelude`.
 

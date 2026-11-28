@@ -23,8 +23,9 @@ categories = ["embedded", "hardware-support", "no-std"]
 name = "xiao_expansion_base_bsp"
 
 [dependencies]
+defmt = { version = "0.3", optional = true }
 efr32mg2x-hal = { package = "efr32mg2x-hal", path = "../efr32mg2x-hal", features = ["rt"] }
-xiao-mg24-bsp = { package = "efr32mg2x-xiao-bsp", path = "../xiao-mg24-bsp" }
+xiao-mg24-bsp = { package = "efr32mg2x-xiao-bsp", path = "../xiao-mg24-bsp", features = ["sense"] }
 
 cortex-m = { workspace = true }
 cortex-m-rt = { workspace = true }
@@ -43,6 +44,7 @@ panic-halt = "0.2"
 motion-detection = { package = "efr32mg2x-motion-detection", path = "../../libraries/motion-detection" }
 
 [features]
+defmt = ["dep:defmt"]
 stack = ["efr32mg24-radio/stack"]  # BLE examples: the link-layer handler lives behind this feature
 default = []
 

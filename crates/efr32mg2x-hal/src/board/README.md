@@ -24,6 +24,7 @@ and the defaults that the hardware demands (gate first, then configure).
 | `Handout` | enum | — |
 | `acmp` | fn | The analogue comparator, with its bus gate already set. |
 | `adc` | fn | The general-purpose ADC, distinct from the microphone's converter. |
+| `iadc0_for_microphone` | fn | IADC0 claimed and clocked from HFRCOEM23, for the module BSP's microphone driver. |
 | `aes` | fn | The `RADIOAES` crypto block, with its bus gate on. |
 | `allocate_odd_cd_bus` | fn | Give the odd CD bus to `ADC0`, which is what an odd pin needs to reach the converter. |
 | `boost_to_38_mhz` | fn | Raise the core clock to the 38 MHz HFRCODPLL band, and report the calibration word it wrote. |

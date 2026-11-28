@@ -21,19 +21,17 @@
 #![no_std]
 #![no_main]
 
-use cortex_m_rt::entry;
-use efr32mg2x_hal::board::Board;
-use efr32mg2x_hal::bus::Bus;
-use efr32mg2x_hal::pin::Port;
-use efr32mg2x_hal::prelude::*;
-use efr32mg2x_hal::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, Lsm6ds3trc};
-use efr32mg2x_hal::sensors::ImuError;
-use panic_probe as _;
+use panic_halt as _;
+use xiao_mg24_bsp::hal::board::Board;
+use xiao_mg24_bsp::hal::bus::Bus;
+use xiao_mg24_bsp::hal::entry;
+use xiao_mg24_bsp::hal::pin::Port;
+use xiao_mg24_bsp::hal::prelude::*;
+use xiao_mg24_bsp::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, Lsm6ds3trc};
+use xiao_mg24_bsp::sensors::ImuError;
 
 #[path = "common/mailbox.rs"]
 mod mailbox;
-
-use defmt_rtt as _;
 
 /// Report one verdict and stop touching the bus; the mailbox keeps the last message.
 fn report(status: mailbox::Status, parts: &[&[u8]]) {
@@ -75,7 +73,7 @@ fn push_dec(out: &mut [u8], mut at: usize, mut value: i32) -> usize {
 
 #[entry]
 fn main() -> ! {
-    mailbox::invalidate();
+    mailbox::info(b"imu single: started");
     let board = Board::take().expect("peripherals taken twice");
     mailbox::info(b"imu: board taken");
     let mut delay = board.delay();

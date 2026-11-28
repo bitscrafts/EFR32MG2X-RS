@@ -40,7 +40,7 @@
 
 use panic_halt as _;
 use xiao_mg24_bsp::hal::prelude::*;
-use xiao_mg24_bsp::hal::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, ImuError, Lsm6ds3trc};
+use xiao_mg24_bsp::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, ImuError, Lsm6ds3trc};
 use xiao_mg24_bsp::{entry, Module};
 
 #[path = "common/mailbox.rs"]

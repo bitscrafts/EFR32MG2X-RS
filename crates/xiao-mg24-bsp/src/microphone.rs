@@ -27,7 +27,7 @@
 //! with `SINGLESTART` needs no trigger, which is the right starting point for a
 //! level meter. The DMA path belongs later, next to the streaming work.
 
-use efr32mg2x_pac as pac;
+use efr32mg2x_hal::pac;
 
 /// The converter, as the microphone driver needs it.
 ///
@@ -388,7 +388,7 @@ impl<'a> Microphone<'a> {
     fn note_overflow(&self) {
         if self.adc.if_().read().singlefifoof().bit_is_set() {
             // SAFETY: the alias window belongs to the IADC this driver holds.
-            unsafe { crate::alias::clear_window(pac::Iadc0S::ptr()) }
+            unsafe { efr32mg2x_hal::alias::clear_window(pac::Iadc0S::ptr()) }
                 .if_()
                 .write(|w| w.singlefifoof().set_bit());
             OVERFLOWS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);

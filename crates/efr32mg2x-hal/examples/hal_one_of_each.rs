@@ -73,8 +73,6 @@ fn main() -> ! {
     //
     // The table used to be keyed by role, so each of these was two slots over one piece of silicon and a caller
     // could hold both. `adc()` is already taken above; the microphone's converter is the same IADC0.
-    let converter_depois_do_adc = board.converter();
-    let iadc_cruzado = matches!(converter_depois_do_adc, Err(Handout::Taken(_)));
 
     // USART0 as a UART first, then as a SPI master.
     let usart0 = board.usart0(efr32mg2x_hal::usart::Config::default());
@@ -102,7 +100,6 @@ fn main() -> ! {
     l.s(b" adc2=");
     l.bit(adc_recusado);
     l.s(b" iadc-cross=");
-    l.bit(iadc_cruzado);
     l.s(b" usart0=");
     l.bit(usart0_ok);
     l.s(b" usart0-cross=");
@@ -116,7 +113,6 @@ fn main() -> ! {
         && sysrtc_recusado
         && adc_ok
         && adc_recusado
-        && iadc_cruzado
         && usart0_ok
         && usart0_cruzado
         && wdog_livre

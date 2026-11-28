@@ -29,14 +29,12 @@ Read from the source, so it cannot drift:
 | what it takes | where it is used |
 |---|---|
 | `board` | `src/expansion_base.rs` |
-| `bus` | `src/expansion_base.rs` |
+| `bus` | `src/expansion_base.rs`, `src/sensors/bme68x.rs` |
 | `buzzer` | `src/expansion_base.rs` |
 | `delay` | `src/expansion_base.rs` |
 | `display` | `src/expansion_base.rs` |
-| `microphone` | `src/expansion_base.rs` |
 | `pin` | `src/expansion_base.rs` |
 | `rtc` | `src/expansion_base.rs` |
-| `sensors` | `src/expansion_base.rs` |
 
 
 ## State, and why nothing here carries a date

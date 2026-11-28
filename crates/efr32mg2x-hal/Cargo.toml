@@ -203,19 +203,11 @@ name = "hal_i2c_recovery"
 required-features = ["rt"]
 
 [[example]]
-name = "hal_imu_read"
-required-features = ["rt"]
-
-[[example]]
 name = "hal_led_blink"
 required-features = ["rt"]
 
 [[example]]
 name = "hal_letimer_compare"
-required-features = ["rt"]
-
-[[example]]
-name = "hal_mic_level"
 required-features = ["rt"]
 
 [[example]]

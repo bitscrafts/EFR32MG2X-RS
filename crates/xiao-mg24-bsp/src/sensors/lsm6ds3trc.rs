@@ -21,7 +21,7 @@
 //! Sensitivities are the datasheet constants for the ranges configured below:
 //! 0.061 mg/LSB at ±2 g, 8.75 mdps/LSB at ±250 dps.
 
-use crate::bus::{BusError, I2cBus};
+use efr32mg2x_hal::bus::{BusError, I2cBus};
 
 /// Default 7-bit address (SDO/SA0 low).
 pub const ADDR_DEFAULT: u8 = 0x6A;

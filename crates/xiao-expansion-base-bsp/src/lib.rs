@@ -39,6 +39,7 @@
 #![no_std]
 
 pub mod expansion_base;
+pub mod sensors;
 
 pub use expansion_base::{Devices, ExpansionBase};
 

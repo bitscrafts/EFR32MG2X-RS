@@ -84,7 +84,7 @@ impl Text {
 }
 
 /// One paced window, timed in core cycles. Returns 0 if the window did not arrive whole.
-fn window_cycles(mic: &mut xiao_mg24_bsp::hal::microphone::Microphone<'_>) -> u32 {
+fn window_cycles(mic: &mut xiao_mg24_bsp::microphone::Microphone<'_>) -> u32 {
     let mut window = [0u16; WINDOW];
     let t0 = dwt::cycles();
     let got = mic.capture_window(&mut window);

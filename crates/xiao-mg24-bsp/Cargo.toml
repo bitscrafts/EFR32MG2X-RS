@@ -19,6 +19,7 @@ categories = ["embedded", "hardware-support", "no-std"]
 name = "xiao_mg24_bsp"
 
 [dependencies]
+defmt = { version = "0.3", optional = true }
 # HAL dependencies
 efr32mg2x-hal = { package = "efr32mg2x-hal", path = "../efr32mg2x-hal", features = ["rt"] }
 
@@ -62,6 +63,7 @@ embassy-time-driver = "0.2"
 panic-halt = "0.2"
 
 [features]
+defmt = ["dep:defmt"]
 external-bonding = ["efr32mg24-radio/external-bonding"]
 stack = ["efr32mg24-radio/stack"]  # BLE examples: the link-layer handler lives behind this feature
 default = []
@@ -88,6 +90,10 @@ required-features = ["sense"]
 # O driver de tempo do Embassy sobre o SYSRTC. Precisa das mesmas features do `Board` e não do rádio: o que ele
 # prova é o tempo, não a pilha.
 name = "embassy_driver_systrc"
+required-features = ["sense"]
+
+[[example]]
+name = "module_imu_single"
 required-features = ["sense"]
 
 [[example]]

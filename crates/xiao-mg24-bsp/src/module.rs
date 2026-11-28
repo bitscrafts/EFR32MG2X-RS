@@ -22,9 +22,9 @@ use efr32mg2x_hal::delay::Delay;
 use efr32mg2x_hal::pin::{Output, Port};
 
 #[cfg(feature = "sense")]
-use efr32mg2x_hal::bus::{BitBangI2c, Bus};
+use crate::microphone::{Converter, MicError, Microphone};
 #[cfg(feature = "sense")]
-use efr32mg2x_hal::microphone::{MicError, Microphone};
+use efr32mg2x_hal::bus::{BitBangI2c, Bus};
 
 /// The module: its peripherals, taken once.
 pub struct Module {
@@ -122,10 +122,11 @@ impl Module {
             .output_on(Port::C, 8, false)
             .expect("the pin is free")
             .on();
-        self.board
-            .converter()
-            .expect("the converter is handed out once")
-            .microphone()
+        let iadc0 = self
+            .board
+            .iadc0_for_microphone()
+            .expect("the converter is handed out once");
+        Converter::new(iadc0).microphone()
     }
 
     /// The matrix/vector processor, enabled and ready.

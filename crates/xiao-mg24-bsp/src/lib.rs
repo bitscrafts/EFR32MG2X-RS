@@ -46,7 +46,9 @@
 //! # }
 //! ```
 
+pub mod microphone;
 pub mod module;
+pub mod sensors;
 
 pub use module::Module;
 

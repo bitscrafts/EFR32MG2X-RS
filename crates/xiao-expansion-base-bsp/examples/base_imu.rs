@@ -45,7 +45,7 @@ use xiao_expansion_base_bsp::hal::bus::{I2cBus, SharedBus};
 use xiao_expansion_base_bsp::hal::display::{append, format_fixed, Ssd1306};
 use xiao_expansion_base_bsp::hal::entry;
 use xiao_expansion_base_bsp::hal::pin::Port;
-use xiao_expansion_base_bsp::hal::sensors::Lsm6ds3trc;
+use xiao_mg24_bsp::sensors::Lsm6ds3trc;
 
 #[path = "common/mailbox.rs"]
 mod mailbox;

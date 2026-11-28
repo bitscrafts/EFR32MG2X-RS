@@ -116,7 +116,7 @@ mod defmt_impls;
 
 pub mod adc;
 pub mod aes;
-mod alias;
+pub mod alias;
 #[cfg(feature = "rt")]
 pub use cortex_m_rt::entry;
 
@@ -139,7 +139,6 @@ pub mod extint;
 pub mod gpcrc;
 pub mod i2c;
 pub mod letimer;
-pub mod microphone;
 pub mod mvp;
 pub mod pcnt;
 pub mod pin;
@@ -148,7 +147,6 @@ pub mod pwm;
 pub mod record;
 pub mod route;
 pub mod rtc;
-pub mod sensors;
 pub mod sleep;
 pub mod spi;
 pub mod sysrtc;
@@ -196,7 +194,8 @@ mod error_display_tests {
         printable::<crate::emu::Error>();
         printable::<crate::i2c::Error>();
         printable::<crate::letimer::Error>();
-        printable::<crate::microphone::MicError>();
+        // `mic::MicError` left with `microphone` for the module BSP: the driver belongs to a part on the module,
+        // and the crate that owns the part asserts it. The list below is what the chip crate still owns.
         printable::<crate::mvp::Error>();
         printable::<crate::pcnt::Error>();
         printable::<crate::prs::Error>();

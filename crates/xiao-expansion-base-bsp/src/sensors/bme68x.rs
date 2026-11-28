@@ -25,7 +25,7 @@
 //! (same sensor family, same silicon, verified on hardware there) and then
 //! re-verified here against a room at ~32 C and ~1015 hPa.
 
-use crate::bus::{BusError, I2cBus};
+use efr32mg2x_hal::bus::{BusError, I2cBus};
 
 /// Default address when the sensor's SDO pin is pulled low.
 pub const ADDR_PRIMARY: u8 = 0x76;

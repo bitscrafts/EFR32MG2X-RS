@@ -31,13 +31,13 @@
 
 use core::cell::RefCell;
 
+use crate::sensors::bme68x::Bme68x;
 use efr32mg2x_hal::board::i2c_static;
 use efr32mg2x_hal::bus::{BitBangI2c, Bus, I2cBus, SharedBus};
 use efr32mg2x_hal::display::Ssd1306;
 use efr32mg2x_hal::pin::{Input, Output, Port};
 use efr32mg2x_hal::rtc::pcf8563::Pcf8563;
-use efr32mg2x_hal::sensors::bme68x::Bme68x;
-use efr32mg2x_hal::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, ImuError, Lsm6ds3trc};
+use xiao_mg24_bsp::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, ImuError, Lsm6ds3trc};
 use xiao_mg24_bsp::Module;
 
 /// The XIAO MG24 Sense mounted on the Seeed Expansion Base.
@@ -176,20 +176,12 @@ impl ExpansionBase {
     /// samples it. All of that is board wiring, so it lives here.
     pub fn microphone(
         &mut self,
-    ) -> Result<efr32mg2x_hal::microphone::Microphone<'_>, efr32mg2x_hal::microphone::MicError>
+    ) -> Result<xiao_mg24_bsp::microphone::Microphone<'_>, xiao_mg24_bsp::microphone::MicError>
     {
-        self.module
-            .hal()
-            .output_on(Port::C, 8, false)
-            .expect("the pin is free")
-            .on();
-        // One converter per program: a second `converter()` is a bug in the caller, not a condition this facade can
-        // model, so it stops here with the reason instead of returning a second handle to the same IADC0.
-        self.module
-            .hal()
-            .converter()
-            .expect("the converter is handed out once")
-            .microphone()
+        // The microphone belongs to the module, so the board that carries it hands the driver out: this facade does
+        // not build a second path to the same IADC0, it asks the module for its own, and the error is the module's own
+        // error -- no conversion, because inventing one here would replace the reason with a guess.
+        self.module.microphone()
     }
 
     /// Verify the devices the facade claims are present, and report which answered.

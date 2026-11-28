@@ -21,7 +21,7 @@
 /// `base` must be the base pointer of a peripheral register block that provides the alias windows. All of them do in
 /// this device family, and the caller is always a driver holding that peripheral.
 #[inline]
-pub(crate) unsafe fn clear_window<T>(base: *const T) -> &'static T {
+pub unsafe fn clear_window<T>(base: *const T) -> &'static T {
     // SAFETY: the caller guarantees `base` is this peripheral's block; the alias windows are part of the same block,
     // mapped at a fixed offset by the hardware, and are always accessible once the peripheral is.
     unsafe { &*((base as usize + CLEAR_OFFSET) as *const T) }

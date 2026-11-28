@@ -23,17 +23,22 @@ Read from the source, so it cannot drift:
 
 | what it takes | where it is used |
 |---|---|
-| `board` | `src/module.rs` |
-| `bus` | `src/module.rs` |
+| `alias` | `src/microphone.rs` |
+| `board` | `src/microphone.rs`, `src/module.rs` |
+| `bus` | `src/module.rs`, `src/sensors/lsm6ds3trc.rs` |
 | `delay` | `src/module.rs` |
-| `microphone` | `src/module.rs` |
 | `mvp` | `src/module.rs` |
+| `pac` | `src/microphone.rs` |
 | `pin` | `src/module.rs` |
 
 ### What this crate uses from `efr32mg2x-pac`
 
-Nothing directly. This crate reaches `efr32mg2x-pac` through the layer above it; if a type
-from `efr32mg2x-pac` ever appears in this crate's source, the layering has been broken.
+Read from the source, so it cannot drift:
+
+| what it takes | where it is used |
+|---|---|
+| `Iadc0S` | `src/microphone.rs` |
+| `iadc0_s` | `src/microphone.rs` |
 
 
 ### What this crate uses from `efr32mg2x-hal`
@@ -42,17 +47,22 @@ Read from the source, so it cannot drift:
 
 | what it takes | where it is used |
 |---|---|
-| `board` | `src/module.rs` |
-| `bus` | `src/module.rs` |
+| `alias` | `src/microphone.rs` |
+| `board` | `src/microphone.rs`, `src/module.rs` |
+| `bus` | `src/module.rs`, `src/sensors/lsm6ds3trc.rs` |
 | `delay` | `src/module.rs` |
-| `microphone` | `src/module.rs` |
 | `mvp` | `src/module.rs` |
+| `pac` | `src/microphone.rs` |
 | `pin` | `src/module.rs` |
 
 ### What this crate uses from `efr32mg2x-pac`
 
-Nothing directly. This crate reaches `efr32mg2x-pac` through the layer above it; if a type
-from `efr32mg2x-pac` ever appears in this crate's source, the layering has been broken.
+Read from the source, so it cannot drift:
+
+| what it takes | where it is used |
+|---|---|
+| `Iadc0S` | `src/microphone.rs` |
+| `iadc0_s` | `src/microphone.rs` |
 
 
 ## Overview

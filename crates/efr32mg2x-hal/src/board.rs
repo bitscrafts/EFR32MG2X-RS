@@ -1515,14 +1515,17 @@ impl Board {
             .ok_or(Handout::Driver(()))
     }
 
-    /// IADC0 clocked from HFRCOEM23, ready for the microphone driver.
+    /// IADC0 claimed, clocked from HFRCOEM23 and ready for a converter driver.
     ///
-    /// HFRCOEM23 rather than FSRCO: measured, with IADCCLK from FSRCO the
-    /// converter's synchroniser never finished disabling and the following
-    /// configuration write faulted. HFRCOEM23 is the oscillator already proven
-    /// to clock TIMER0 here, so it is forced on and waited for before the IADC
-    /// clock is pointed at it.
-    pub fn converter(&self) -> Result<crate::microphone::Converter, Handout<()>> {
+    /// The microphone driver lives in the board BSP, not here: it belongs to a part on the module. What the chip
+    /// owns is the block and its clocking, so that is what this hands out -- the claim, the odd analog bus, the
+    /// IADC clock and the oscillator it runs from, with no driver type crossing the crate boundary.
+    ///
+    /// HFRCOEM23 rather than FSRCO, measured: with IADCCLK from FSRCO the converter's synchroniser never finished
+    /// disabling and the following configuration write faulted.
+    pub fn iadc0_for_microphone(
+        &self,
+    ) -> Result<&'static pac::iadc0_s::RegisterBlock, Handout<()>> {
         self.claim(crate::cores::slots::Slot::Adc)
             .map_err(Handout::Taken)?;
         // The analog bus comes first: PC9 is an odd-numbered pin, and an odd pin does not reach ADC0 without it.
@@ -1531,11 +1534,10 @@ impl Board {
         self.dp.cmu_s.clken0().modify(|_r, w| w.iadc0().set_bit());
         // One copy of the wait, and it refuses: this path used to have its own inline version that gave up silently.
         self.run_hfrcoem23()?;
-        // SAFETY: the converter lives at a fixed address for the life of the program, so a `'static` view is literally
+        // SAFETY: the block lives at a fixed address for the life of the program, so a `'static` view is literally
         // true -- the same argument `gpio_static` makes. The address is the one the PAC gives for IADC0.
         const IADC0_BASE: usize = 0x4900_4000;
-        let reg = unsafe { &*(IADC0_BASE as *const pac::iadc0_s::RegisterBlock) };
-        Ok(crate::microphone::Converter::new(reg))
+        Ok(unsafe { &*(IADC0_BASE as *const pac::iadc0_s::RegisterBlock) })
     }
 
     /// The general-purpose ADC, distinct from the microphone's converter.

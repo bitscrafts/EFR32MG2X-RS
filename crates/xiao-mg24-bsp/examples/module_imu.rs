@@ -23,8 +23,8 @@ use cortex_m_rt::entry;
 use panic_halt as _;
 use xiao_mg24_bsp::hal::delay::Delay;
 use xiao_mg24_bsp::hal::prelude::*;
-use xiao_mg24_bsp::hal::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, Lsm6ds3trc};
-use xiao_mg24_bsp::hal::sensors::ImuError;
+use xiao_mg24_bsp::sensors::lsm6ds3trc::{AccelOdr, AccelRange, Config, Lsm6ds3trc};
+use xiao_mg24_bsp::sensors::ImuError;
 use xiao_mg24_bsp::Module;
 
 #[path = "common/mailbox.rs"]
