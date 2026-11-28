@@ -32,32 +32,33 @@ use panic_halt as _;
 
 use defmt_rtt as _;
 
-/// Quantas vezes o comparador do SYSRTC acordou o nucleo.
+/// How many times the SYSRTC comparator woke the core.
 ///
-/// O handler escreve aqui porque o `main` esta' dentro do `wfi` quando isto acontece: nao ha' como emprestar-lhe o
-/// `Sysrtc`, e sem um sitio partilhado onde contar, o exemplo nao conseguia distinguir "acordou dez vezes" de
-/// "acordou uma e ficou preso".
-static ACORDARES: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+/// The handler writes here because `main` is inside the `wfi` when it happens: there is no way to lend it the `Sysrtc`,
+/// and without a shared place to count, the example could not tell "it woke ten times" from "it woke once and got
+/// stuck".
+static WAKEUPS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
-/// O handler que faltava.
+/// The handler that was missing.
 ///
-/// A primeira versao deste exemplo desmascarava o `NVIC` sem registar handler nenhum, e o proprio HAL avisa disso:
-/// "unmasking before a handler exists sends the first event to the weak default handler, which loops forever".
-/// Medido na placa: uma linha de RTT e depois silencio -- o nucleo acordou, entrou no `DefaultHandler` e nunca
-/// voltou. E' o segundo sintoma da lista escrita antes do teste, e foi o que aconteceu.
-/// O simbolo forte que substitui o default.
+/// The first version of this example unmasked the `NVIC` without registering any handler, and the HAL itself warns
+/// about exactly that: "unmasking before a handler exists sends the first event to the weak default handler, which
+/// loops forever". Measured on the board: one line of RTT and then silence -- the core woke, entered `DefaultHandler`
+/// and never came back. It is the second symptom on the list written before the test, and it is the one that happened.
 ///
-/// O PAC declara `PROVIDE(SYSRTC_APP_IRQHandler = DefaultHandler)` em `device.x`, portanto uma definicao com este
-/// nome exacto toma o lugar do handler que nao regressa. O atributo `#[interrupt]` do `cortex-m-rt` nao esta
-/// disponivel aqui -- precisa da feature `device`, que a HAL nao liga -- e o nome do vector e' o que o linker
-/// procura, nao um detalhe de sintaxe.
+/// The strong symbol that replaces the default.
+///
+/// The PAC declares `PROVIDE(SYSRTC_APP_IRQHandler = DefaultHandler)` in `device.x`, so a definition with this exact
+/// name takes the place of the handler that does not return. `cortex-m-rt`'s `#[interrupt]` attribute is not available
+/// here -- it needs the `device` feature, which the HAL does not enable -- and the vector's name is what the linker
+/// looks for, not a detail of syntax.
 #[no_mangle]
 pub extern "C" fn SYSRTC_APP_IRQHandler() {
     efr32mg2x_hal::sysrtc::Sysrtc::acknowledge_compare_interrupt();
-    ACORDARES.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+    WAKEUPS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
 }
 
-/// O SYSRTC conta a 32768 ticks por segundo.
+/// The SYSRTC counts at 32768 ticks per second.
 const TICKS_1S: u32 = 32_768;
 
 #[entry]
@@ -77,70 +78,69 @@ fn main() -> ! {
     // ## Phase 1: the comparator alone, with no EM2 at all
     //
     // Two things were changed at once -- the sleep and the interrupt path -- and "one line then silence" does not say
-    // which of the two failed. This phase takes the sleep out of the equation: if the comparator wakes the core
-    // aqui, o problema esta' no EM2; se ficar calado, o comparador nunca disparou e o EM2 nao tem culpa nenhuma.
-    defmt::info!("fase 1: comparador sem EM2");
-    // Antes de esperar por uma interrupcao, ver se ha' um contador a andar. Quatro numeros dizem qual das tres
-    // coisas esta' em falta: o periferico nao estar ligado (enabled), o relogio nao o fazer contar (running), ou o
-    // request for a compare can be refused (armed). Without this, "it does not fire" has three causes and no
-    // suspect.
-    let hz_antes = rtc.now();
-    let ligado = rtc.is_enabled();
-    let a_correr = rtc.is_running();
-    // A recusa e' um resultado: sem isto, "nao dispara" tinha tres causas e nenhum culpado.
+    // which of the two failed. This phase takes the sleep out of the equation: if the comparator wakes the core here,
+    // the problem is in EM2; if it stays silent, the comparator never fired and EM2 has no blame at all.
+    defmt::info!("phase 1: comparator without EM2");
+    // Before waiting for an interrupt, see whether there is a counter running. Four numbers say which of the three
+    // things is missing: the peripheral not being on (enabled), the clock not making it count (running), or the
+    // request for a compare being refused (armed). Without this, "it does not fire" has three causes and no suspect.
+    let ticks_before = rtc.now();
+    let powered = rtc.is_enabled();
+    let counting = rtc.is_running();
+    // A refusal is a result: without it, "it does not fire" had three causes and no culprit.
     let armed = rtc.schedule_in(TICKS_1S).unwrap_or(false);
-    // Uma pausa curta e' uma medida: se o contador nao avancou, nao ha' relogio e nenhuma comparacao vai disparar.
+    // A short pause is a measurement: if the counter did not move, there is no clock and no comparison will fire.
     for _ in 0..4_000_000 {
         cortex_m::asm::nop();
     }
-    let hz_depois = rtc.now();
+    let ticks_after = rtc.now();
     defmt::info!(
         "counter: enabled={} running={} armed={} before={} after={} moved={}",
-        ligado,
-        a_correr,
+        powered,
+        counting,
         armed,
-        hz_antes,
-        hz_depois,
-        hz_depois.wrapping_sub(hz_antes)
+        ticks_before,
+        ticks_after,
+        ticks_after.wrapping_sub(ticks_before)
     );
-    let antes_da_fase_1 = ACORDARES.load(core::sync::atomic::Ordering::Relaxed);
-    let mut voltas = 0u32;
-    while ACORDARES.load(core::sync::atomic::Ordering::Relaxed) == antes_da_fase_1 {
+    let wakes_before_phase_1 = WAKEUPS.load(core::sync::atomic::Ordering::Relaxed);
+    let mut spins = 0u32;
+    while WAKEUPS.load(core::sync::atomic::Ordering::Relaxed) == wakes_before_phase_1 {
         cortex_m::asm::nop();
-        voltas += 1;
-        if voltas > 40_000_000 {
-            defmt::info!("fase 1 FALHOU: 40 M de voltas e o comparador nunca disparou");
+        spins += 1;
+        if spins > 40_000_000 {
+            defmt::info!("phase 1 FAILED: 40 M spins and the comparator never fired");
             break;
         }
     }
-    if ACORDARES.load(core::sync::atomic::Ordering::Relaxed) > antes_da_fase_1 {
-        defmt::info!("fase 1 ok: o comparador disparou e o handler correu");
+    if WAKEUPS.load(core::sync::atomic::Ordering::Relaxed) > wakes_before_phase_1 {
+        defmt::info!("phase 1 ok: the comparator fired and the handler ran");
     }
 
-    defmt::info!("EM2: 10 sonecas de ~1 s, SYSRTC a acordar");
+    defmt::info!("EM2: 10 naps of ~1 s, SYSRTC waking the core");
 
     for i in 0..10u32 {
         led.set(true);
-        // A recusa e' um resultado: sem isto, "nao dispara" tinha tres causas e nenhum culpado.
+        // A refusal is a result: without it, "it does not fire" had three causes and no culprit.
         let armed = rtc.schedule_in(TICKS_1S).unwrap_or(false);
-        let antes = ACORDARES.load(core::sync::atomic::Ordering::Relaxed);
+        let before = WAKEUPS.load(core::sync::atomic::Ordering::Relaxed);
         sleep.enter();
-        // O handler ja' limpou a flag; o que se le aqui e' o contador que ele subiu.
-        let depois = ACORDARES.load(core::sync::atomic::Ordering::Relaxed);
-        let foi_o_compare = depois > antes;
+        // The handler has already cleared the flag; what is read here is the counter it raised.
+        let after = WAKEUPS.load(core::sync::atomic::Ordering::Relaxed);
+        let was_the_compare = after > before;
         led.set(false);
         defmt::info!(
             "wake #{} armed={} compare={} count={}",
             i,
             armed,
-            foi_o_compare,
-            depois
+            was_the_compare,
+            after
         );
     }
 
     defmt::info!(
-        "fim: 10 sonecas, {} acordares pelo comparador do SYSRTC",
-        ACORDARES.load(core::sync::atomic::Ordering::Relaxed)
+        "end: 10 naps, {} wake-ups by the SYSRTC comparator",
+        WAKEUPS.load(core::sync::atomic::Ordering::Relaxed)
     );
 
     // Quiet, but awake: entering EM2 again with no interrupt armed would mean this example never got to say what the
