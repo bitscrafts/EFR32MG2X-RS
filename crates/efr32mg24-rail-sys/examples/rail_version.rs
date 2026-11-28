@@ -60,7 +60,7 @@ fn push_dec(out: &mut [u8], mut at: usize, mut value: u32) -> usize {
 fn main() -> ! {
     let mut board = Board::take().expect("peripherals taken twice");
     let mut delay = board.delay();
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     // RAIL fills one struct, not four out-parameters (`verbose = true` also fills the build flags).
     let mut version = rail::RAIL_Version {

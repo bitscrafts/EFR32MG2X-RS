@@ -75,7 +75,10 @@ fn main() -> ! {
     let mut delay = board.delay();
 
     // The microphone: PC8 enable (active high), then the converter.
-    board.output_on(Port::C, 8, false).on();
+    board
+        .output_on(Port::C, 8, false)
+        .expect("the pin is free")
+        .on();
     delay.delay_ms(5);
     let converter = board.converter().expect("the converter is handed out once");
     let mic = match converter.microphone() {

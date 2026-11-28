@@ -157,7 +157,7 @@ fn report(ok: bool, wakes: u32, ms: u32, wall_ms: u32) {
 fn main() -> ! {
     // O mailbox da BSP guarda o ultimo registo; escrever por cima e o que se quer aqui.
     let board = Board::take().unwrap();
-    let mut led = board.output_on(Port::A, 7, false);
+    let mut led = board.output_on(Port::A, 7, false).expect("the pin is free");
 
     // `board.sysrtc().expect("SYSRTC is handed out once")` também regista a base no HAL, que é o que os acessores globais usam.
     board

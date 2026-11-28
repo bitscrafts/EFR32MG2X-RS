@@ -105,7 +105,7 @@ fn main() -> ! {
             cortex_m::asm::nop();
         },
     };
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     let base_bus = RefCell::new(board.i2c_on(Bus::new(Port::C, 1 << 4, 1 << 5)));
     let display_bus = RefCell::new(board.i2c_on(Bus::new(Port::C, 1 << 4, 1 << 5)));

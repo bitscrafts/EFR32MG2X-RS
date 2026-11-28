@@ -97,7 +97,7 @@ crate has no binary, so it installs only with `--example`, and its crate page wo
 
 ## What is in the tree, measured
 
-35 public modules (`pub mod` in `src/lib.rs`) and 49 examples. A date next to an example means a record was
+35 public modules (`pub mod` in `src/lib.rs`) and 50 examples. A date next to an example means a record was
 read back off the part — not that the code compiled; the table below is counted by the README generator, not by hand.
 
 **Watched on the board (2026-11-15)**
@@ -258,7 +258,9 @@ fn main() -> ! {
     let mut delay = board.delay();
 
     // PA7, active low: the LED the board ships with.
-    let led = board.output_on(Port::A, 7, true);
+    let led = board
+        .output_on(Port::A, 7, true)
+        .expect("the pin is free");
 
     loop {
         led.on();
@@ -293,13 +295,14 @@ cargo doc --no-deps --features rt --open
 
 ## Examples
 
-49 examples, **32 of them watched on the part**. A `--` in the last column means nobody
+50 examples, **32 of them watched on the part**. A `--` in the last column means nobody
 has read a value back off the hardware for it; it does not mean the code is unverified and it does not
 mean it works.
 
 | example | what it shows | watched on hardware |
 |---|---|---|
 | `hal_acmp_ladder.rs` | `ACMP0` as a ruler: the internal ladder swept against a fixed internal source, read three times. | 2026-11-27 |
+| `hal_adc_fifo.rs` | Does `Adc::read_on` take the conversion out of the FIFO, or only look at it? | -- |
 | `hal_adc_prs_gpio.rs` | `Source::GpioPin(n)` was an encoding nothing drove: the two producers measured before it were the CPU's own pulse | 2026-11-26 |
 | `hal_adc_prs_timer.rs` | The PRS trigger measured on 2026-11-26 was driven by `ASYNC_SWPULSE` — a CPU write. That proves the converter's | 2026-11-26 |
 | `hal_adc_prs_trigger.rs` | An ADC that only converts when the CPU asks it to is an ADC the CPU has to babysit. This part can start a single | 2026-11-26 |

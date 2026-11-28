@@ -71,7 +71,7 @@ fn main() -> ! {
             cortex_m::asm::nop();
         },
     };
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     // The board owns the PAC peripherals, so it is what hands out a buzzer.
     let mut buzzer = match board.buzzer_on(Port::C, 3) {

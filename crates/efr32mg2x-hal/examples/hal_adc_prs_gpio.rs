@@ -147,10 +147,14 @@ fn main() -> ! {
     }
 
     // The two pads. Both are inputs; the pull resistor is what moves them.
-    let tested = board.input_on(Port::C, TEST_PIN);
-    let tested_watch: EdgeWatch<'_> = board.watch_edges(Port::C, TEST_PIN, true, true);
-    let other = board.input_on(Port::A, OTHER_PIN);
-    let other_watch: EdgeWatch<'_> = board.watch_edges(Port::A, OTHER_PIN, true, true);
+    let tested = board.input_on(Port::C, TEST_PIN).expect("the pin is free");
+    let tested_watch: EdgeWatch<'_> = board
+        .watch_edges(Port::C, TEST_PIN, true, true)
+        .expect("the pin exists");
+    let other = board.input_on(Port::A, OTHER_PIN).expect("the pin is free");
+    let other_watch: EdgeWatch<'_> = board
+        .watch_edges(Port::A, OTHER_PIN, true, true)
+        .expect("the pin exists");
 
     // A: the channel is bound to the pin under test and the pin is left alone.
     let a = phase(
@@ -244,7 +248,9 @@ fn main() -> ! {
     // H: the same eight edges with only the falling mask armed. This is the polarity probe: a count that stays at
     // zero says the mask gates what the PRS sees, a count that follows the rising edges says the mask is not in the
     // PRS path at all and the converter is watching the pad's level.
-    let falling_only = board.watch_edges(Port::C, TEST_PIN, false, true);
+    let falling_only = board
+        .watch_edges(Port::C, TEST_PIN, false, true)
+        .expect("the pin exists");
     let h = phase(
         &mut adc,
         &board,

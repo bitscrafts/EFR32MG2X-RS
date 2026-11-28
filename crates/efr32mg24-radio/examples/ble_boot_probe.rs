@@ -363,7 +363,7 @@ fn main() -> ! {
     loop {
         delay.delay_ms(250);
         tick = !tick;
-        board.output_on(Port::A, 7, !tick);
+        board.output_on(Port::A, 7, !tick).expect("the pin is free");
         sleeptimer::poll();
         let mut evt = core::mem::MaybeUninit::<efr32mg24_bluetooth_sys::ffi::sl_bt_msg_t>::uninit();
         unsafe {

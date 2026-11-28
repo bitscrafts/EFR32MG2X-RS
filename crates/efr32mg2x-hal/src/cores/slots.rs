@@ -264,3 +264,104 @@ mod tests {
         }
     }
 }
+
+/// A pin somebody else is already driving.
+///
+/// `Taken` is about peripherals; this is about the six pins of a port. Two `Output`s on one pin both write `MODEH`
+/// and both write `DOUT`, and the last writer wins without either of them knowing -- the pin then does what the
+/// other half of the program asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PinBusy {
+    /// The port number, 0 for `Port::A`.
+    pub port: u8,
+    /// The pin index within the port.
+    pub pin: u8,
+}
+
+impl core::fmt::Display for PinBusy {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "pin {}{} is already claimed",
+            (b'A' + self.port) as char,
+            self.pin
+        )
+    }
+}
+
+/// Which pins have been handed out. One bit per pin, six ports, for the life of the program.
+#[derive(Clone, Copy)]
+pub struct Pins {
+    used: [u16; 6],
+}
+
+impl Default for Pins {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Pins {
+    /// Nothing handed out yet.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { used: [0; 6] }
+    }
+
+    /// Take a pin, or say who has it.
+    ///
+    /// A pin is not exclusively *hardware*: the same pad can be a GPIO and a `USART` line at once, and that is the
+    /// caller's business. What this refuses is two **GPIO handles** on one pad, which is the case where neither
+    /// side can see the other's writes.
+    pub fn claim(&mut self, port: u8, pin: u8) -> Result<(), PinBusy> {
+        if port >= 6 || pin >= 16 {
+            return Err(PinBusy { port, pin });
+        }
+        let mask = 1u16 << pin;
+        if self.used[port as usize] & mask != 0 {
+            return Err(PinBusy { port, pin });
+        }
+        self.used[port as usize] |= mask;
+        Ok(())
+    }
+
+    /// Give a pin back, which the handle does on `Drop`.
+    pub fn release(&mut self, port: u8, pin: u8) {
+        if port < 6 && pin < 16 {
+            self.used[port as usize] &= !(1u16 << pin);
+        }
+    }
+
+    /// Whether this pin is out. For diagnostics and for tests.
+    #[must_use]
+    pub fn is_used(&self, port: u8, pin: u8) -> bool {
+        port < 6 && pin < 16 && self.used[port as usize] & (1u16 << pin) != 0
+    }
+}
+
+#[cfg(test)]
+mod pin_tests {
+    use super::*;
+
+    /// Two claims on one pin: the second is refused, and the boundary holds -- the neighbouring pin is not affected.
+    #[test]
+    fn a_pin_is_handed_out_once() {
+        let mut pins = Pins::new();
+        assert!(pins.claim(0, 5).is_ok());
+        assert_eq!(pins.claim(0, 5), Err(PinBusy { port: 0, pin: 5 }));
+        assert!(pins.claim(0, 4).is_ok(), "the neighbour is a different pin");
+        assert!(pins.claim(1, 5).is_ok(), "PA5 and PB5 are different pins");
+        assert!(!pins.is_used(2, 5));
+        pins.release(0, 5);
+        assert!(!pins.is_used(0, 5));
+        assert!(pins.claim(0, 5).is_ok(), "a released pin can be had again");
+    }
+
+    /// A pin that does not exist is refused rather than shifting outside the table.
+    #[test]
+    fn a_pin_that_does_not_exist_is_refused() {
+        let mut pins = Pins::new();
+        assert_eq!(pins.claim(0, 16), Err(PinBusy { port: 0, pin: 16 }));
+        assert_eq!(pins.claim(6, 0), Err(PinBusy { port: 6, pin: 0 }));
+    }
+}

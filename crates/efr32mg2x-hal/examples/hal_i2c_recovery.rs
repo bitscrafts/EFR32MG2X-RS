@@ -52,7 +52,7 @@ fn main() -> ! {
     mailbox::invalidate();
 
     let board = Board::take().unwrap();
-    let _power = board.output_on(Port::D, 5, true);
+    let _power = board.output_on(Port::D, 5, true).expect("the pin is free");
     board.delay().delay_ms(50);
     let _ = board.route_i2c0((Port::B, 3), (Port::B, 2), PinMode::OpenDrainPullUp);
     let mut i2c = board

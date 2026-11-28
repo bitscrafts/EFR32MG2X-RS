@@ -133,7 +133,7 @@ fn report(
 fn main() -> ! {
     mailbox::invalidate();
     let board = Board::take().unwrap();
-    let led = board.output_on(Port::A, 7, false);
+    let led = board.output_on(Port::A, 7, false).expect("the pin is free");
     let rtc = board.sysrtc().expect("SYSRTC is handed out once");
 
     // The comparator's interrupt has to be enabled in the peripheral before the first `wfi`.

@@ -208,7 +208,9 @@ fn main() -> ! {
     let mut delay = board.delay();
 
     // PA7, active low: the LED the board ships with.
-    let led = board.output_on(Port::A, 7, true);
+    let led = board
+        .output_on(Port::A, 7, true)
+        .expect("the pin is free");
 
     loop {
         led.on();

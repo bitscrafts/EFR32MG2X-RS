@@ -113,7 +113,7 @@ fn push_hex_byte(out: &mut [u8], at: usize, value: u8) -> usize {
 fn main() -> ! {
     let board = Board::take().expect("peripherals taken twice");
     let mut delay = board.delay();
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     // Stale-mailbox trap: RAM survives a reset, so a run that dies early leaves the previous
     // message visible and every report after it is a lie. This marker proves which run wrote last.

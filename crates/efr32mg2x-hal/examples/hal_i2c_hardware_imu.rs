@@ -45,7 +45,7 @@ fn main() -> ! {
     let board = Board::take().unwrap();
 
     // The sensor is behind a power gate: an unpowered IMU is indistinguishable from an absent one.
-    let _power = board.output_on(Port::D, 5, true);
+    let _power = board.output_on(Port::D, 5, true).expect("the pin is free");
     // The sensor needs time to come up. Without this the first read races the power gate.
     board.delay().delay_ms(50);
 

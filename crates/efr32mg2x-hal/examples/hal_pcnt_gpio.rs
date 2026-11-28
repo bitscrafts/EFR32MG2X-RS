@@ -74,7 +74,7 @@ use defmt_rtt as _;
 use efr32mg2x_hal as _;
 use efr32mg2x_hal::board::Board;
 use efr32mg2x_hal::pcnt::{Edge, Pcnt};
-use efr32mg2x_hal::pin::{EdgeWatch, Input, Port};
+use efr32mg2x_hal::pin::{EdgeWatch, Output, Port};
 use efr32mg2x_hal::prs::Source;
 use efr32mg2x_hal::record::Record;
 use embedded_hal::delay::DelayNs;
@@ -142,10 +142,23 @@ fn main() -> ! {
     // the remainder. Set it before any count is believed.
     pcnt.set_top(0xffff);
 
-    let tested = board.input_on(Port::C, TEST_PIN);
-    let tested_watch = board.watch_edges(Port::C, TEST_PIN, true, true);
-    let other = board.input_on(Port::A, OTHER_PIN);
-    let other_watch = board.watch_edges(Port::A, OTHER_PIN, true, true);
+    // One owner for this pad. It used to hold an `Input` (to read the level and toggle by pull-up) *and* an `Output`,
+    // and the pin claim now refuses the second handle -- which is what the two handles always were: two writers whose
+    // modes fought, with the last write winning invisibly. `Output` reads back with `is_high`, so one handle does both.
+    let output = board
+        .output_on(Port::C, TEST_PIN, false)
+        .expect("the pin is free");
+    let tested = &output;
+    let tested_watch = board
+        .watch_edges(Port::C, TEST_PIN, true, true)
+        .expect("the pin exists");
+    // The same applies to the second pad: one handle, which both drives and reads back.
+    let other = board
+        .output_on(Port::A, OTHER_PIN, false)
+        .expect("the pin is free");
+    let other_watch = board
+        .watch_edges(Port::A, OTHER_PIN, true, true)
+        .expect("the pin exists");
 
     // A: the channel bound to the pad's channel.
     if prs.connect(TEST_PIN, Source::GpioPin(TEST_PIN)).is_err() {
@@ -157,7 +170,7 @@ fn main() -> ! {
     let a = phase(
         &board,
         &mut pcnt,
-        &tested,
+        tested,
         &tested_watch,
         EDGES,
         Edge::Rising,
@@ -167,7 +180,7 @@ fn main() -> ! {
     let b = phase(
         &board,
         &mut pcnt,
-        &tested,
+        tested,
         &tested_watch,
         EDGES / 2 + 1,
         Edge::Rising,
@@ -175,7 +188,7 @@ fn main() -> ! {
     let c = phase(
         &board,
         &mut pcnt,
-        &tested,
+        tested,
         &tested_watch,
         EDGES / 2 + 1,
         Edge::Falling,
@@ -188,7 +201,7 @@ fn main() -> ! {
     let d = phase(
         &board,
         &mut pcnt,
-        &tested,
+        tested,
         &tested_watch,
         EDGES,
         Edge::Rising,
@@ -200,7 +213,7 @@ fn main() -> ! {
     }
     pcnt.reset();
     pcnt.stop();
-    let stopped_moved = toggle_all(&board, &tested, &tested_watch, EDGES);
+    let stopped_moved = toggle_all(&board, tested, &tested_watch, EDGES);
     let e = pcnt.count();
 
     // F: armed and started, pad left alone for the same span.
@@ -234,7 +247,6 @@ fn main() -> ! {
     if pcnt.use_prs_input(TEST_PIN).is_err() {
         fail(b"pcnt: the counter refused the channel");
     }
-    let output = board.output_on(Port::C, TEST_PIN, false);
     let mut kept_hz = 0u32;
     let mut lost_hz = 0u32;
     let mut lost_count = 0u16;
@@ -378,13 +390,13 @@ fn main() -> ! {
 fn phase(
     board: &Board,
     pcnt: &mut Pcnt<'_>,
-    input: &Input<'_>,
+    output: &Output<'_>,
     watch: &EdgeWatch<'_>,
     toggles: u32,
     edge: Edge,
 ) -> Window {
     pcnt.count_edges(edge);
-    let mut window = toggle_all(board, input, watch, toggles);
+    let mut window = toggle_all(board, output, watch, toggles);
     window.live = pcnt.count();
     pcnt.stop();
     window.stopped = pcnt.count();
@@ -392,20 +404,24 @@ fn phase(
 }
 
 /// Move the pad `toggles` times and report what `DIN` did, independently of the counter.
-fn toggle_all(board: &Board, input: &Input<'_>, watch: &EdgeWatch<'_>, toggles: u32) -> Window {
+fn toggle_all(board: &Board, output: &Output<'_>, watch: &EdgeWatch<'_>, toggles: u32) -> Window {
     watch.clear();
     let mut moved = 0u32;
     let mut rising = 0u32;
     let mut falling = 0u32;
-    let mut level = input.is_high();
+    let mut level = output.is_high();
     for i in 0..toggles {
         let up = i % 2 == 1;
-        input.set_pull_up(up);
+        if up {
+            output.off();
+        } else {
+            output.on();
+        }
         // Poll until the pad has actually reached the level the latch asked for. A single sample 500 µs later was
         // measured to miss the last edge of a phase (the software counted 4 changes where the counter saw 5), and the
         // fix is to follow the pad instead of assuming it has finished slewing.
         let mut settle = 0u32;
-        while input.is_high() != up && settle < 200 {
+        while output.is_high() != up && settle < 200 {
             let mut gap = board.delay();
             gap.delay_us(50);
             settle += 1;
@@ -415,7 +431,7 @@ fn toggle_all(board: &Board, input: &Input<'_>, watch: &EdgeWatch<'_>, toggles: 
         // the pad made four rising edges and the counter read zero).
         let mut gap = board.delay();
         gap.delay_us(SPACING_US);
-        let now = input.is_high();
+        let now = output.is_high();
         if now != level {
             moved += 1;
             if now {

@@ -65,6 +65,7 @@ let value = adc.read(Channel::Ch0).unwrap();
 | `Trigger` | enum | — |
 | `arm_single` | fn | Arm the single queue, so that the next trigger converts once. |
 | `disable` | fn | Disable the ADC peripheral This disables the IADC hardware module to save power. |
+| `fifo_count` | fn | How many conversions are waiting in the single-conversion FIFO. |
 | `new` | fn | Creates a new ADC instance # Arguments * `adc` - IADC peripheral instance * `config` - ADC configuration * `clocks` - Frozen clock configuration # Example ```no_run # use efr32mg2x_hal::{adc::{Adc, Config}, clock::{Clocks, ClockConfig, HfxoConfig}, pac}; # let dp = pac::Peripherals::take().unwrap(); # let clocks = Clocks::new(dp.cmu_s, ClockConfig { #     hfxo: None, #     lfxo: None, # }).freeze(); let adc = Adc::new(dp.iadc0_s, Config::default(), &dp.cmu_s); ```. |
 | `read` | fn | Read one single-ended channel, always on **Port A**. |
 | `read_on` | fn | Perform a single ADC conversion on the specified channel This function configures the channel, starts the conversion, waits for completion (with timeout), and returns the result. |

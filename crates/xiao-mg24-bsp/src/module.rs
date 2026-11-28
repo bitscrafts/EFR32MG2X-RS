@@ -80,7 +80,9 @@ impl Module {
     /// The on-board user LED: PA7, active low (writing 0 lights it).
     #[must_use]
     pub fn led(&self) -> Output<'_> {
-        self.board.output_on(Port::A, 7, true)
+        self.board
+            .output_on(Port::A, 7, true)
+            .expect("the pin is free")
     }
 
     /// The IMU's own I2C bus: `SDA = PB2`, `SCL = PB3`.
@@ -99,7 +101,9 @@ impl Module {
     #[cfg(feature = "sense")]
     #[must_use]
     pub fn imu_power(&self) -> Output<'_> {
-        self.board.output_on(Port::D, 5, false)
+        self.board
+            .output_on(Port::D, 5, false)
+            .expect("the pin is free")
     }
 
     /// Power the microphone: PC8 high, PC9 left to the converter, and IADC0 clocked.
@@ -114,7 +118,10 @@ impl Module {
     #[cfg(feature = "sense")]
     pub fn microphone(&self) -> Result<Microphone<'_>, MicError> {
         // PC8: enable, active high. PC9 stays in disabled mode so the ADC owns the pad.
-        self.board.output_on(Port::C, 8, false).on();
+        self.board
+            .output_on(Port::C, 8, false)
+            .expect("the pin is free")
+            .on();
         self.board
             .converter()
             .expect("the converter is handed out once")

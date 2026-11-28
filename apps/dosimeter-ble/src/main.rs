@@ -638,7 +638,10 @@ fn main() -> ! {
     // debugger. Measured both ways on 2026-11-17. Three seconds is long enough not to happen by accident and short
     // enough to be usable with the device in a hand.
     {
-        let button = module.hal().input_on(xiao_mg24_bsp::hal::pin::Port::C, 1);
+        let button = module
+            .hal()
+            .input_on(xiao_mg24_bsp::hal::pin::Port::C, 1)
+            .expect("the button pin is PC1 and nothing else claims it");
         let mut held = 0u32;
         while button.is_low() {
             delay.delay_ms(10);

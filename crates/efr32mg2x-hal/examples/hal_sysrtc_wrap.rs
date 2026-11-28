@@ -121,7 +121,7 @@ fn report(ok: bool, wraps: u32, entries: u32, before: u32, after: u32, delta: u3
 #[entry]
 fn main() -> ! {
     let board = Board::take().unwrap();
-    let led = board.output_on(Port::A, 7, false);
+    let led = board.output_on(Port::A, 7, false).expect("the pin is free");
     let rtc = board.sysrtc().expect("SYSRTC is handed out once");
 
     // Arm the interrupt first, or the wrap happens before anyone is counting it.

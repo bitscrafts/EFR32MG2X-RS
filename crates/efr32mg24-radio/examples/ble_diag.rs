@@ -58,7 +58,7 @@ fn main() -> ! {
     efr32mg24_radio::diag::init();
     let board = Board::take().expect("peripherals taken twice");
     let mut delay = board.delay();
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     let mut ble = match Bluetooth::beacon(&mut delay, "xiao-mg24") {
         Ok(ble) => ble,

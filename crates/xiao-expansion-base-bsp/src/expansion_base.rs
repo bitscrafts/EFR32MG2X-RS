@@ -100,13 +100,19 @@ impl ExpansionBase {
     pub fn led(&self) -> Output<'_> {
         // PA7, active low: the module's LED, reached through the module crate's wiring so
         // there is one place that says which pin it is.
-        self.module.hal().output_on(Port::A, 7, true)
+        self.module
+            .hal()
+            .output_on(Port::A, 7, true)
+            .expect("the pin is free")
     }
 
     /// The user button (PC01, pulled up on the base).
     pub fn button(&self) -> Input<'_> {
         // PC01 on the base, shorted to ground, pulled up.
-        self.module.hal().input_on(Port::C, 1)
+        self.module
+            .hal()
+            .input_on(Port::C, 1)
+            .expect("the pin is free")
     }
 
     /// The piezo buzzer on PC03 (TIMER0 CC0), calibrated and silent.
@@ -147,7 +153,11 @@ impl ExpansionBase {
     /// answer at all, so this is the facade's job and not the driver's.
     pub fn imu(&mut self) -> Result<Lsm6ds3trc<SharedBus<'_, BitBangI2c<'static>>>, ImuError> {
         if !self.imu_powered {
-            self.module.hal().output_on(Port::D, 5, false).on();
+            self.module
+                .hal()
+                .output_on(Port::D, 5, false)
+                .expect("the pin is free")
+                .on();
             // The datasheet's power-up time is 10 ms; the bus tolerates waiting far
             // better than a retry loop.
             cortex_m::asm::delay(400_000);
@@ -168,7 +178,11 @@ impl ExpansionBase {
         &mut self,
     ) -> Result<efr32mg2x_hal::microphone::Microphone<'_>, efr32mg2x_hal::microphone::MicError>
     {
-        self.module.hal().output_on(Port::C, 8, false).on();
+        self.module
+            .hal()
+            .output_on(Port::C, 8, false)
+            .expect("the pin is free")
+            .on();
         // One converter per program: a second `converter()` is a bug in the caller, not a condition this facade can
         // model, so it stops here with the reason instead of returning a second handle to the same IADC0.
         self.module

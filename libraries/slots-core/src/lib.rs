@@ -24,4 +24,4 @@
 #[path = "../../../crates/efr32mg2x-hal/src/cores/slots.rs"]
 mod slots;
 
-pub use slots::{Slot, Slots, Taken, SLOT_COUNT};
+pub use slots::{PinBusy, Pins, Slot, Slots, Taken, SLOT_COUNT};

@@ -169,10 +169,10 @@ fn main() -> ! {
     // pass. Every instrument here does this for the same reason.
     mailbox::invalidate();
     let board = Board::take().unwrap();
-    let led = board.output_on(Port::A, 7, false);
+    let led = board.output_on(Port::A, 7, false).expect("the pin is free");
 
     // The same sequence as the blocking example: power the sensor, wait, route the pins.
-    let _power = board.output_on(Port::D, 5, true);
+    let _power = board.output_on(Port::D, 5, true).expect("the pin is free");
     board.delay().delay_ms(50);
     let _pins = board
         .route_i2c0((Port::B, 3), (Port::B, 2), PinMode::OpenDrainPullUp)

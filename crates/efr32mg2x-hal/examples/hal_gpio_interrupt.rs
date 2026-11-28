@@ -130,10 +130,14 @@ fn main() -> ! {
         },
     };
 
-    let tested = board.input_on(Port::C, TEST_PIN);
-    let counter = board.count_edges(Port::C, TEST_PIN, true, true);
-    let other = board.input_on(Port::A, OTHER_PIN);
-    let other_counter = board.count_edges(Port::A, OTHER_PIN, true, true);
+    let tested = board.input_on(Port::C, TEST_PIN).expect("the pin is free");
+    let counter = board
+        .count_edges(Port::C, TEST_PIN, true, true)
+        .expect("the pin exists");
+    let other = board.input_on(Port::A, OTHER_PIN).expect("the pin is free");
+    let other_counter = board
+        .count_edges(Port::A, OTHER_PIN, true, true)
+        .expect("the pin exists");
 
     // A: armed and undisturbed. The counter must not move on its own.
     counter.arm();

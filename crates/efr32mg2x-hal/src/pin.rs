@@ -246,6 +246,17 @@ impl<'a> Output<'a> {
     }
 
     /// Assert the pin.
+    /// What the pad is actually at, which is not always what this handle last asked for.
+    ///
+    /// An output that reads back is how a caller checks a short to ground, a driver that cannot hold the level, or a
+    /// pad somebody else is also writing -- the last of which the pin claim refuses, but a `USART` or a PRS owner is
+    /// not a GPIO handle and is not covered by it. Reads `DIN`, so it is the pin, not the latch.
+    #[must_use]
+    pub fn is_high(&self) -> bool {
+        read_din(self.gpio, self.port) & self.mask != 0
+    }
+
+    /// Drive the pad to the level this handle calls **on**, which is low when `active_low` was asked for.
     pub fn on(&self) {
         self.set(true);
     }
@@ -320,6 +331,18 @@ impl<'a> Input<'a> {
     }
 }
 
+/// The external-interrupt channel a pin drives, or a refusal.
+///
+/// Split out of [`EdgeWatch::bind`] so it can be tested without a register block: the arithmetic is the part that was
+/// wrong, not the register writes.
+pub(crate) fn channel_for(pin: u8) -> Result<u8, PinError> {
+    if pin < 16 {
+        Ok(pin)
+    } else {
+        Err(PinError(pin))
+    }
+}
+
 /// One GPIO external-interrupt channel, bound to the pin it watches and the edges it reacts to.
 ///
 /// ## What the registers actually say, and why this is written in nibbles
@@ -354,6 +377,19 @@ pub struct EdgeWatch<'a> {
     channel: u8,
 }
 
+/// A pin number this part does not have.
+///
+/// A pin is not a number the caller can supply freely: the registers hold four bits per pin, so an index of 20 shifts
+/// outside its field and rewrites the neighbouring channel's configuration. The refusal is why this type exists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PinError(pub u8);
+
+impl core::fmt::Display for PinError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "pin {} does not exist on this port (0..=15)", self.0)
+    }
+}
+
 /// Offset of `IF` in the GPIO block; the vendor header and the PAC agree on `0x420`.
 const IF_OFFSET: usize = 0x420;
 
@@ -368,9 +404,11 @@ impl<'a> EdgeWatch<'a> {
         pin: u8,
         rising: bool,
         falling: bool,
-    ) -> Self {
-        debug_assert!(pin < 16, "pin index out of range");
-        let channel = pin;
+    ) -> Result<Self, PinError> {
+        // A refusal, not `debug_assert!`: in a release build the assertion is *gone*, and a pin of 20 then computes
+        // `1 << 20` and a shift of `4 * 4` into the wrong register -- silently reconfiguring another channel. The same
+        // defect was fixed in `set_mode` and left here.
+        let channel = channel_for(pin)?;
         let bit = 1u32 << channel;
         let shift = 4 * u32::from(channel % 8);
         let field = 0x3u32 << shift;
@@ -418,7 +456,7 @@ impl<'a> EdgeWatch<'a> {
         if falling {
             merge!(gpio.extifall(), !bit, bit);
         }
-        watch
+        Ok(watch)
     }
 
     /// The external-interrupt channel this watch drives, which is also the PRS `SIGSEL` for `SOURCE = GPIO`.
@@ -500,5 +538,23 @@ mod tests {
     fn pin_20_is_refused_instead_of_landing_on_pa12() {
         // The defect this pins: 20 % 8 == 4, so the old unchecked arithmetic wrote PA12's field.
         mode_shift(20);
+    }
+}
+
+#[cfg(test)]
+mod edge_tests {
+    use super::*;
+
+    /// A pin outside 0..=15 is refused, and the boundary is the boundary: 15 is a pin, 16 is not.
+    ///
+    /// The arithmetic this guards is `1 << pin` and a four-bit field at `4 * pin`. With `pin = 20` those write into the
+    /// next channel's field -- in a release build, silently, because the check used to be a `debug_assert!`, which a
+    /// release build does not have.
+    #[test]
+    fn an_edge_channel_needs_a_pin_that_exists() {
+        assert_eq!(channel_for(20), Err(PinError(20)));
+        assert_eq!(channel_for(16), Err(PinError(16)));
+        assert_eq!(channel_for(15), Ok(15));
+        assert_eq!(channel_for(0), Ok(0));
     }
 }

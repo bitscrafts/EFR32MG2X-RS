@@ -59,7 +59,7 @@ fn push_dec(out: &mut [u8], mut at: usize, mut value: u32) -> usize {
 fn main() -> ! {
     let mut board = Board::take().expect("peripherals taken twice");
     let mut delay = board.delay();
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     // Six out-parameters: major, minor, patch, build, bootloader version, and a build hash. All
     // are written by the stack; each is a local, so nothing can alias.

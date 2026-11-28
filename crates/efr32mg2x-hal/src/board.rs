@@ -37,6 +37,7 @@ pub struct Board {
     sysclk_hz: core::cell::Cell<u32>,
     /// Which peripherals have been handed out. See [`Handout`] for what this can and cannot enforce.
     slots: core::cell::Cell<crate::cores::slots::Slots>,
+    pins: core::cell::Cell<crate::cores::slots::Pins>,
 }
 
 /// Why a peripheral was not handed out.
@@ -71,6 +72,7 @@ impl Board {
             // Reset brings the part up on HFRCO at 19 MHz; `boost` is the only thing here that moves it.
             sysclk_hz: core::cell::Cell::new(crate::clock::DEFAULT_SYSCLK_HZ),
             slots: core::cell::Cell::new(crate::cores::slots::Slots::new()),
+            pins: core::cell::Cell::new(crate::cores::slots::Pins::new()),
         })
     }
 
@@ -83,6 +85,27 @@ impl Board {
         let mut table = self.slots.get();
         table.claim(slot)?;
         self.slots.set(table);
+        Ok(())
+    }
+
+    /// Claim one pad for a GPIO handle, or refuse because somebody else drives it.
+    ///
+    /// The claim is **for the life of the program**: the handle does not give it back, because a handle on this part
+    /// holds nothing but the register block and giving it back would mean a board reference inside every `Output` and
+    /// `Input`, which is a lifetime through every example in the crate. A pin claimed once and never released is what a
+    /// firmware wants anyway.
+    ///
+    /// Separate from [`Self::claim`] because it is a different table: a peripheral slot is about blocks, a pin is about
+    /// pads, and a pad can legitimately be a `USART` line and a GPIO at once -- what cannot happen is two `Output`s on
+    /// one pad, where neither can see the other's writes.
+    fn claim_pin(
+        &self,
+        port: crate::pin::Port,
+        pin: u8,
+    ) -> Result<(), crate::cores::slots::PinBusy> {
+        let mut table = self.pins.get();
+        table.claim(crate::route::port_number(port), pin)?;
+        self.pins.set(table);
         Ok(())
     }
 
@@ -1412,13 +1435,24 @@ impl Board {
         port: crate::pin::Port,
         pin: u8,
         active_low: bool,
-    ) -> crate::pin::Output<'_> {
-        crate::pin::Output::new(&self.dp.gpio_s, port, pin, active_low)
+    ) -> Result<crate::pin::Output<'_>, crate::cores::slots::PinBusy> {
+        self.claim_pin(port, pin)?;
+        Ok(crate::pin::Output::new(
+            &self.dp.gpio_s,
+            port,
+            pin,
+            active_low,
+        ))
     }
 
     /// An input with the internal pull-up on the pin the caller names.
-    pub fn input_on(&self, port: crate::pin::Port, pin: u8) -> crate::pin::Input<'_> {
-        crate::pin::Input::with_pull_up(&self.dp.gpio_s, port, pin)
+    pub fn input_on(
+        &self,
+        port: crate::pin::Port,
+        pin: u8,
+    ) -> Result<crate::pin::Input<'_>, crate::cores::slots::PinBusy> {
+        self.claim_pin(port, pin)?;
+        Ok(crate::pin::Input::with_pull_up(&self.dp.gpio_s, port, pin))
     }
 
     /// Point an external-interrupt channel at `port`/`pin` and have it react to the edges named.
@@ -1436,7 +1470,7 @@ impl Board {
         pin: u8,
         rising: bool,
         falling: bool,
-    ) -> crate::pin::EdgeWatch<'_> {
+    ) -> Result<crate::pin::EdgeWatch<'_>, crate::pin::PinError> {
         crate::pin::EdgeWatch::bind(&self.dp.gpio_s, port, pin, rising, falling)
     }
 
@@ -1451,13 +1485,9 @@ impl Board {
         pin: u8,
         rising: bool,
         falling: bool,
-    ) -> crate::extint::EdgeCounter<'_> {
-        crate::extint::EdgeCounter::new(crate::pin::EdgeWatch::bind(
-            &self.dp.gpio_s,
-            port,
-            pin,
-            rising,
-            falling,
+    ) -> Result<crate::extint::EdgeCounter<'_>, crate::pin::PinError> {
+        Ok(crate::extint::EdgeCounter::new(
+            crate::pin::EdgeWatch::bind(&self.dp.gpio_s, port, pin, rising, falling)?,
         ))
     }
 
@@ -1520,25 +1550,9 @@ impl Board {
         // The analog bus comes first: PC9 is an odd-numbered pin, and an odd pin does not reach ADC0 without it.
         self.allocate_odd_cd_bus();
 
-        self.dp
-            .cmu_s
-            .clken0()
-            .modify(|_r, w| w.iadc0().set_bit().hfrcoem23().set_bit());
-        self.dp
-            .hfrcoem23_s
-            .ctrl()
-            .modify(|_r, w| w.forceen().set_bit());
-        let mut spin = 0u32;
-        while !self.dp.hfrcoem23_s.status().read().rdy().bit_is_set() {
-            spin += 1;
-            if spin > 1_000_000 {
-                break;
-            }
-        }
-        self.dp
-            .cmu_s
-            .iadcclkctrl()
-            .modify(|_r, w| w.clksel().hfrcoem23());
+        self.dp.cmu_s.clken0().modify(|_r, w| w.iadc0().set_bit());
+        // One copy of the wait, and it refuses: this path used to have its own inline version that gave up silently.
+        self.run_hfrcoem23()?;
         // SAFETY: the converter lives at a fixed address for the life of the program, so a `'static` view is literally
         // true -- the same argument `gpio_static` makes. The address is the one the PAC gives for IADC0.
         const IADC0_BASE: usize = 0x4900_4000;
@@ -1557,7 +1571,7 @@ impl Board {
     pub fn adc(&self, config: crate::adc::Config) -> Result<crate::adc::Adc, Handout<()>> {
         self.claim(crate::cores::slots::Slot::Adc)
             .map_err(Handout::Taken)?;
-        self.run_hfrcoem23();
+        self.run_hfrcoem23()?;
         // SAFETY: the board owns `Peripherals`; the ADC is handed out through it, so no caller can reach it another way.
         Ok(crate::adc::Adc::new(
             unsafe { pac::Iadc0S::steal() },
@@ -1567,7 +1581,12 @@ impl Board {
     }
 
     /// Force HFRCOEM23 on and wait for it, then point `IADCCLK` at it.
-    fn run_hfrcoem23(&self) {
+    /// Start the oscillator the IADC counts, and **say whether it started**.
+    ///
+    /// The wait was bounded and its result thrown away: after a million polls the function returned anyway and the
+    /// IADC clock was pointed at an oscillator that was not running, which on this part faults on the first `CTRL`
+    /// write (`0x49004008`, measured 2026-11-15). A refusal the caller can see is worth more than a fault it cannot.
+    fn run_hfrcoem23(&self) -> Result<(), Handout<()>> {
         self.dp
             .cmu_s
             .clken0()
@@ -1578,15 +1597,18 @@ impl Board {
             .modify(|_r, w| w.forceen().set_bit());
         let mut spin = 0u32;
         while !self.dp.hfrcoem23_s.status().read().rdy().bit_is_set() {
+            // 1 000 000 polls is a few tens of milliseconds: an oscillator that has not come up by then is not coming
+            // up, and the difference between "slow" and "not there" is not one this driver can act on.
             spin += 1;
             if spin > 1_000_000 {
-                break;
+                return Err(Handout::Driver(()));
             }
         }
         self.dp
             .cmu_s
             .iadcclkctrl()
             .modify(|_r, w| w.clksel().hfrcoem23());
+        Ok(())
     }
 }
 

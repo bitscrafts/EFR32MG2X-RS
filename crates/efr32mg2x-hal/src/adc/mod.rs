@@ -247,7 +247,21 @@ impl Adc {
                 return Err(Error::Timeout);
             }
         }
-        Ok(self.adc.singledata().read().data().bits() as u16)
+        // Read the **FIFO**, not `SINGLEDATA`. `SINGLEDATA` mirrors the head of the single-conversion FIFO without
+        // popping it, so a second read returns the first conversion again -- and a caller scanning a channel would
+        // read the same value for ever while believing each read was new. `FIFODATA` is the read that pops.
+        Ok(self.adc.singlefifodata().read().bits() as u16)
+    }
+
+    /// How many conversions are waiting in the single-conversion FIFO.
+    ///
+    /// The number that distinguishes a read which pops from a read which only looks: `SINGLEDATA` mirrors the head of
+    /// the FIFO and leaves the count where it was, `SINGLEFIFODATA` removes it. A product that needs to know whether
+    /// it is falling behind on its own conversions reads this; `examples/hal_adc_fifo.rs` uses it to prove that
+    /// `read_on` pops.
+    #[inline]
+    pub fn fifo_count(&mut self) -> u8 {
+        self.adc.singlefifostat().read().fiforeadcnt().bits()
     }
 
     /// Read one single-ended channel, always on **Port A**.

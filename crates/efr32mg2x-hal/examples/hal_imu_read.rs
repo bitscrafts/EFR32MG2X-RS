@@ -81,7 +81,7 @@ fn main() -> ! {
     let mut delay = board.delay();
 
     // Power first, talk after: the gate is not optional.
-    let power = board.output_on(Port::D, 5, false);
+    let power = board.output_on(Port::D, 5, false).expect("the pin is free");
     power.on();
     delay.delay_ms(4);
     mailbox::info(b"imu: power on");

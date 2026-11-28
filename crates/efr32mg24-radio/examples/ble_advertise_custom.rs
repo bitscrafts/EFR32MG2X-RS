@@ -86,7 +86,7 @@ fn push_dec(out: &mut [u8], mut at: usize, mut value: u32) -> usize {
 fn main() -> ! {
     let board = Board::take().expect("peripherals taken twice");
     let mut delay = board.delay();
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     // The cycle counter gives the uptime the frame carries. Started before the stack boots so the
     // number means "since power on", not "since advertising started".

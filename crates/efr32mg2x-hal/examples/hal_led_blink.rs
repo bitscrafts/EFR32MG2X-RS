@@ -39,7 +39,7 @@ fn main() -> ! {
     let mut delay = board.delay();
 
     // PA7, active low: the same two facts `module_led_blink` hides behind the facade.
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     mailbox::write(
         mailbox::Status::Pass,

@@ -86,17 +86,20 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - `Board::dma()` hands the controller out, with its slot and its clock gate, and `examples/hal_dma_irq.rs` now runs entirely through the board instead of `Dma::take()` on the raw peripherals.
 - done when: `dmairq: ok=1 n=2047 am=2047 irq=1 sp=1 tk=0 g=1 ad=1 af=0 cm=2047 cirq=0 csp=6 ctk=6 cg=0 cd=0 cf=1` -- the same numbers as before the change, with the copy, the gate and the control all intact.
 
-### R11 -- OPEN
+### R11 -- CLOSED (commit before this line's)
 
 - review: 8
-- The clock check is a bounded wait whose result is thrown away.
-- done when: `Board::adc(...)` returns an error if the IADC clock is not running at the moment it hands the peripheral out; the instrument shows the refusal.
+- closed by: the commit that carries this line's predecessor
+- The wait for HFRCOEM23 was bounded and its result thrown away, and the IADC clock was then pointed at it anyway -- which on this part faults on the first `CTRL` write (`0x49004008`). It returns a result now, and both hand-outs (`adc`, `converter`) propagate it; the two copies of that wait became one.
+- done when: both paths still measure what they did (`adcgpio: ... up=4 off=0`, `mic: dez leituras de um segundo`, PASS). **Not proven**: the refusal is not drivable on this bench -- HFRCOEM23 comes up every time -- so the evidence is the type plus the bounded loop, written down rather than dressed up.
 
-### R12 -- OPEN
+### R12 -- CLOSED for finding 14 (this commit); 13 still open
 
 - review: 13, 14
-- `read_on` returns `SINGLEDATA` without popping, so the next read can return the previous conversion. `Copy` lets a converter skip the claim table.
-- done when: `Adc::read_on` pops the FIFO; a board instrument reads the same channel twice and gets two conversions. `Converter` is no longer `Copy` (or its claim table is `#[must_use]`-level).
+- closed by: the commit that carries this line
+- `read_on` read `SINGLEDATA`, which mirrors the head of the single-conversion FIFO without popping it: a second read returned the first conversion, for ever. It reads `SINGLEFIFODATA` now, which pops.
+- done when: `adcfifo: ok=1 popped=1 again=1` -- the FIFO count is 0 after the read, twice. The control, the same instrument against `SINGLEDATA`, reads `popped=0 again=0`: the FIFO stays full and every read is the same conversion.
+- **Open**: finding 13 (`Converter` is `Copy`, so a copy can skip the claim table) is a separate change and stays in this row until it is done.
 
 ### R13 -- OPEN
 

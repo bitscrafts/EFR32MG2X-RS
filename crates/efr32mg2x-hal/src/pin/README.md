@@ -22,6 +22,7 @@ PC04, PD5 and PA7 in its own board module.
 | `Input` | struct | An input pin with the internal pull-up enabled. |
 | `Output` | struct | A push-pull output pin with a polarity. |
 | `PUSH_PULL` | const | Push-pull output. |
+| `PinError` | struct | A pin number this part does not have. |
 | `Port` | enum | — |
 | `WIRED_AND` | const | Open-drain output: pulls low, releases high; the pull-up brings it back. |
 | `channel` | fn | The external-interrupt channel this watch drives, which is also the PRS `SIGSEL` for `SOURCE = GPIO`. |

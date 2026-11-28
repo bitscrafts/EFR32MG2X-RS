@@ -58,13 +58,16 @@ fn main() -> ! {
             cortex_m::asm::nop();
         },
     };
-    let led = board.output_on(Port::A, 7, true);
+    let led = board.output_on(Port::A, 7, true).expect("the pin is free");
 
     // Wiring first: without this the IMU is invisible on the bus, and it needs
     // time to come up after the rail settles (Seeed's sketch does not show a
     // delay, but the datasheet's power-up time is ~10 ms and the bus tolerates
     // waiting far better than a retry loop here).
-    board.output_on(Port::D, 5, false).on();
+    board
+        .output_on(Port::D, 5, false)
+        .expect("the pin is free")
+        .on();
     cortex_m::asm::delay(4_000_000);
 
     let bus = RefCell::new(board.i2c_on(Bus::new(Port::B, 1 << 2, 1 << 3)));
