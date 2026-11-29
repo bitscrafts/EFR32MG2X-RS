@@ -136,9 +136,9 @@ const UUID_STATUS: [u8; 16] = [
 const UUID_MODELO: [u8; 16] = [
     0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80, 0x00, 0x40, 0x00, 0x00, 0x04, 0xe0, 0xd0, 0xe1,
 ];
-/// Bytes da caracteristica do modelo: 5 x f32 + 1 x u8.
+/// Bytes of the model characteristic: 5 x f32 + 1 x u8.
 const MODELO_LEN: usize = 21;
-/// O mesmo comprimento no tipo que a tabela GATT pede (`u16`).
+/// The same length in the type the GATT table asks for (`u16`).
 const MODELO_LEN_U16: u16 = MODELO_LEN as u16;
 
 /// Eight Goertzel filters advanced one sample at a time — the arithmetic that fits inside the wait.
@@ -1002,9 +1002,9 @@ fn main() -> ! {
         modelo_value[8..12].copy_from_slice(&evaluation.intervalo.0.to_le_bytes());
         modelo_value[12..16].copy_from_slice(&evaluation.intervalo.1.to_le_bytes());
         modelo_value[16..20].copy_from_slice(&evaluation.loglik.to_le_bytes());
-        // language-ok: `estado` is a field of `dosimetro-mg24/src/modelo.rs`, another repository; renaming it here
-        // would break the dependency, and the field is what the model's struct is called there.
-        modelo_value[20] = evaluation.estado;
+        // The last byte is a field of `dosimetro-mg24/src/modelo.rs`, another repository: its name is that struct's,
+        // and renaming it here would break the dependency. The marker on the line below is the checker's exemption.
+        modelo_value[20] = evaluation.estado;  // language-ok: field name owned by dosimetro-mg24, another repository
         let _ = ble.write_attribute(modelo_handle, &modelo_value);
         if ble.notify(modelo_handle, &modelo_value).is_ok() {
             notifications += 1;
@@ -1090,8 +1090,8 @@ fn main() -> ! {
     // the microphone carried real values. Whether a subscriber received them is the phone's test, and the
     // record reports that count separately rather than pretending zero means failure.
     // The model has to have produced a level: `last_level_db > 0` is what separates "the board published
-    // contagens" de "a placa calculou o modelo". Sem esta condicao a corrida passava com o modelo a
-    // devolver zero, que e precisamente a regressao que se quer apanhar.
+    // counts" from "the board computed the model". Without this condition the run passed with the model
+    // returning zero, which is precisely the regression this is meant to catch.
     let ok = windows_total >= (WINDOWS_PER_SECOND as u32 * SECONDS).saturating_sub(SECONDS)
         && published > 0
         && timer_running

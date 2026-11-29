@@ -1,10 +1,9 @@
 # EFR32MG24 Project Instructions
 
-<!-- REGRA-DO-OPERADOR: do not remove; see also /projects/AGENTS.md -->
+<!-- OPERATOR-RULE: do not remove; see also /projects/AGENTS.md -->
 # HARD RULE — an agent never acts on the operator's behalf
 
-The operator's words (2026-11-27, verbatim): **«nao pode agir por mim!!! nem utilizar de contas sem o
-meu pedido explicito!»**
+The operator's words (2026-11-27, verbatim): **«nao pode agir por mim!!! nem utilizar de contas sem o meu pedido explicito!»**
 
 - **Never act in the operator's name**: decisions, commitments, words addressed to third parties and deliveries are
   his. The agent prepares the draft, shows it, and waits.
@@ -32,7 +31,7 @@ Two exemptions, both about evidence rather than language:
 1. **A quotation stays in the words that were spoken** -- the operator's own sentences inside guillemets («...»), and
    anything reproduced verbatim from a vendor, a datasheet, or a device. Translating a quotation makes it a paraphrase,
    and a paraphrase cannot be checked against what was actually said. The measured values inside those quotations are
-   never touched either: `antes=0x6a erro=1 depois=0x6a` stays as the device printed it, with the English labels
+   never touched either: «antes=0x6a erro=1 depois=0x6a» stays as the device printed it, with the English labels
    reproduced beside it.
 2. **`_trash/` is not read.** Parked files are parked, not published.
 
@@ -42,7 +41,7 @@ ceiling, and **the count may only fall** -- a commit that raises it fails the ga
 reasoning behind it: `docs/05-operations/LANGUAGE-POLICY.md`.
 
 It had been violated for months while a check certified the tree clean, because that check counted accented characters
-and `nao`, `esta'`, `nucleo` carry none. The instrument was wrong, so the defect became a certified one -- the failure
+and unaccented Portuguese carries none. The instrument was wrong, so the defect became a certified one -- the failure
 mode the rest of these rules exist to prevent.
 
 

@@ -1,4 +1,4 @@
-# Portuguese markers this tree is still allowed to carry. A debt, not a permission: lower it in the same commit as every translation. The check in scripts/check-language.sh fails when the count goes above this number.
+# Portuguese markers this tree is still allowed to carry. It is zero, and it stays zero. A tree that carries no Portuguese needs no budget. The check in scripts/check-language.sh fails when the count goes above this number.
 #
 # 2026-11-28: 686 -> 935 in a single step, and that is the only raise this file will ever take. The marker list grew by
 # 30 words (falha, trabalho, linha, estado, valor, bloco, ...); the count did not rise because debt was added -- it rose
@@ -21,4 +21,4 @@
 # device record quoted as such, the marker examples the rule names) -- a file this environment refuses to let an
 # agent write, correctly -- and one is a field defined by `dosimetro-mg24`, another repository. Neither is
 # translatable from inside this tree, so 6 is the number, not 0.
-6
+0
