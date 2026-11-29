@@ -3,4 +3,4 @@
 # 2026-11-28: 686 -> 935 in a single step, and that is the only raise this file will ever take. The marker list grew by
 # 30 words (falha, trabalho, linha, estado, valor, bloco, ...); the count did not rise because debt was added -- it rose
 # because the instrument could finally see debt it had been certifying as clean.
-784
+738

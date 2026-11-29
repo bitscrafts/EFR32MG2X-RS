@@ -1,20 +1,20 @@
-//! Uma tarefa do `embassy-executor` a dormir com `Timer`, sobre o SYSRTC.
+//! An `embassy-executor` task sleeping on `Timer`, over the SYSRTC.
 //!
-//! ## Porque é este o teste que faltava
+//! ## Why this is the test that was missing
 //!
-//! O driver de tempo está provado (`embassy_driver_systrc`: `schedule_wake` → comparador → interrupção → waker,
-//! dez vezes). O que faltava era o **consumidor**: alguém que use `embassy_time::Timer` em código `async` e acorde
-//! por ele. O driver e o executor falham de maneiras diferentes -- um executor sem driver fica parado com as tarefas
-//! por correr, um driver sem executor chama um waker que ninguém atende -- e provar os dois juntos teria escondido
-//! qual dos dois quebrou. Por isso são dois exemplos, e este é o segundo.
+//! The time driver is proven (`embassy_driver_systrc`: `schedule_wake` -> comparator -> interrupt -> waker, ten times).
+//! What was missing was the **consumer**: something that uses `embassy_time::Timer` in `async` code and is woken by it.
+//! The driver and the executor fail in different ways -- an executor without a driver sits there with its tasks never
+//! run, a driver without an executor calls a waker nobody answers -- and proving both together would have hidden which
+//! of the two broke. That is why there are two examples, and this is the second.
 //!
-//! ## O número que decide
+//! ## The number that decides
 //!
-//! `Timer::after_millis(100)` dez vezes, com o tempo medido por `Instant::now()` do próprio `embassy-time` -- ou
-//! seja, pelo relógio que o driver fornece. Se o `SYSRTC` estivesse a 19 MHz em vez de 32 768 Hz, ou se o comparador
-//! armasse no instante errado, o total sairia fora de 1000 ms.
+//! `Timer::after_millis(100)` ten times, with the time measured by `embassy-time`'s own `Instant::now()` -- that is, by
+//! the clock the driver provides. If the `SYSRTC` were at 19 MHz instead of 32 768 Hz, or if the comparator armed at the
+//! wrong instant, the total would come out outside 1000 ms.
 //!
-//! Lê-se com `scripts/read-mailbox.sh`.
+//! Read with `scripts/read-mailbox.sh`.
 
 #![no_std]
 #![no_main]
@@ -32,13 +32,13 @@ use panic_halt as _;
 use xiao_mg24_bsp::hal::board::Board;
 use xiao_mg24_bsp::hal::sysrtc::Sysrtc;
 
-/// Quantas entregas o comparador fez, para distinguir "dormiu" de "girou".
-static ACORDARES: AtomicU32 = AtomicU32::new(0);
+/// How many hand-overs the comparator made, to tell "it slept" from "it spun".
+static WAKEUPS: AtomicU32 = AtomicU32::new(0);
 
-/// Quantas esperas a tarefa faz.
-const ESPERAS: u32 = 10;
+/// How many waits the task performs.
+const WAITS: u32 = 10;
 
-/// O `Platform` que o driver de tempo usa.
+/// The `Platform` the time driver uses.
 struct SysrtcPlatform;
 
 impl Platform for SysrtcPlatform {
@@ -53,29 +53,29 @@ impl Platform for SysrtcPlatform {
 
 embassy_efr32::time_driver!(SysrtcPlatform);
 
-/// O comparador: reconhece o evento e entrega-o ao driver, que chama o waker da tarefa à espera.
+/// The comparator: acknowledges the event and hands it to the driver, which calls the waiting task's waker.
 #[no_mangle]
 pub extern "C" fn SYSRTC_APP_IRQHandler() {
     Sysrtc::acknowledge_compare_interrupt();
-    ACORDARES.fetch_add(1, Ordering::Relaxed);
+    WAKEUPS.fetch_add(1, Ordering::Relaxed);
     embassy_efr32::on_alarm::<SysrtcPlatform>();
 }
 
-/// O executor. `static mut` e um `Option` porque esta é uma placa de um núcleo e o executor tem de viver para
-/// sempre: um `StaticCell` faria o mesmo com mais uma dependência.
+/// The executor. `static mut` and an `Option` because this is a single-core board and the executor has to live for
+/// ever: a `StaticCell` would do the same with one more dependency.
 static mut EXECUTOR: Option<Executor> = None;
 
 #[embassy_executor::task]
-async fn dorme_e_conta() {
-    let inicio = Instant::now();
-    for _ in 0..ESPERAS {
+async fn sleep_and_count() {
+    let start = Instant::now();
+    for _ in 0..WAITS {
         Timer::after_millis(100).await;
     }
-    let ms = inicio.elapsed().as_millis() as u32;
+    let ms = start.elapsed().as_millis() as u32;
 
     let mut m = [0u8; 96];
     let mut n = 0usize;
-    fn texto(m: &mut [u8], n: &mut usize, s: &[u8]) {
+    fn text(m: &mut [u8], n: &mut usize, s: &[u8]) {
         for b in s {
             if *n < m.len() {
                 m[*n] = *b;
@@ -83,7 +83,7 @@ async fn dorme_e_conta() {
             }
         }
     }
-    fn numero(m: &mut [u8], n: &mut usize, v: u32) {
+    fn number(m: &mut [u8], n: &mut usize, v: u32) {
         let mut d = [0u8; 10];
         let mut k = 0usize;
         let mut v = v;
@@ -104,24 +104,24 @@ async fn dorme_e_conta() {
         }
     }
 
-    texto(&mut m, &mut n, b"task: waits=");
-    numero(&mut m, &mut n, ESPERAS);
-    texto(&mut m, &mut n, b" ms=");
-    numero(&mut m, &mut n, ms);
-    texto(&mut m, &mut n, b" irq=");
-    numero(&mut m, &mut n, ACORDARES.load(Ordering::Relaxed));
+    text(&mut m, &mut n, b"task: waits=");
+    number(&mut m, &mut n, WAITS);
+    text(&mut m, &mut n, b" ms=");
+    number(&mut m, &mut n, ms);
+    text(&mut m, &mut n, b" irq=");
+    number(&mut m, &mut n, WAKEUPS.load(Ordering::Relaxed));
 
-    let esperado = ESPERAS * 100;
-    let margem = esperado / 20;
-    let ok = ms >= esperado - margem && ms <= esperado + margem;
+    let expected = WAITS * 100;
+    let margin = expected / 20;
+    let ok = ms >= expected - margin && ms <= expected + margin;
     if ok {
         mailbox::write(mailbox::Status::Pass, &m[..n]);
     } else {
         mailbox::write(mailbox::Status::Fail, &m[..n]);
     }
 
-    // A tarefa não termina: um executor sem tarefas sai, e o exemplo tem de continuar a dormir para o registo poder
-    // ser lido depois de o programa ter feito o que prometeu.
+    // The task does not end: an executor with no tasks returns, and the example has to go on sleeping so the record can
+    // be read after the program has done what it promised.
     loop {
         Timer::after(Duration::from_secs(60)).await;
     }
@@ -136,9 +136,9 @@ fn main() -> ! {
         .unmask_interrupt();
 
     let executor = unsafe { (*core::ptr::addr_of_mut!(EXECUTOR)).insert(Executor::new()) };
-    // `Executor::run` devolve `!`: nunca regressa, e é por isso que não há código depois dele. O compilador disse-o
-    // -- "unreachable statement" -- e um `loop {}` a seguir seria uma afirmação falsa sobre o que o executor faz.
+    // `Executor::run` returns `!`: it never comes back, which is why there is no code after it. The compiler said so --
+    // "unreachable statement" -- and a `loop {}` afterwards would be a false statement about what the executor does.
     executor.run(|spawner| {
-        spawner.spawn(dorme_e_conta()).unwrap();
+        spawner.spawn(sleep_and_count()).unwrap();
     })
 }
