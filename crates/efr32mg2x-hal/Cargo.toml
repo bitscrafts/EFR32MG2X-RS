@@ -17,7 +17,10 @@ keywords = ["arm", "cortex-m", "efr32", "silabs", "embedded-hal"]
 categories = ["embedded", "hardware-support", "no-std"]
 
 [dependencies]
-efr32mg2x-pac = { path = "../efr32mg2x-pac", version = "0.1.1" }
+# `default-features = false` is what makes this crate's `mg24` feature real. Without it the PAC's own default
+# feature pulled the device in regardless, so setting `default = []` here changed nothing and the tree compiled a
+# register map the caller had asked not to have (measured 2026-11-29: `--no-default-features` built, rc 0).
+efr32mg2x-pac = { path = "../efr32mg2x-pac", version = "0.1.1", default-features = false }
 # No `critical-section-single-core` here. That feature names a *provider* of the critical-section API, and a library
 # that selects one for its users takes the choice away from them: an application with an RTOS, or with TrustZone
 # splitting the two worlds, brings its own provider and would hit duplicate symbols at link time. The HAL needs
@@ -42,7 +45,11 @@ default = ["mg24"]
 defmt = ["dep:defmt"]
 # The device, forwarded to the PAC. Turning it off without naming another one fails to compile inside the PAC, which is
 # where the register map lives -- no second guard is needed here.
-mg24 = ["efr32mg2x-pac/mg24"]
+# The PAC's `Peripherals::take()` is generated only with its `critical-section` feature -- without it `take()`
+# returns the struct, not an `Option`, and every `?` on it stops compiling (measured 2026-11-29: E0599 at
+# `board.rs:61` and `dma/mod.rs:161`). That feature is the PAC's own singleton guard, not a provider: who
+# implements critical sections is still the application's decision, which is why this crate never selects one.
+mg24 = ["efr32mg2x-pac/mg24", "efr32mg2x-pac/critical-section"]
 rt = ["efr32mg2x-pac/rt", "cortex-m-rt"]
 # Hooks that exist only so an instrument can reach a path public API deliberately does not offer -- today the
 # transmit timeout, which needs a block whose clock is off. Never enable this in a product: it defeats the guard that

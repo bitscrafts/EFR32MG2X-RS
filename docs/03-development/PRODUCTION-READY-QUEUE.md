@@ -283,11 +283,23 @@ the bench interleaves two contexts there -- and the entry says so.
 - The `proven`/`absent` tables miss what a product reader needs, and `CLAUDE.md` claims a microphone stream the driver does not implement.
 - done when: The README's tables state, per module, what is measured on the board and what is not; the LDMA/microphone claim is removed or made true.
 
-### R23 -- OPEN
+### R23 -- HALF CLOSED 2026-11-29: the `mg24` feature is real now; the second `device.x` is not
 
 - review: 27, 28
-- The `mg24` feature cannot be turned off and the manifest says the opposite; the PAC imposes the linker layout and the HAL ships a second copy.
-- done when: Turning `mg24` off still builds (or the manifest says why it cannot); the HAL does not carry a second `device.x`.
+- **First half, closed by the commit that carries this line.** The HAL depended on the PAC without
+  `default-features = false`, so `default = []` changed nothing: the PAC's own default pulled the device in regardless.
+  Measured before the change: `cargo build --no-default-features` returned **rc 0**, i.e. the crate handed out a
+  register map the caller had asked not to have. After: `mg24` on builds (rc 0); `mg24` off fails **inside the PAC, with
+  the PAC's own message** -- `error: enable a device feature: mg24 (EFR32MG24B220F1536IM48)` -- which is the refusal the
+  manifest had been claiming all along.
+  - The same measurement found what the dependency was hiding: the PAC's `Peripherals::take()` is generated **only** with
+    the PAC's `critical-section` feature, and without it `take()` returns the struct instead of an `Option`, so
+    `board.rs:61` and `dma/mod.rs:161` stop compiling (E0599). `mg24` now forwards that feature. It is the PAC's
+    singleton guard, not a provider: who implements critical sections is still the application's decision.
+- **Still open, the second half**: `crates/efr32mg2x-hal/device.x` (with its own `build.rs` that copies it into
+  `OUT_DIR`) duplicates `crates/efr32mg2x-pac/device.x`. The HAL must not ship a second linker layout.
+- done when: `mg24` off still builds, or the manifest says why it cannot (done: it cannot, and the PAC says so); and the
+  HAL does not carry a second `device.x`.
 
 ### R24 -- CLOSED for `Display`, 2026-11-28 (the wording is a follow-up)
 
