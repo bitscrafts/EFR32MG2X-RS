@@ -649,3 +649,19 @@ does not exist. Read the README and the `docs/` that ship inside the package, th
 **Current Phase**: Phase D2 on hardware -- radio and GATT verified, BME680 on a phone; D2f pairing and D2g gas open
 **Current Status**: 35 HAL modules + RAIL FFI + Bluetooth stack + XiaoBle BSP + microphone driver
 **Next Milestone**: Phase D3 (Zigbee 3.0) or Phase E (Application Development)
+
+## Commit discipline -- one commit in flight, and never `git add -A`
+
+Measured 2026-11-29: three commits in a row reported "nothing to commit" because `git add -A` in an earlier commit had
+already staged the work, so the second commit's message described a different set of files than it carried; `ff1b935` ends
+up holding the `bus` and `dma` splits, `pin/traits.rs`, four templates, a new check and its gate step, while its message
+talks about two of them.
+
+- **One commit at a time.** A gate reads the tree; a second commit started while the first gate runs commits whatever the
+  first one left staged, and the two messages become guesses.
+- **Stage by path.** `git add crates/... scripts/... docs/...` names what the message is about. `git add -A` cannot be
+  verified against the message, so it silently widens the commit.
+- **No `-F <file>` from an earlier commit.** A message file that already exists makes `commit -F file || commit -m "..."`
+  take the first branch, and the wrong text lands with a green gate.
+- Before pushing, read `git show --stat HEAD` and check that the file list matches the message. If it does not, the commit
+  is wrong even though the gate is green.

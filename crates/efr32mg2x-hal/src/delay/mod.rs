@@ -1,25 +1,24 @@
-//! Delay implementation using SysTick
+//! delay: SysTick, the one counter every Cortex-M has, turned into waits a driver can call.
 //!
-//! This module provides blocking delay functions using the ARM Cortex-M SysTick timer.
+//! ## What it is
 //!
-//! # Examples
+//! A millisecond, microsecond and nanosecond wait on SysTick. It is the counter a driver reaches for when a sensor asks
+//! for time between two register writes, and it is deliberately not a clock: a wait consumes the counter, and anything
+//! that needs to know the time reads `sysrtc` instead.
 //!
-//! ```no_run
-//! use efr32mg2x_hal::{clock::Clocks, delay::Delay, pac};
-//! use embedded_hal::delay::DelayNs;
+//! ## What it guarantees
 //!
-//! let cp = cortex_m::Peripherals::take().unwrap();
-//! let dp = pac::Peripherals::take().unwrap();
+//! A wait is never shorter than asked and never more than about one tick longer; the reload arithmetic is done once in
+//! `new` and reused, so a hundred microseconds cost a hundred microseconds rather than a division each.
 //!
-//! let clocks = Clocks::new(dp.CMU_NS, Default::default()).freeze();
-//! let mut delay = Delay::new(cp.SYST, &clocks);
+//! ## What it does not do
 //!
-//! // Delay for 1 second
-//! delay.delay_ms(1000);
+//! It does not sleep the core: a wait is a busy loop, and a product that wants the core idle uses `sleep` or `emu`. It
+//! does not survive being lent to another owner while counting, which is why `free` returns the peripheral.
 //!
-//! // Delay for 100 microseconds
-//! delay.delay_us(100);
-//! ```
+//! ## The registers it touches
+//!
+//! `SYST_CSR`, `SYST_RVR` and `SYST_CVR` only, and nothing else in the core peripheral block.
 
 use cortex_m::peripheral::syst::SystClkSource;
 use cortex_m::peripheral::SYST;
