@@ -53,7 +53,7 @@ ecosystem avoided exactly the edge this repository has.
 36.4 h counter wrap) and `WideTick` (a 64-bit tick fed by the ISR, five host tests). Two callers:
 
 ```
-crates/efr32mg2x-hal/src/sysrtc.rs                 compare_target(self.now(), deadline)
+crates/efr32mg2x-hal/src/sysrtc/mod.rs                 compare_target(self.now(), deadline)
 crates/efr32mg24-bluetooth-sys/src/sleeptimer.rs   WideTick, compare_target(now(), next)
 ```
 

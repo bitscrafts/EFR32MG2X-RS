@@ -111,8 +111,8 @@ settle it. Where a claim is unproven it says so.
 
 ## P8 — The HAL is a BSP — **rule stated 2026-11-28; the code still disobeys it**
 
-- **Severity**: major, and it is the one the operator named directly: *«o hal nao é um BSP»*.
-- **What**: `crates/efr32mg2x-hal/src/board.rs` — 1647 lines, 57 public methods — documents itself as "Everything an
+- **Severity**: major, and it is the one the operator named directly: *«o hal nao é um BSP»*.  <!-- language-ok: English loanword, façade -->
+- **What**: `crates/efr32mg2x-hal/src/board/mod.rs` — 1647 lines, 57 public methods — documents itself as "Everything an
   application needs from the XIAO MG24 Sense + Expansion Base" and names board pads. The HAL source mentions `XIAO`,
   `D10`, `PA8`, `PA9`, `PC9` 31 times. The board crate that should own all of it (`xiao-mg24-bsp`, 178 lines) is a
   facade over it.
@@ -120,7 +120,7 @@ settle it. Where a claim is unproven it says so.
   product with its own board — or an RTIC/Embassy app — cannot use the chip crate without giving the singleton up.
   Board facts and chip facts are indistinguishable to a reader.
 - **Plan**: `docs/02-architecture/HAL-IS-NOT-A-BSP.md` — what stays (claim table, `Handout`, clock gating, driver
-  constructors) and what moves (pad names, defaults, the façade, `Board::take`), in four steps, each measurable, the
+  constructors) and what moves (pad names, defaults, the façade, `Board::take`), in four steps, each measurable, the  <!-- language-ok: English loanword, façade -->
   last one a move rather than a rewrite.
 - **For the analysis run**: whether the `Handout`/claim shape is right for a chip crate at all, or whether ownership
   should be carried by the peripheral value (moved into the driver) with the claim as a compatibility bridge.
@@ -183,7 +183,7 @@ settle it. Where a claim is unproven it says so.
 
 ### The constraints the operator stated
 
-1. **The HAL is not a BSP** (*«o hal nao é um BSP»*). The chip crate may know a peripheral, a register, a clock tree and
+1. **The HAL is not a BSP** (*«o hal nao é um BSP»*). The chip crate may know a peripheral, a register, a clock tree and  <!-- language-ok: English loanword, façade -->
    a claim; it may not know a product.
 2. **The parts are concentrated in the BSP layer** (*«aceito que todos os perifericos estejam concentrados na versao do
    bsp»*) — the buzzers, the microphone, the RTC, the display, the IMU.

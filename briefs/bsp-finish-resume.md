@@ -2,7 +2,7 @@ You have already mapped the blast radius across two sessions. Stop reading and s
 
 The tree is clean; nothing of yours is written yet. Work in this order, and build after each step:
 
-1. Move the board knowledge out of `crates/efr32mg2x-hal/src/board.rs` into `crates/xiao-mg24-bsp`
+1. Move the board knowledge out of `crates/efr32mg2x-hal/src/board/mod.rs` into `crates/xiao-mg24-bsp`
    (package `efr32mg2x-xiao-bsp`) with `git mv` where a file moves wholesale. Keep the public API shape.
 2. Delete the HAL's `board` module and stop exporting it from `crates/efr32mg2x-hal/src/lib.rs`.
 3. Move the HAL examples that use `Board` into `crates/xiao-mg24-bsp/examples/`, keeping their names and

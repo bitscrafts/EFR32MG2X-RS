@@ -42,7 +42,7 @@ const SEED: u32 = 0xFFFF_FFFF;
 ///
 /// Measured 2026-11-25: the accelerator returns `0x340BC6D9` raw, and `!0x340BC6D9` is exactly this number. So the engine
 /// computes the **reflected** CRC-32 and stops one step short of the convention every tool publishes -- the final
-/// exclusive-or is the caller's. The doc comment in `src/gpcrc.rs` said MSB-first before this was measured, and the part
+/// exclusive-or is the caller's. The doc comment in `src/gpcrc/mod.rs` said MSB-first before this was measured, and the part
 /// disagreed with the document.
 const WANT_ZLIB: u32 = 0xCBF4_3926;
 

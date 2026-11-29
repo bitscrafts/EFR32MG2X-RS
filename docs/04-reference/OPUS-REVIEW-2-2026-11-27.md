@@ -51,7 +51,7 @@ fix: move it to `[dev-dependencies]`, as the PAC does.
 confidence: verified-by-reading; the link error is inferred from how `critical-section` works.
 
 ## B4 — an out-of-range pin configures a different pin in release builds
-where: `src/pin.rs:46-49,71`, reached from `board.rs:1358-1370`.
+where: `src/pin/mod.rs:46-49,71`, reached from `board.rs:1358-1370`.
 what: the only guard is `debug_assert!(pin < 16)`, and every gate and example build is `--release`. `output_on(Port::A, 20, …)` goes to `MODEH` with shift `4*(20%8)` and rewrites **PA12's** mode. `Port::B` pin 9 is silently ignored.
 fix: return `Err`, or take a checked pin type.
 confidence: verified-by-reading.
@@ -117,7 +117,7 @@ what: it is a safe free function that steals I2C0 and writes `IEN = 0` whether o
 confidence: verified-by-reading.
 
 ## B17 — `board.rs` is 1573 lines against the project's 400-line rule
-where: `crates/efr32mg2x-hal/src/board.rs`.
+where: `crates/efr32mg2x-hal/src/board/mod.rs`.
 why: every handout, route and clock boost is in one file, which is where f3, f5, f6 and B8 all live.
 confidence: verified.
 

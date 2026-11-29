@@ -529,7 +529,7 @@ cargo doc --no-deps --features rt --open
 ## Known Issues & Limitations
 
 ### Current Limitations
-1. **GPIO**: external interrupts are implemented and measured (A1-GPIO.2, 2026-11-27): `src/extint.rs` gives the two
+1. **GPIO**: external interrupts are implemented and measured (A1-GPIO.2, 2026-11-27): `src/extint/mod.rs` gives the two
    handlers, `Board::count_edges` hands out a pin, and the record is
    `gpioirq: n=8 if=0x8 cnt=8 off=0 dis=0 msk=0` on two boots. What the measurement established: `IEN` is a per-pin gate
    *ahead* of the vector (arming `EXTIRISE`/`EXTIFALL` and unmasking the NVIC is not enough), the flag latches but

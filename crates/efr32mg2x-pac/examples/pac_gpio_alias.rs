@@ -4,7 +4,7 @@
 //! ## Why this is a PAC example and not a HAL one
 //!
 //! Because the question is about the silicon's register map, not about the HAL's API. The HAL's `Pin::set` uses this
-//! window now (see `crates/efr32mg2x-hal/src/pin.rs`), and a HAL example that reaches for the PAC would mean the HAL
+//! window now (see `crates/efr32mg2x-hal/src/pin/mod.rs`), and a HAL example that reaches for the PAC would mean the HAL
 //! had failed to hand out what it owns -- so the probe lives here, where naming a register is the point.
 //!
 //! ## Why it exists

@@ -33,7 +33,7 @@ Counting comment lines that contain **two or more Portuguese function words** (`
 | `crates/xiao-mg24-bsp/examples/embassy_task_systrc.rs` | 12 |
 | `crates/efr32mg2x-hal/examples/hal_i2c_recovery.rs` | 7 |
 | `crates/efr32mg2x-hal/src/cores/sysrtc.rs` | 6 |
-| `crates/efr32mg2x-hal/src/sysrtc.rs` | 5 |
+| `crates/efr32mg2x-hal/src/sysrtc/mod.rs` | 5 |
 | `crates/efr32mg2x-hal/src/clock/clocks.rs` | 5 |
 | `crates/efr32mg2x-hal/examples/hal_mic_level.rs` | 5 |
 | `crates/efr32mg2x-hal/src/i2c/mod.rs` | 3 |
@@ -56,13 +56,13 @@ should say which of the three it measured.
 | File | What it held |
 |---|---|
 | `src/i2c/async_impl.rs` | the `BUSHOLD` hang that cost six flashes, and the **44 647 591** handler entries at `ICSR = 0x82b` |
-| `src/sleep.rs` | why EM2 needs an API rather than a `wfi`, and the `EM2DBGEN` consequence |
+| `src/sleep/mod.rs` | why EM2 needs an API rather than a `wfi`, and the `EM2DBGEN` consequence |
 | `src/clock/clocks.rs` (`start_hfxo`) | the HFXO clock gate: `Error: Exception` 0.16 s after a read without `CMU_CLKEN0.HFXO0` -- **and this file still holds an accent-free second copy of the same reasoning at 138-144, found only by the second count** |
 | `examples/hal_i2c_async.rs` | re-measured: `who=0x6a pending=23 irq=12 wfi=12`, `PASS` |
 | `examples/hal_sysrtc_wide.rs` | re-measured: `sleep_ms=1000 wakes=10 spin_ms=1000 spin_wall=997`, `PASS` |
 | `examples/hal_sysrtc_wrap.rs` | re-measured: `wraps=1 irq=1 before=4294963200 after=0 delta=4096`, `PASS` |
 | `examples/hal_em2_sleep.rs` | header and the wake-check comments; **the rest of this file is still Portuguese** |
-| `src/cores/sysrtc.rs`, `src/sysrtc.rs`, `crates/embassy-efr32/src/alarm.rs`, `src/blocking/stack.rs`, the radio's two BLE probes, `hal_mic_level.rs`, three lines of `apps/dosimeter-ble` | five small blocks and four short notes |
+| `src/cores/sysrtc.rs`, `src/sysrtc/mod.rs`, `crates/embassy-efr32/src/alarm.rs`, `src/blocking/stack.rs`, the radio's two BLE probes, `hal_mic_level.rs`, three lines of `apps/dosimeter-ble` | five small blocks and four short notes |
 
 A translation is not finished when it compiles; it is finished when the instrument still measures the same thing.
 The three examples above were booted afterwards and each recorded the same numbers as before.

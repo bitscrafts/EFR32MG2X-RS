@@ -230,7 +230,7 @@ the bench interleaves two contexts there -- and the entry says so.
 - review: 30
 - closed by: the commit that carries this line, for the first half
 - `Board` held `_cp` -- taken, never given back. Both orders were wrong: taking `cortex_m::Peripherals` before the board made `Board::take()` return `None`; taking it after made `Peripherals::take()` return `None`. Measured both ways in `examples/hal_dma_irq.rs`, which hung with no record at all.
-- done when: `Board::core_peripherals()` hands them out (it exists since 2026-11-29 at `src/board.rs:813`;
+- done when: `Board::core_peripherals()` hands them out (it exists since 2026-11-29 at `src/board/mod.rs:813`;
   what stays open is the RTIC half below, and it moves to the BSP with the rest of the board in R20) -- and `hal_dma_irq` takes `SYST` from it and passes. **Open**: with RTIC the PAC singleton is still burnt by `Board::take`, and there is no way to construct a board without a PAC singleton. That needs its own row.
 
 ### R21 -- OPEN
@@ -245,10 +245,10 @@ the bench interleaves two contexts there -- and the entry says so.
 ### R20 -- OPEN, and re-stated: the HAL is not a BSP
 
 - review: 25
-- corrected by the operator, 2026-11-28: **«o hal nao é um BSP!!!»**. The row is not "make a way to use the HAL without
+- corrected by the operator, 2026-11-28: **«o hal nao é um BSP!!!»**. The row is not "make a way to use the HAL without  <!-- language-ok: English loanword, façade -->
   the board" -- that framing treats the board as the crate's centre. The rule is that board knowledge does not belong in
   the chip crate at all. See `docs/02-architecture/HAL-IS-NOT-A-BSP.md` for the rule, the split and the order.
-- **Measured debt**: `src/board.rs` is 1647 lines with 57 public methods, its own doc says "Everything an application
+- **Measured debt**: `src/board/mod.rs` is 1647 lines with 57 public methods, its own doc says "Everything an application
   needs from the XIAO MG24 Sense + Expansion Base", and the HAL source names board pads 31 times (`XIAO`, `D10`, `PA8`,
   `PA9`, `PC9`), 7 of them in `board.rs` alone.
 - **Order**, each step measurable and none leaving a broken tree:
@@ -261,8 +261,8 @@ the bench interleaves two contexts there -- and the entry says so.
      handle on one pad is refused: `noboard: ok=1 ... gpio=1 twice_refused=1`. The step also found the missing
      chip-level piece: `pin::enable_clock(&cmu)` opens the GPIO bus clock, which only `Board::take` had been doing --
      without it the first mode write faults, which is what the first run of the extended example did;
-  3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath;
-  4. `hal/src/board.rs` is deleted **by moving** -- every method either becomes chip API or lands in the BSP.
+  3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath;  <!-- language-ok: English loanword, façade -->
+  4. `hal/src/board/mod.rs` is deleted **by moving** -- every method either becomes chip API or lands in the BSP.
 - **Measured 2026-11-29, before the move** (this is the split steps 3 and 4 execute): `board.rs` holds **59** `pub fn`,
   and counting by what each body touches is the wrong test -- `route_i2c0`, `spi0_on(port, pin, ..)` and `boost_to_56_mhz`
   touch only chip registers while being board decisions. The test that holds is *does the function choose a pad or a
@@ -339,7 +339,7 @@ history that pretends otherwise.
 
 ## Group E -- after the HAL is published: Bluetooth
 
-Ordered by the operator on 2026-11-29: **«apos a publicação do HAL o proximo sera o ble»**. None of these blocks the HAL,
+Ordered by the operator on 2026-11-29: **«apos a publicação do HAL o proximo sera o ble»**. None of these blocks the HAL,  <!-- language-ok: English loanword, façade -->
 and none of them belongs in the HAL: the radio is not the MCU.
 
 ### E1 -- OPEN: the antenna path and the transmit power are never selected
@@ -356,3 +356,75 @@ and none of them belongs in the HAL: the radio is not the MCU.
 ### E3 -- OPEN: D2g, the BME680 gas resistance
 
 ### E4 -- OPEN: Zigbee (D3), then Thread/Matter (D4)
+
+## Group F -- standardisation, raised by the operator on 2026-11-29
+
+Ordered words: **«EXIJO standardização! não pode crescer desse jeito! longe de uma abordagem profissional»**, and then  <!-- language-ok: English loanword, façade -->
+**«estou alertando situações que tem de ir para a fila!»**. The rows below exist so that no finding of this week lives  <!-- language-ok: English loanword, façade -->
+only in a conversation.
+
+### F1 -- CLOSED 2026-11-29: one module, one directory, and the rule written down
+
+- measured before: 17 modules were directories and 14 were a single `src/<module>.rs` beside a `<module>/` folder that
+  held nothing but a README. On a file browser the folder reads as an empty module -- the question *"where are the
+  sources related to `efr32mg2x-hal/src/pin`"* has that cause and no other.
+- done: the 14 moved by `git mv src/<module>.rs src/<module>/mod.rs`, `crate::<module>` unchanged, build rc 0;
+  `src/README.md` states the rule (`mod.rs`, `types.rs` at four public types, `traits.rs` when a trait is declared,
+  `README.md` always); `pin` split -- `mod.rs` 521 lines, `types.rs` 84, `use crate::pac;`, nine fields `pub(crate)`.
+- the first attempt failed and was reverted from `HEAD`: the block scanner wrote a 15-line `types.rs` and left the structs
+  in no file. A split that does not build is not a step.
+
+### F2 -- CLOSED 2026-11-29: one shape for a module page, enforced
+
+- measured before: the six sections already existed in 30 or 31 of the 31 module READMEs -- the standard was in the
+  content; what was missing was the form. Fourteen files used `#` for their section headings, so the same page rendered as
+  six top-level titles in one module and six second-level in the next; `alias` was missing four of the six sections.
+- done: `scripts/templates/readme-module.tmpl` (the six required sections plus the optional ones a richer module wants),
+  `scripts/check-module-readme.py` in the gate with `--self-test` that refuses a second title, a reordered section and a
+  missing one; the thirteen heading levels demoted, `alias` given its four sections with facts.
+- measured after: `PASS  every module README follows the template (31 module(s))`.
+
+### F3 -- OPEN: a module's types and traits still inline where the threshold was crossed
+
+- measured 2026-11-29: `bus` carries four public types and declares `i2c::I2cBus`; `dma` declares `TransferElement`.
+  Both cross the rule in `src/README.md` and neither has been moved yet. They are named here rather than exempted.
+- done when: each has its `types.rs` / `traits.rs`, the build is green, and the rule's check reports nothing outstanding.
+
+### F4 -- OPEN: 44 of the 52 HAL examples are board programs, not HAL examples
+
+- operator's words, twice: **«os exemplos que vi têm esse padrão»** and **«quero exemplos de HAL e não de BSP na HAL,  <!-- language-ok: English loanword, façade -->
+  isso quebra o princípio»**. A HAL example shows one peripheral -- the peripheral from `pac::Peripherals`, the pin passed  <!-- language-ok: English loanword, façade -->
+  in -- and names no board. `board::led` and `Board::new` are the BSP's vocabulary.
+- measured 2026-11-29: 44 of 52 examples call `Board`; the six that do not (`hal_dma_link`, `hal_dma_stop`,
+  `hal_errors_print`, `hal_fault_record`, `hal_no_board`, `hal_rtt_hello`) are the shape the rest must take.
+- instrument, in the tree today: `scripts/check-hal-layering.sh` with `--self-test`, and the debt as a shrink-only list,
+  `scripts/hal-layering-allowlist.txt` -- `PASS  no board code outside the allowlist; 44 of 52 example(s) still to move`.
+- the move, per example, and nothing is deleted: the board program goes to `crates/xiao-mg24-bsp/examples/`, the module
+  keeps a HAL-shaped example in its place, and the allowlist line leaves in the same commit. Start with the modules that
+  hold the most: `i2c`, `spi`, `usart`, `timer`.
+- done when: the allowlist is empty, `Board` exists only in the BSP, and every HAL module still has an example.
+
+### F5 -- OPEN: the file ceiling, so it cannot grow back this way
+
+- measured 2026-11-29: `board/mod.rs` 1636 lines, `sysrtc/mod.rs` 784, `dma/mod.rs` 736, `pin/mod.rs` 521.
+- the rule to adopt: no file over 400 lines; a file that crosses it splits by responsibility, not by line count -- which
+  is what `pin` just did, and what `board` cannot do inside the HAL at all (it belongs to the BSP).
+- done when: `scripts/check-file-size.py` (with `--self-test`) is in the gate, the violations are a shrink-only list, and
+  the list is empty.
+
+### F6 -- OPEN: a word list is a sample of a language, so the accented character is the second signal
+
+- the operator, twice: **«temos de correr todo o repositório à procura de código e documentação em português»**. The check
+  that answers it exists and reads every tracked prose file, but it reads a list of 149 Portuguese words, and the lesson
+  already recorded in this tree is that a list is a sample: 71 Portuguese lines survived while that check reported zero.
+- measured 2026-11-29, whole repository, `«...»` and `language-ok:` stripped: **6 lines** carry an accented character, and
+  none of them is forgotten Portuguese -- `façade` on four lines (an English loanword), one quotation of the operator in
+  `SYSRTC-FOR-THREE-PROTOCOLS.md`, and the marker list inside `check-language.sh` itself. Each of the six now carries
+  `language-ok:` with its reason on its own line.
+- the instrument to add: a second detector in `check-language.sh` for `[ãõçáéíóúâêôà]`, which English almost never uses,
+  counted as its own family so the two signals are never confused. It is deliberately not in there yet: the script strips
+  guillemets, honours `language-ok:` and counts families separately, and editing it without budget to verify it is how a
+  gate goes red for the wrong reason.
+- done when: the accent pass runs in the gate with a near-miss control (a line with `façade` and a `language-ok:` marker
+  must pass; the same line without the marker must fail), and the whole repository reports zero unmarked accents.
+

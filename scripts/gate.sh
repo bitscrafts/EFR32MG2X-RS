@@ -803,6 +803,27 @@ fi
 # Every module README has the same shape: one `#` title, and the six sections in order, spelled the same. The standard
 # was read out of 30 of the 31 READMEs; what was missing was the form, not the content -- fourteen files used `#` for
 # their section headings, so the same page rendered as six top-level titles in one module and six second-level in the next.
+# A path is the address of the code a text discusses. A move that changes fourteen module paths breaks every address
+# written by hand -- 99 of them across 27 files survived the move on 2026-11-29, because only READMEs were checked.
+if [ -f scripts/check-dead-paths.py ]; then
+  if python3 scripts/check-dead-paths.py --self-test >/tmp/gate-dead-paths.log 2>&1 && python3 scripts/check-dead-paths.py >>/tmp/gate-dead-paths.log 2>&1; then
+    pass "$(tail -1 /tmp/gate-dead-paths.log | sed 's/^PASS  //')"
+  else
+    fail "a path in the tree points at a file that is not there"
+    grep -E '^  FAIL|^FAIL' /tmp/gate-dead-paths.log | head -6
+  fi
+fi
+
+# The HAL carries HAL examples; a board program belongs to the BSP. The debt is a list that may only shrink.
+if [ -f scripts/check-hal-layering.sh ]; then
+  if bash scripts/check-hal-layering.sh --self-test >/tmp/gate-layering.log 2>&1 && bash scripts/check-hal-layering.sh >>/tmp/gate-layering.log 2>&1; then
+    pass "$(tail -1 /tmp/gate-layering.log | sed 's/^PASS  //')"
+  else
+    fail "HAL layering: board code outside the allowlist, or a stale entry in it"
+    grep -E '^  FAIL|^FAIL' /tmp/gate-layering.log | head -6
+  fi
+fi
+
 if [ -f scripts/check-module-readme.py ]; then
   if python3 scripts/check-module-readme.py --self-test >/tmp/gate-module-readme.log 2>&1; then
     if python3 scripts/check-module-readme.py >>/tmp/gate-module-readme.log 2>&1; then

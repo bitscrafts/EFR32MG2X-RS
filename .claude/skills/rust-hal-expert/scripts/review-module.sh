@@ -6,7 +6,7 @@ set -e
 
 if [ -z "$1" ]; then
     echo "Usage: $0 <file.rs>"
-    echo "Example: $0 src/gpio/mod.rs"
+    echo "Example: $0 src/gpio/mod.rs"  # dead-path-ok: usage example, the module argument is the caller's
     exit 1
 fi
 

@@ -215,10 +215,10 @@ artifacts.
 
 ## 5. Files a reviewer wants open
 
-- `crates/efr32mg2x-hal/src/board.rs` — every hand-out, and the claim table's entry points.
+- `crates/efr32mg2x-hal/src/board/mod.rs` — every hand-out, and the claim table's entry points.
 - `crates/efr32mg2x-hal/src/cores/slots.rs` — the claim table, with its tests.
-- `crates/efr32mg2x-hal/src/pwm.rs` — three defects fixed in one week; the comments say which and why.
-- `crates/efr32mg2x-hal/src/dwt.rs` — an instrument that refuses to lie.
+- `crates/efr32mg2x-hal/src/pwm/mod.rs` — three defects fixed in one week; the comments say which and why.
+- `crates/efr32mg2x-hal/src/dwt/mod.rs` — an instrument that refuses to lie.
 - `crates/efr32mg2x-hal/examples/hal_spi_loopback.rs` and `hal_usart_link.rs` — the instruments, with their controls.
 - `scripts/gate.sh`, `scripts/check-safety-notes.py`, `scripts/check-publishable.py` — the enforcement.
 - `docs/04-reference/HAL-MATURITY-2026-11-25.md` — the long assessment this brief summarises.

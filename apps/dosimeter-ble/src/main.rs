@@ -980,7 +980,7 @@ fn main() -> ! {
         //
         // In goes what the board measured -- the 8 powers accumulated over the second and the second's rms -- and out
         // comes the level in dB SPL, the prediction of the next level with the 90 % interval, the state of the mixture
-        // and the log-likelihood. The coefficients come from `const`s in `dosimeter-mg24/src/modelo.rs`, written by the
+        // and the log-likelihood. The coefficients come from `const`s in `dosimeter-mg24/apps/dosimetro-mg24/src/modelo.rs`, written by the  // dead-path-ok: another repository, dosimetro-mgz24
         // training in Python: the device does not train, it only applies.
         //
         // The powers go in as the FLOAT of the sums, without dividing by the number of windows, because that is how the
@@ -1003,7 +1003,7 @@ fn main() -> ! {
         modelo_value[8..12].copy_from_slice(&evaluation.intervalo.0.to_le_bytes());
         modelo_value[12..16].copy_from_slice(&evaluation.intervalo.1.to_le_bytes());
         modelo_value[16..20].copy_from_slice(&evaluation.loglik.to_le_bytes());
-        // The last byte is a field of `dosimetro-mg24/src/modelo.rs`, another repository: its name is that struct's,
+        // The last byte is a field of `dosimetro-mg24/apps/dosimetro-mg24/src/modelo.rs`, another repository: its name is that struct's,  // dead-path-ok: another repository, dosimetro-mgz24
         // and renaming it here would break the dependency. The marker on the line below is the checker's exemption.
         modelo_value[20] = evaluation.estado;  // language-ok: field name owned by dosimetro-mg24, another repository
         let _ = ble.write_attribute(modelo_handle, &modelo_value);

@@ -1,6 +1,6 @@
 //! Host-side copy of the record formatter, so its arithmetic is tested where it can run.
 //!
-//! The source lives in the HAL (`crates/efr32mg2x-hal/src/record.rs`) and is compiled here through `#[path]`, the same
+//! The source lives in the HAL (`crates/efr32mg2x-hal/src/record/mod.rs`) and is compiled here through `#[path]`, the same
 //! arrangement the other `libraries/*-core` crates use: one copy, and the tests run on the host.
 //!
 //! # Writing a record

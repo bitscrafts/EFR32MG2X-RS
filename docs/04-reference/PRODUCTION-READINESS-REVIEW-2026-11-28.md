@@ -52,7 +52,7 @@ fix: Compute elapsed modulo the reload: `let elapsed = if now <= start { start -
 confidence: high
 
 ## SysTick reload is fixed at the first clock and never follows a boost or crystal switch
-where: crates/efr32mg2x-hal/src/delay/mod.rs:58-66, crates/efr32mg2x-hal/src/board.rs:1337-1360, crates/efr32mg2x-hal/src/board.rs:1000-1020
+where: crates/efr32mg2x-hal/src/delay/mod.rs:58-66, crates/efr32mg2x-hal/src/board/mod.rs:1337-1360, crates/efr32mg2x-hal/src/board/mod.rs:1000-1020
 severity: major
 what: `configure_once` writes `reload = sysclk/1000` once. `Board::delay` takes care to pass `self.clock_hz()` (its own comment cites the 2.46 s-for-5 s defect this caused before), but after `boost_to_80_mhz` or `select_hfxo` the latch is already set, the reload stays at the 19 MHz value and every `delay_ms` is 1000/4.2 = 238 us long. `delay_us` uses the new `sysclk` and is right, so the two units disagree inside one handle.
 why: The exact defect the board comment says was closed (wrong "by exactly the ratio of any boost") is back, silently, and only for the millisecond path. A product that boosts for its DSP loop has every timeout in ms shortened.
@@ -60,7 +60,7 @@ fix: Store the configured reload with the latch (an `AtomicU32` of the Hz in for
 confidence: high
 
 ## Arming a compare disarms the overflow interrupt, and the 64-bit tick then loses 36.4 h per wrap
-where: crates/efr32mg2x-hal/src/sysrtc.rs:516-524, crates/efr32mg2x-hal/src/sysrtc.rs:490-495, crates/efr32mg2x-hal/src/sysrtc.rs:564-578
+where: crates/efr32mg2x-hal/src/sysrtc/mod.rs:516-524, crates/efr32mg2x-hal/src/sysrtc/mod.rs:490-495, crates/efr32mg2x-hal/src/sysrtc/mod.rs:564-578
 severity: blocker
 what: `enable_overflow_interrupt` sets `WRAPS_ARE_COUNTED = true` and ORs `OVF` into `GRP0_IEN` (its comment: "OR, not store: ... must not disarm it"). The other direction is not protected: `schedule_at` does `wr(GRP0_IEN, GRP0_CMP0)` and `schedule_at_global` does `grp0_ien().write(|w| w.bits(GRP0_CMP0))` -- both *store*, clearing `OVF`. After the first alarm the overflow vector is dead, `WRAPS_ARE_COUNTED` still says the interrupt owns the high word, the polling path is retired, and at the next wrap `now_wide()` jumps back 2^32 ticks. `schedule_at_global` is exactly what the Embassy time driver calls on every alarm (`xiao-mg24-bsp/examples/embassy_driver_systrc.rs:69`).
 why: The product is a battery sensor meant to run for weeks: at 36.4 h its monotonic clock goes backwards, every Embassy timer computed against it is either fired at once or never, and nothing reports it. `hal_sysrtc_wrap` measures the wrap with `enable_overflow_interrupt` and no subsequent `schedule_*`, so it cannot see this.
@@ -68,7 +68,7 @@ fix: Make both `schedule_*` read-modify-write `GRP0_IEN` (`| GRP0_CMP0`) inside 
 confidence: high
 
 ## 64-bit tick read is torn against the overflow interrupt
-where: crates/efr32mg2x-hal/src/sysrtc.rs:146-155, crates/efr32mg2x-hal/src/cores/sysrtc.rs:125-127, crates/efr32mg2x-hal/src/sysrtc.rs:457-472
+where: crates/efr32mg2x-hal/src/sysrtc/mod.rs:146-155, crates/efr32mg2x-hal/src/cores/sysrtc.rs:125-127, crates/efr32mg2x-hal/src/sysrtc/mod.rs:457-472
 severity: major
 what: With the overflow interrupt armed, `now_wide_from` reads `CNT` first and `WRAPS` second and concatenates them (`wide_from_wraps` is a plain `(wraps << 32) | counter`). If the wrap happens between the two reads, or if the caller runs with interrupts masked / from a handler of equal or higher priority so the OVF handler has not yet run, the result is off by 2^32 ticks in either direction (counter just before wrap + already-incremented `WRAPS` = +36.4 h; counter just after wrap + not-yet-incremented `WRAPS` = -36.4 h). The standard fix (read wraps, read counter, re-read wraps, or check the pending `OVF` flag) is absent, and the host test of `wide_from_wraps` cannot see it because it is a pure concatenation.
 why: Embassy calls `now()` from its timer queue inside critical sections; a time driver that can return a value 36 h off once per 36 h is the class of defect that only shows on a deployed device.
@@ -76,7 +76,7 @@ fix: In a critical section: `w1 = WRAPS; c = CNT; if IF.OVF pending && c < HALF 
 confidence: high
 
 ## SYSRTC sync waits give up silently and the operation proceeds
-where: crates/efr32mg2x-hal/src/sysrtc.rs:371-379, crates/efr32mg2x-hal/src/sysrtc.rs:464-470, crates/efr32mg2x-hal/src/sysrtc.rs:485-491
+where: crates/efr32mg2x-hal/src/sysrtc/mod.rs:371-379, crates/efr32mg2x-hal/src/sysrtc/mod.rs:464-470, crates/efr32mg2x-hal/src/sysrtc/mod.rs:485-491
 severity: major
 what: `wait_sync` and its two copies in the global accessors spin 200 000 times on `SYNCBUSY` and then `break` -- no error, no flag -- and the caller goes on to read `CNT` or write `CMP0VALUE`. The doc comment says "The bound turns a missing clock into a visible fault instead of a hang", but nothing becomes visible: `now()` returns whatever `CNT` holds and `schedule_at` writes a compare the hardware may ignore while busy. The vendor's reference manual is the one cited for "the next access is either ignored or stalls the bus".
 why: Class (b): an alarm that was never armed returns as if armed, and a sleeping product never wakes. The project's own records of this shape (PCNT `CMD` never completes) were found exactly because the wait reported.
@@ -84,7 +84,7 @@ fix: Return `Result<(), SyncTimeout>` from `wait_sync`, propagate it from `now`/
 confidence: high
 
 ## Board hands out the IADC with its clock possibly not running, after a bounded wait that is thrown away
-where: crates/efr32mg2x-hal/src/board.rs:1490-1498, crates/efr32mg2x-hal/src/board.rs:1538-1546, crates/efr32mg2x-hal/src/clock/sources.rs:175-185
+where: crates/efr32mg2x-hal/src/board/mod.rs:1490-1498, crates/efr32mg2x-hal/src/board/mod.rs:1538-1546, crates/efr32mg2x-hal/src/clock/sources.rs:175-185
 severity: major
 what: `Board::converter` and `Board::run_hfrcoem23` (used by `Board::adc`) wait up to 1 000 000 spins for `HFRCOEM23.STATUS.RDY` and then `break` and continue: `IADCCLKCTRL` is pointed at the oscillator and `Ok(..)` is returned. The board's own doc for `adc()` records what happens next: "an IADC whose `IADCCLK` points at a stopped HFRCOEM23 faults on the first `CTRL` write". `clock::sources` (line 175-185) already has the same wait done right, returning `Error::HfrcoEm23NotReady`, and the board does not call it.
 why: A hard fault inside `Adc::new` on a cold or marginal part, with `Ok` never having had a chance to be `Err`. The other four HFRCOEM23 waits in `board.rs` (246, 1056, 1073, 1143) do return `false`/`None`; these two are the exception, and they are on the microphone path.
@@ -100,7 +100,7 @@ fix: Require `B: embedded_dma::WriteBuffer + 'static` (or `&'static mut [T]`) fo
 confidence: high
 
 ## A program using Board cannot obtain the DMA controller
-where: crates/efr32mg2x-hal/src/dma/mod.rs:157-159, crates/efr32mg2x-hal/src/dma/mod.rs:171, crates/efr32mg2x-hal/src/board.rs:22-27
+where: crates/efr32mg2x-hal/src/dma/mod.rs:157-159, crates/efr32mg2x-hal/src/dma/mod.rs:171, crates/efr32mg2x-hal/src/board/mod.rs:22-27
 severity: blocker
 what: `Dma::take()` is `pac::Peripherals::take().map(|dp| Self::new(dp.ldma_s))` -- it consumes the *whole* PAC singleton and drops every other peripheral. `Dma::new` needs a `pac::LdmaS`, which in a `Board` program is held privately inside `Board.dp`; `Board` has no `dma()` hand-out. So `Board::take()` then `Dma::take()` returns `None`, and the other order makes `Board::take()` return `None`. The three DMA examples (`hal_dma_stop`, `hal_dma_link`, `hal_dma_irq`) all use `Dma::take()` *instead of* a board, which is why the gate never saw it.
 why: The product path is "IADC microphone over LDMA plus an I2C sensor plus sleep" -- all of which except DMA come from `Board`. The two halves cannot coexist in one program through the public API; the only way is `steal()`, which the project rules call a HAL that failed.
@@ -124,7 +124,7 @@ fix: Either implement IADC-FIFO -> LDMA (after the DMA soundness and hand-out fi
 confidence: high
 
 ## Converter is Copy, so the ADC claim table is bypassed by a copy
-where: crates/efr32mg2x-hal/src/microphone.rs:37-40, crates/efr32mg2x-hal/src/microphone.rs:53, crates/efr32mg2x-hal/src/board.rs:1478-1511
+where: crates/efr32mg2x-hal/src/microphone.rs:37-40, crates/efr32mg2x-hal/src/microphone.rs:53, crates/efr32mg2x-hal/src/board/mod.rs:1478-1511
 severity: major
 what: `Board::converter()` claims `Slot::Adc` once and returns a `Converter`, which is `#[derive(Clone, Copy)]` around a `&'static` IADC register block. `let a = board.converter()?; let b = a; a.microphone()?; b.microphone()?;` gives two `Microphone<'static>` driving one converter, both reconfiguring `SINGLE`/`TIMER` under each other. The board's ownership argument ("a second request for the same peripheral is refused by name") is defeated by the type it hands out.
 why: The claim table is the crate's whole ownership story (`cores::slots`, `hal_one_of_each`); one `Copy` derive makes it advisory for the converter that the product uses most.
@@ -164,7 +164,7 @@ fix: Drop `#[no_mangle]` (keep `#[used]`; `nm` still finds the mangled symbol, o
 confidence: high
 
 ## EdgeWatch::bind keeps the debug_assert that set_mode was fixed for, so a bad pin rewrites another channel in release
-where: crates/efr32mg2x-hal/src/pin.rs:323-327, crates/efr32mg2x-hal/src/board.rs:1394-1426
+where: crates/efr32mg2x-hal/src/pin/mod.rs:323-327, crates/efr32mg2x-hal/src/board/mod.rs:1394-1426
 severity: major
 what: `set_mode` was changed from `debug_assert!` to `assert!` after an outside review found `output_on(Port::A, 20, ..)` silently rewrote PA12 in release builds (`pin.rs:59-65`). `EdgeWatch::bind`, reached from the public `Board::watch_edges`/`count_edges`, still has `debug_assert!(pin < 16)` and then computes `shift = 4 * (channel % 8)` and `bit = 1 << channel`: in release, `watch_edges(Port::A, 20, ..)` arms bit 20 of `EXTIRISE` (not a channel) and writes `EXTIPSEL`/`EXTIPINSEL` nibble 4 -- channel 4's binding, belonging to someone else. Port B/D pin > 7 is not refused either.
 why: The same silent-corruption class the crate already paid for, reopened one function away; the gate builds `--release`, so the assertion is never compiled in.
@@ -172,7 +172,7 @@ fix: Call the same range check `set_mode` uses (`mode_shift` already asserts) an
 confidence: high
 
 ## Pins are not owned: any number of handles on any pin, from Board and from a free function that needs no Board
-where: crates/efr32mg2x-hal/src/board.rs:1366-1392, crates/efr32mg2x-hal/src/board.rs:1561-1563, crates/efr32mg2x-hal/src/pin.rs:67-105
+where: crates/efr32mg2x-hal/src/board/mod.rs:1366-1392, crates/efr32mg2x-hal/src/board/mod.rs:1561-1563, crates/efr32mg2x-hal/src/pin/mod.rs:67-105
 severity: major
 what: `Board::output_on/input_on/i2c_on/watch_edges(port, pin)` take a run-time `(Port, u8)` and claim nothing: two `Output`s on one pin, an `Output` on the pin `route_i2c0` just made open-drain SCL, or an `input_on` that turns the microphone's PC8 power pin into an input are all accepted. `pub fn i2c_static(bus)` builds a bit-banged I2C master on any pins with no `Board` at all -- callable before `Board::take()` and from any crate. The peripheral claim table (`cores::slots`) stops at peripherals; the pins they are routed to are free for all.
 why: For a product the visible failure is an I2C bus that stops working because an LED driver was configured on the same pin -- no error anywhere. The project's own ownership principle ("the HAL hands out what it owns") is not applied to the resource that conflicts most often.
@@ -180,7 +180,7 @@ fix: Minimum for 0.1.0: a 64-bit pin claim table in `Board` alongside `Slots`, w
 confidence: high
 
 ## GPIO mode and edge-select read-modify-writes are not interrupt-safe
-where: crates/efr32mg2x-hal/src/pin.rs:84-105, crates/efr32mg2x-hal/src/pin.rs:153-166, crates/efr32mg2x-hal/src/pin.rs:329-400
+where: crates/efr32mg2x-hal/src/pin/mod.rs:84-105, crates/efr32mg2x-hal/src/pin/mod.rs:153-166, crates/efr32mg2x-hal/src/pin/mod.rs:329-400
 severity: minor
 what: `Output::set/toggle` put the `DOUT` read-modify-write in `critical_section::with` with a careful note on why. `set_mode` (MODEL/MODEH), `Output::new` (`read_dout`/`write_dout`), `EdgeWatch::bind` and `set_edges` (`EXTIRISE`/`EXTIFALL`/`EXTIPSEL*`, `IEN`) do the same kind of read-modify-write on registers shared by eight or sixteen pins, outside any critical section. An interrupt that configures or toggles a pin on the same port between the read and the write loses its change.
 why: Silent and timing-dependent; the kind of thing that appears when a GPIO ISR reconfigures a wake pin while `main` brings up a sensor.
@@ -188,7 +188,7 @@ fix: Wrap them in a critical section, or better use the Series 2 SET/CLR alias w
 confidence: medium
 
 ## The comparator cannot wake the part: ACMP has no interrupt or edge API
-where: crates/efr32mg2x-hal/src/acmp/mod.rs:143-310, crates/efr32mg2x-hal/src/board.rs:853-858
+where: crates/efr32mg2x-hal/src/acmp/mod.rs:143-310, crates/efr32mg2x-hal/src/board/mod.rs:853-858
 severity: major
 what: `Acmp0` offers `compare`, `output`, `is_ready`, `status`, `flags`, `enable/disable` and nothing that arms `IEN.RISE/FALL`, clears `IF`, or unmasks `ACMP0` in the NVIC, and no `service()` for a handler (the pattern `extint::service`, `Sysrtc::service_interrupts` and `i2c::on_interrupt` all follow). The only peripheral handle is private to `Acmp0`, and `Board` holds the PAC, so a caller cannot arm it either without `steal()`. Whether ACMP0 stays powered and clocked in EM2 (it needs `EM23GRPACLK`/no HF clock in its path) is not addressed anywhere.
 why: "Wake on a comparator" is one of the five steps of the product path in the brief. As shipped, the product must poll `output()` in EM0, which defeats the battery budget, or name the PAC, which the crate's own rule calls a HAL that failed.
@@ -196,7 +196,7 @@ fix: Add `Acmp0::listen(Edge)`, `unlisten`, `fn on_interrupt() -> u32` (disarm-t
 confidence: high
 
 ## Two EM2 doors that disagree: Board::sleep() bypasses the EMU claim, and Emu::enter_em2 documents errors it never returns
-where: crates/efr32mg2x-hal/src/board.rs:879-881, crates/efr32mg2x-hal/src/sleep.rs:43-58, crates/efr32mg2x-hal/src/emu/mod.rs:155-231, crates/efr32mg2x-hal/src/emu/mod.rs:1-22
+where: crates/efr32mg2x-hal/src/board/mod.rs:879-881, crates/efr32mg2x-hal/src/sleep/mod.rs:43-58, crates/efr32mg2x-hal/src/emu/mod.rs:155-231, crates/efr32mg2x-hal/src/emu/mod.rs:1-22
 severity: minor
 what: `Board::sleep()` hands out a `Sleep` over `emu_ns` with no slot claim, while `Board::emu()` claims `Slot::Emu` and its `Emu::enter_em2` does the same `SLEEPDEEP`+`wfi` plus `EM23VSCALE`/`EM2DBGEN`. A product using both has two owners of `EMU.CTRL` (`Sleep::keep_debugger` and `enter_em2(config)` write the same `EM2DBGEN`). `enter_em2`'s doc says it returns `VoltageScaleFailed`/`Timeout`; the body always returns `Ok(())`. The module header lists "EM0 -> EM4", "EM4 IO Retention" and "Thread-Safe" as features and then, twelve lines later, says EM3 and EM4 are not offered; `CLAUDE.md` repeats "BOD, EM4 hibernate". Neither entry path does a `dsb` before `wfi`, which ARM recommends and emlib's `EMU_EnterEM2` does.
 why: A reader of the rustdoc front matter is told EM4 exists; a product that chose `Sleep` for its simplicity loses the EM2 voltage-scale setting that `Emu` owns.
@@ -212,7 +212,7 @@ fix: Replace the Quick Start with the `Board::take()` example from `README.md:25
 confidence: high
 
 ## Two drivers for one SYSRTC, and the second one claims a clock this part refuses
-where: crates/efr32mg2x-hal/src/rtc/mod.rs:1-20, crates/efr32mg2x-hal/src/rtc/mod.rs:81-110, crates/efr32mg2x-hal/src/sysrtc.rs:165-260, crates/efr32mg2x-hal/src/lib.rs:79
+where: crates/efr32mg2x-hal/src/rtc/mod.rs:1-20, crates/efr32mg2x-hal/src/rtc/mod.rs:81-110, crates/efr32mg2x-hal/src/sysrtc/mod.rs:165-260, crates/efr32mg2x-hal/src/lib.rs:79
 severity: major
 what: `rtc::Rtc::new(pac::Sysrtc0Ns)` is a second, older SYSRTC0 driver alongside `sysrtc::Sysrtc` (the one `Board` hands out, the BLE stack and Embassy use). It is not reachable from `Board`, no example or BSP uses it, and its header ticks "LFXO clock source" -- the oscillator `HANDOFF`/the parity audit record as refused on this part because its ready bit is absent. A non-Board user can build it from `pac::Peripherals` and reconfigure `CFG`/`CNT` underneath a running `Sysrtc` (the RAIL fault `bfar=0x500a_800c` recorded in `sysrtc.rs` is that class). The `rtc` directory also ships `pcf8563.rs`, an external I2C RTC chip driver, under a module documented as "SYSRTC0".
 why: Two owners of the time base the radio depends on, one of them unmeasured and documenting a false capability: a consumer picking `rtc::Rtc` because its name is the obvious one gets the unproven path.
@@ -220,7 +220,7 @@ fix: Delete `rtc::Rtc` (or make it a thin alias over `sysrtc::Sysrtc`); move `Pc
 confidence: high
 
 ## The chip HAL is a board crate: XIAO-specific Board, sensors, display and buzzer, and no GPIO without Board
-where: crates/efr32mg2x-hal/src/board.rs:21, crates/efr32mg2x-hal/src/board.rs:892-904, crates/efr32mg2x-hal/src/pin.rs:153,238, crates/efr32mg2x-hal/src/sleep.rs:32, crates/efr32mg2x-hal/src/sensors/mod.rs, crates/efr32mg2x-hal/src/display/ssd1306.rs, crates/efr32mg2x-hal/src/rtc/pcf8563.rs, crates/efr32mg2x-hal/src/microphone.rs:1-8
+where: crates/efr32mg2x-hal/src/board/mod.rs:21, crates/efr32mg2x-hal/src/board/mod.rs:892-904, crates/efr32mg2x-hal/src/pin/mod.rs:153,238, crates/efr32mg2x-hal/src/sleep/mod.rs:32, crates/efr32mg2x-hal/src/sensors/mod.rs, crates/efr32mg2x-hal/src/display/ssd1306.rs, crates/efr32mg2x-hal/src/rtc/pcf8563.rs, crates/efr32mg2x-hal/src/microphone.rs:1-8
 severity: major
 what: The package is named `efr32mg2x-hal` (a family HAL, `mg24` a feature), but `Board` is documented as "Everything an application needs from the XIAO MG24 Sense + Expansion Base", `allocate_odd_cd_bus` and `converter()` hard-wire PC9, `microphone` is the Sense's MSM381 on PC8/PC9, and `sensors` (BME68x, LSM6DS3TR-C), `display` (SSD1306), `buzzer` and `rtc::pcf8563` are drivers for parts on Seeed's boards. Meanwhile the constructors for `Output`, `Input`, `EdgeWatch`, `Sleep`, `Letimer`, `Burtc`, `Prs`, `Pcnt`, `Gpcrc`, `Microphone`, `BitBangI2c` are `pub(crate)`: the only door to GPIO, sleep and the LE timers is `Board`. A user with any other MG24 board (or the vendor's own BRD2601) either pretends to be a XIAO or gets no GPIO.
 why: crates.io names are permanent; publishing board and sensor drivers inside the chip HAL fixes the layering into the 0.x API, and a family HAL with no board-independent GPIO is not usable as one. The `xiao-mg24-bsp` crate already exists for exactly this content.
@@ -228,7 +228,7 @@ fix: For 0.1.0 at minimum: rename `Board` to something chip-level (`Peripherals`
 confidence: high
 
 ## Nine more "bounded" waits break and then do the write the crate has measured to fault
-where: crates/efr32mg2x-hal/src/timer/mod.rs:126-131, crates/efr32mg2x-hal/src/pwm.rs:106-110, crates/efr32mg2x-hal/src/board.rs:1168-1172, crates/efr32mg2x-hal/src/board.rs:1269-1273, crates/efr32mg2x-hal/src/pcnt.rs:182-193, crates/efr32mg2x-hal/src/pcnt.rs:264-271, crates/efr32mg2x-hal/src/eusart/mod.rs:132-141, crates/efr32mg2x-hal/src/eusart/mod.rs:158-172, crates/efr32mg2x-hal/src/eusart/mod.rs:190-201, crates/efr32mg2x-hal/src/i2c/mod.rs:257-266
+where: crates/efr32mg2x-hal/src/timer/mod.rs:126-131, crates/efr32mg2x-hal/src/pwm/mod.rs:106-110, crates/efr32mg2x-hal/src/board/mod.rs:1168-1172, crates/efr32mg2x-hal/src/board/mod.rs:1269-1273, crates/efr32mg2x-hal/src/pcnt/mod.rs:182-193, crates/efr32mg2x-hal/src/pcnt/mod.rs:264-271, crates/efr32mg2x-hal/src/eusart/mod.rs:132-141, crates/efr32mg2x-hal/src/eusart/mod.rs:158-172, crates/efr32mg2x-hal/src/eusart/mod.rs:190-201, crates/efr32mg2x-hal/src/i2c/mod.rs:257-266
 severity: major
 what: Each of these waits for `EN.DISABLING`, `SYNCBUSY` or `STATE.BUSY` with a counter and, on exhaustion, `break`s and continues -- returning `()` from a function that has no way to report. What follows is in every case the access the crate's own comments record as fatal when done early: `CFG`/`TOP` with TIMER still disabling (`BFAR = 0x4004_801C`, HAL-MATURITY 5b), `CFG0` with EUSART still enabled (`BFAR=0x4b010008`, `eusart/mod.rs:150`), PCNT `CMD` inside a synchroniser period ("it halts the core", `pcnt.rs:262`). So the bound does not turn a hang into an error, it turns a hang into a precise bus fault or a silently dropped write. The crate already has the right shape in the same tree: `acmp` returns `NeverDisabled/NeverReset/NeverReady`, `mvp` returns `StuckDisabling`, `usart`/`eusart` TX return `Timeout`, `aes` returns `NeverDone{status, polls}`. These are the stragglers, together with the SYSRTC and board HFRCOEM23 ones written up separately.
 why: Sub-question 1(b)/(c) exactly, and the class the project paid for twice (F20, PCNT `CMD`). A product sees a hard fault with a `BFAR` in a peripheral it configured correctly, on a marginal clock, at a customer.
@@ -260,7 +260,7 @@ fix: Move LFXO to "absent (refused: no readiness bit)"; add the eight rows above
 confidence: high
 
 ## Board swallows the Cortex-M core peripherals and gives none back; with RTIC it also burns the PAC singleton
-where: crates/efr32mg2x-hal/src/board.rs:22-27, crates/efr32mg2x-hal/src/board.rs:54-69
+where: crates/efr32mg2x-hal/src/board/mod.rs:22-27, crates/efr32mg2x-hal/src/board/mod.rs:54-69
 severity: major
 what: `Board::take` takes `pac::Peripherals` first, then `cortex_m::Peripherals::take()?`, and stores the latter in a private `_cp` with no accessor. Consequences: (1) an application cannot set interrupt priorities (`NVIC::set_priority` needs `&mut NVIC`), configure `SCB` (vector table offset for a bootloader, fault handlers, `SLEEPONEXIT`), the MPU, or `DCB/DWT` without `steal()` -- which the crate's own `sleep.rs`, `pwm.rs` and `dwt.rs` then do internally. (2) Under RTIC, which takes the core peripherals itself before `init`, the second `take()` fails and `Board::take` returns `None` -- after `pac::Peripherals::take()` already succeeded, so the PAC singleton is consumed and dropped and can never be taken again.
 why: Interrupt priorities are not optional in a product with a BLE stack (RAIL requires its radio IRQs at the highest priority and the application's below it); every async driver here (I2C, extint, DMA irq, SYSRTC) shares the priority space with the radio. The two mainstream frameworks either cannot be combined with `Board` (RTIC) or must reach behind it.
@@ -268,7 +268,7 @@ fix: Take `cortex_m::Peripherals` *as an argument* (`Board::new(cp: cortex_m::Pe
 confidence: high
 
 ## SAFETY notes are present everywhere, and several of them are false
-where: crates/efr32mg2x-hal/src/cores/dma.rs:47-49, crates/efr32mg2x-hal/src/sysrtc.rs:168-170, crates/efr32mg2x-hal/src/sysrtc.rs:239, crates/efr32mg2x-hal/src/board.rs:1500-1504, crates/efr32mg2x-hal/src/microphone.rs:37
+where: crates/efr32mg2x-hal/src/cores/dma.rs:47-49, crates/efr32mg2x-hal/src/sysrtc/mod.rs:168-170, crates/efr32mg2x-hal/src/sysrtc/mod.rs:239, crates/efr32mg2x-hal/src/board/mod.rs:1500-1504, crates/efr32mg2x-hal/src/microphone.rs:37
 severity: major
 what: `scripts/check-safety-notes.py` proves a note exists next to each `unsafe`; it cannot prove the note is true, and these are not: (1) `Transfer::new` -- "`Drop` stops the channel before the borrow ends" (not under `mem::forget`). (2) `unsafe impl Send for Sysrtc` -- "a second value is prevented by `Board::sysrtc` being reachable only from the singleton `Board`", but `Sysrtc::take(&CmuNs, &Sysrtc0Ns)` and `Sysrtc::ensure_running(&CmuBlock)` are `pub` and callable any number of times by anyone holding the PAC. (3) `Board::converter` -- the `'static` IADC view is justified by "the same argument `gpio_static` makes", then wrapped in a `Copy` type, so the claim the board just made is undone. The HAL-MATURITY "safety: B" grade rests on note coverage, which is the instrument-that-cannot-fail pattern the project rules name.
 why: An unsound `unsafe` with a confident comment is worse than one without: reviewers stop at the comment.
@@ -284,7 +284,7 @@ fix: Append an update section with the four items, as was done on 2026-11-27 for
 confidence: high
 
 ## Panics and todo!: the brief's counts are not defects
-where: crates/efr32mg2x-hal/src/clock/frozen.rs:63, crates/efr32mg2x-hal/src/route.rs:102, crates/efr32mg2x-hal/src/cores/*.rs (`#[cfg(test)]` modules), crates/efr32mg2x-hal/src/pin.rs:47-76
+where: crates/efr32mg2x-hal/src/clock/frozen.rs:63, crates/efr32mg2x-hal/src/route/mod.rs:102, crates/efr32mg2x-hal/src/cores/*.rs (`#[cfg(test)]` modules), crates/efr32mg2x-hal/src/pin/mod.rs:47-76
 severity: note
 what: The single `unimplemented!` is in a hidden doc-test line (`/// # let clocks: FrozenClocks = unimplemented!();`), not code. Every `.unwrap()`/`.expect()` found by `grep` in `src/` is inside a `#[cfg(test)]` module (`route.rs:102`, `cores/{spi,adc,i2c,usart}.rs`) or a doc comment; none is on a production path. The panics that *are* reachable from public API are the deliberate `assert!`s in `pin::set_mode`/`mode_shift` (pin >= 16, port B/D pin >= 8) and the `1 << channel` shifts in `dma::{trigger,channel_busy,channel_enabled}`; none of `Board::output_on`/`input_on`/`i2c_on`/`dma::trigger` has a `# Panics` section.
 why: Only the last sentence needs work.

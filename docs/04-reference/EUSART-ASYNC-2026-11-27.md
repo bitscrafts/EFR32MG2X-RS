@@ -109,6 +109,6 @@ block has.
 - `crates/efr32mg2x-hal/src/eusart/mod.rs` — `Eusart0`: `new_at`, `set_internal_loopback`, `write_byte`, `read_byte`,
   `read_frame`, `flush`, `rx_flags`, `clear_error_flags`, `divider`, `actual_baud`.
 - `crates/efr32mg2x-hal/src/cores/usart.rs` — `eusart_clkdiv`, `eusart_actual_baud` (host doc-tests).
-- `crates/efr32mg2x-hal/src/board.rs` — `Board::eusart0_async` (clock gate, `EUSART0CLKCTRL`, driver) and
+- `crates/efr32mg2x-hal/src/board/mod.rs` — `Board::eusart0_async` (clock gate, `EUSART0CLKCTRL`, driver) and
   `Board::route_eusart0_async` (TX push-pull, RX input with pull-up).
 - `crates/efr32mg2x-hal/examples/hal_eusart_loopback.rs` — this instrument.

@@ -45,7 +45,7 @@ Plan mode blocks writes outside this file, so findings are kept here instead of
 `/projects/_tmp/efr32mg24-rs/opus-review-2026-11-27/findings.md`. Copy them across verbatim if wanted.
 
 ## finding 1 — the HAL's own host tests never run: 13 `#[test]`s in route.rs, alias.rs, rtc/pcf8563.rs are dead
-where: crates/efr32mg2x-hal/src/route.rs:102 (10 tests), src/alias.rs:35 (1), src/rtc/pcf8563.rs:189 (2); scripts/gate.sh host-test loop (`for dir in libraries/*/`)
+where: crates/efr32mg2x-hal/src/route/mod.rs:102 (10 tests), src/alias/mod.rs:35 (1), src/rtc/pcf8563.rs:189 (2); scripts/gate.sh host-test loop (`for dir in libraries/*/`)
 what: the HAL carries `#[cfg(test)]` modules; the gate runs `cargo test` only on `libraries/*`, and only the files reached by a library `#[path]` shim (cores/*.rs, record.rs) are compiled for the host. No shim names route.rs, alias.rs or rtc/pcf8563.rs.
 why: these tests are never compiled, never mind run. clippy runs `--release --target thumb` without `--tests`, so `cfg(test)` code is not even type-checked. They can rot to non-compiling and the gate stays green.
 severity: medium
@@ -61,7 +61,7 @@ fix: run `cargo test --doc -p efr32mg2x-hal --target thumbv8m… -Zdoctest-xcomp
 confidence: verified-by-reading (gate scope); the specific dma block is inferred not to compile
 
 ## finding 3 — DMA and Board cannot be used in the same program
-where: crates/efr32mg2x-hal/src/dma/mod.rs:157-158 (`Dma::take` = `pac::Peripherals::take().map(|dp| Self::new(dp.ldma_s))`); src/board.rs:54 (`Board::take` = `pac::Peripherals::take()?`); no `dma` handout in board.rs
+where: crates/efr32mg2x-hal/src/dma/mod.rs:157-158 (`Dma::take` = `pac::Peripherals::take().map(|dp| Self::new(dp.ldma_s))`); src/board/mod.rs:54 (`Board::take` = `pac::Peripherals::take()?`); no `dma` handout in board.rs
 what: both constructors take the PAC singleton. Whichever runs second gets `None`. Board has no `dma()` handout, and `Dma::new` needs a `pac::LdmaS` the Board keeps inside its private `dp`.
 why: the layer rule (no example steals a PAC type) means a Board user can reach LDMA only by `LdmaS::steal()`. All three DMA examples (hal_dma_irq/stop/link) use `Dma::take` and no Board, so this composition was never tried. Same "public, documented and unbuildable" shape as the Timer1..4/Eusart1/Spi0/Spi2 defect fixed today.
 severity: high
@@ -85,7 +85,7 @@ fix: key slots by hardware block (Usart0, Eusart0, Eusart1, Iadc0, Timer0…) an
 confidence: verified-by-reading
 
 ## finding 6 — `Board::delay()` hands out unlimited SysTick owners, and its SAFETY note says it does not
-where: crates/efr32mg2x-hal/src/board.rs:1303-1317
+where: crates/efr32mg2x-hal/src/board/mod.rs:1303-1317
 what: each call does `cortex_m::Peripherals::steal().SYST` into a fresh `Delay`, with no claim. The SAFETY note says "this is not a second owner".
 why: two calls give two Delays that both reprogram SYST RVR/CVR. One used in an ISR while the other waits corrupts the wait silently. gate.sh rule 5 ("two owners of SysTick is a delay that lies") is enforced on examples and broken by the Board itself. check-safety-notes.py checks that a note *exists*, so a false note passes.
 severity: medium
@@ -196,7 +196,7 @@ fix: cheapest instruments, in order: (a) `hal_spi_loopback` run twice, MSB then 
 confidence: verified-by-reading (crude name scan; trait-method and doc mentions can mask a few more)
 
 ## finding 20 — "bounded waits everywhere" is false: USART/EUSART TX waits are unbounded, and several timeouts are swallowed
-where: crates/efr32mg2x-hal/src/usart/mod.rs:185 (`write_byte`), :334 (`flush`); src/eusart/mod.rs:207 (`write_byte`), :276 (`flush`); swallowed: src/sysrtc.rs:373-377 (`break` at 200 000 then carries on), src/pcnt.rs:193-197, src/board.rs:1134-1138 and :1235
+where: crates/efr32mg2x-hal/src/usart/mod.rs:185 (`write_byte`), :334 (`flush`); src/eusart/mod.rs:207 (`write_byte`), :276 (`flush`); swallowed: src/sysrtc/mod.rs:373-377 (`break` at 200 000 then carries on), src/pcnt/mod.rs:193-197, src/board/mod.rs:1134-1138 and :1235
 what: the TX waits spin until a status bit sets, with no budget. The sync waits time out and then `break` into the next register write with no error.
 why: HAL-MATURITY:80 grades error handling B on "bounded waits everywhere since 2026-11-17". EUSART1's own record shows a block can be in a state where frames go nowhere. A block whose clock or TXEN is off never sets TXC, so `flush()` hangs. A `break` after a sync timeout is the same "timeout read as success" defect that WDOG's `SyncTimeout` was introduced to remove.
 severity: medium
@@ -223,7 +223,7 @@ confidence: verified-by-reading
 where / what / why, one line each:
 - gate.sh rule 3 "HAL exposes no register block": a line regex on `pub fn … pac::x::RegisterBlock`. rustfmt splits long signatures across lines, and an imported `RegisterBlock` carries no `pac::` prefix, so both escape. Meanwhile 20 public constructors take PAC singletons (`pac::LdmaS`, `pac::I2c1S`, `pac::CmuS` …; src/dma/mod.rs:171, src/i2c/mod.rs:396, src/adc/mod.rs:102), which is the coupling the rule's comment says it prevents.
 - gate.sh rule 7 "a crate that declares the PAC uses it": `grep -rc 'pac::'` counts comments, so one comment satisfies it.
-- check-safety-notes.py:39-41: any `SAFETY` within 8 lines above satisfies a block, so one note covers every following block in its window. `unsafe impl` (src/sysrtc.rs:170 `unsafe impl Send for Sysrtc`) is never counted. Only the HAL is scanned. The note's truth is unchecked (finding 6).
+- check-safety-notes.py:39-41: any `SAFETY` within 8 lines above satisfies a block, so one note covers every following block in its window. `unsafe impl` (src/sysrtc/mod.rs:170 `unsafe impl Send for Sysrtc`) is never counted. Only the HAL is scanned. The note's truth is unchecked (finding 6).
 - check-module-readmes.py: rows only, never claims (finding 13).
 - check-publishable.py: `forbidden` is a hand-written list of five phrases from the last failure, with no `required` list for the HAL. Relative links are checked only in README.md (finding 14). The `blob/master` URLs are resolved against the local checkout, not what GitHub `master` serves, so an unpushed or gitignored target passes.
 - gate.sh hal-README counts: one regex on one sentence (finding 18).
@@ -233,7 +233,7 @@ fix: for each, feed the check the live artifact (cargo JSON, rustdoc JSON for pu
 confidence: verified-by-reading
 
 ## finding 24 — publication surface the tree cannot see about itself
-where: crates/efr32mg2x-hal/Cargo.toml (no `rust-version`; no `readme =`, so cargo's default is relied on), crates/efr32mg2x-hal/build.rs + memory.x (ORIGIN 0x08006000), README "Documentation" section (`[src/pin/](src/pin.rs)`, `[src/delay.rs](src/delay/)`: label and target swapped), README absent-modes table (the `TIMER1`–`TIMER4` row has 3 cells in a 2-column table)
+where: crates/efr32mg2x-hal/Cargo.toml (no `rust-version`; no `readme =`, so cargo's default is relied on), crates/efr32mg2x-hal/build.rs + memory.x (ORIGIN 0x08006000), README "Documentation" section (`[src/pin/](src/pin/mod.rs)`, `[src/delay.rs](src/delay/)`: label and target swapped), README absent-modes table (the `TIMER1`–`TIMER4` row has 3 cells in a 2-column table)
 what: (a) no MSRV, while `embedded-hal-async = "1"` needs async-fn-in-trait (Rust ≥ 1.75), so an older toolchain fails with a trait error, not a version message. (b) The HAL's build.rs puts its own XIAO-bootloader `memory.x` on every downstream link search path. A crate named `efr32mg2x-hal` therefore imposes one board's flash layout, and a user's own memory.x competes with it by search order (inferred). (c) The HAL README's Quick Start is never compiled: gate.sh calls check-readme-example.py for the PAC README only. (d) check-publishable never builds the package. "Package builds from its tarball" (HAL-MATURITY:79, layering A−) is a 2026-11-25 measurement that nothing re-runs, while acmp, aes, burtc, extint and eusart were added since.
 severity: medium
 fix: set `rust-version`; move memory.x to the BSP (or gate it behind a `xiao-layout` feature); run check-readme-example.py on the HAL README too; add `cargo package -p efr32mg2x-hal` (verify build) to the gate or to pre-publish as a required step.

@@ -1,6 +1,6 @@
 //! What `EN` and `SYNCBUSY` actually say around `CORERST`, counted instead of assumed.
 //!
-//! `src/pcnt.rs` bounds its wait for `EN.DISABLING` and then gives up quietly. Making that give-up a `Result` was tried
+//! `src/pcnt/mod.rs` bounds its wait for `EN.DISABLING` and then gives up quietly. Making that give-up a `Result` was tried
 //! on 2026-11-28 and the board answered at once: `init` -- which is `CORERST` followed by that wait -- failed on the
 //! first thing the example did, with a bound of 200 000 iterations of `delay(64)`, about 0.7 s at 19 MHz, against a
 //! handshake documented at 30 us.

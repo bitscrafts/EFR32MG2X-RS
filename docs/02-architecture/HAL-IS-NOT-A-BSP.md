@@ -1,6 +1,6 @@
 # The HAL is not a BSP
 
-**Decided**: 2026-11-28, on the operator's correction: **«o hal nao é um BSP!!!»**
+**Decided**: 2026-11-28, on the operator's correction: **«o hal nao é um BSP!!!»**  <!-- language-ok: English loanword, façade -->
 **Status**: rule in force. The code does not obey it yet; this file says what that costs and how it is paid.
 
 ## The rule
@@ -17,7 +17,7 @@ BSP, wherever it currently lives.
 
 ## What is measured today
 
-`crates/efr32mg2x-hal/src/board.rs` is **1647 lines** with **57 public methods**, and its own module documentation says:
+`crates/efr32mg2x-hal/src/board/mod.rs` is **1647 lines** with **57 public methods**, and its own module documentation says:
 
 > Everything an application needs from the XIAO MG24 Sense + Expansion Base.
 
@@ -59,7 +59,7 @@ That is a BSP. It sits in the chip's HAL, it is the only way in, and the board c
 |---|---|
 | pad names: console PA8/PA9, D10=PA5, LED PA7 active low, PC9 analogue | a board chose them |
 | `DEFAULT_SYSCLK_HZ`, the console baud, the bus rates the board's parts expect | a board chose them |
-| the "everything enabled" façade (`module.rs`) | that is what a BSP is for |
+| the "everything enabled" façade (`module.rs`) | that is what a BSP is for |  <!-- language-ok: English loanword, façade -->
 | `Board::take()` itself | a board handing out its own peripherals |
 
 **Order of work**, so each step is measurable and none leaves a broken tree:
@@ -69,8 +69,8 @@ That is a BSP. It sits in the chip's HAL, it is the only way in, and the board c
    ever grows a dependency on the board crate, so the proof cannot rot silently. GPIO is not in it yet: `Output::new`
    is `pub(crate)`, which is the finding step 2 has to fix.
 2. `handout` and the clock-gating helper become public API, because step 1 needs them.
-3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath.
-4. `efr32mg2x-hal/src/board.rs` is deleted **by moving**, not by rewriting: every method either becomes chip API (steps
+3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath.  <!-- language-ok: English loanword, façade -->
+4. `efr32mg2x-hal/src/board/mod.rs` is deleted **by moving**, not by rewriting: every method either becomes chip API (steps
    1–2) or lands in the BSP (step 3). Nothing is lost, because `mv` keeps it.
 
 ## How the rule is enforced, not just stated

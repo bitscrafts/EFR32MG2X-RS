@@ -137,7 +137,7 @@ which half refused.
 * Nothing in this file justifies removing or weakening a gate check. If a check disagrees with a measurement, the file
   to change is this one, and the disagreement gets written down.
 * Work in the tree at the time of writing: `HANDOFF.md`, `crates/efr32mg2x-hal/{Cargo.toml,README.md}`,
-  `examples/hal_tx_timeout.rs`, `src/board.rs`, three module READMEs, and `scripts/run-hal-tx-timeout-sonnet.sh`
+  `examples/hal_tx_timeout.rs`, `src/board/mod.rs`, three module READMEs, and `scripts/run-hal-tx-timeout-sonnet.sh`
   (untracked). HEAD `9fdbc24`.
 
 ## 7. The dispatch, and why it came back empty-handed

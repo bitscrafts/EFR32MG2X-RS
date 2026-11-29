@@ -52,8 +52,8 @@ or is marked "not yet wired" in `libraries/README.md`. Moving unwired code into 
 confidence: high.
 
 ## finding F3 — `gpio-core::with_dout` cannot close H17 even when wired
-where: `libraries/gpio-core/src/lib.rs:1-11` (claims H17), `:147-154` (`with_dout`), `crates/efr32mg2x-hal/src/pin.rs:141-148`,
-`crates/efr32mg2x-hal/src/alias.rs:3-6` (SET/CLR windows at +0x1000/+0x2000).
+where: `libraries/gpio-core/src/lib.rs:1-11` (claims H17), `:147-154` (`with_dout`), `crates/efr32mg2x-hal/src/pin/mod.rs:141-148`,
+`crates/efr32mg2x-hal/src/alias/mod.rs:3-6` (SET/CLR windows at +0x1000/+0x2000).
 what: H17 is a race between the read and the write of `DOUT`. `with_dout` is the same read-modify-write as pure
 arithmetic; its test "setting one pin never touches another" is true by construction and says nothing about the window.
 The fix is a single write to `DOUT_SET`/`DOUT_CLR` (the alias the HAL already uses for `IF`), which needs no core.
@@ -90,7 +90,7 @@ severity: high for part 3 of the brief (the premise "if the HAL publishes, the B
 fix: see "Publication chain" below. confidence: high.
 
 ## finding F7 — `sysrtc-core` has two consumers; vendoring it into the HAL alone creates two copies
-where: `crates/efr32mg2x-hal/src/sysrtc.rs:316`, `crates/efr32mg24-bluetooth-sys/src/sleeptimer.rs:18,69`,
+where: `crates/efr32mg2x-hal/src/sysrtc/mod.rs:316`, `crates/efr32mg24-bluetooth-sys/src/sleeptimer.rs:18,69`,
 `crates/efr32mg24-bluetooth-sys/Cargo.toml:20`.
 what: BT-sys calls `sysrtc_core::compare_target` and names `WideTick` directly. If the HAL gets a private copy and BT
 keeps the library, two implementations of the same wrap arithmetic run on one device and can drift.
@@ -98,7 +98,7 @@ fix: the file lives in the lowest published crate that calls it (the HAL) and is
 on the HAL (`:17`) and uses the re-export. confidence: high.
 
 ## finding F8 — "the HAL does not build for the host" is unproven; the blocker is one line, not the dependencies
-where: the only raw ARM asm in the HAL is `crates/efr32mg2x-hal/src/sysrtc.rs:233` (`asm!("dsb 0xf","isb 0xf")`);
+where: the only raw ARM asm in the HAL is `crates/efr32mg2x-hal/src/sysrtc/mod.rs:233` (`asm!("dsb 0xf","isb 0xf")`);
 the other sites call `cortex_m::asm::*` (`delay/mod.rs:107`, `emu/mod.rs:136,211`, `pwm.rs:102`, `microphone.rs:222`,
 `bus/bitbang.rs:98`), which cortex-m 0.7.10 gates with `#[asm_cfg(cortex_m)]` (`cortex-m-0.7.10/src/asm.rs:40`); its
 single-core critical section is `#[cfg(all(cortex_m, ...))]` (`src/lib.rs:115`). `libraries/README.md:25` gives

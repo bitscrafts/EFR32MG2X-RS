@@ -47,7 +47,7 @@ def main() -> int:
     for name in names:
         readme = hal / "src" / name / "README.md"
         directory = hal / "src" / name
-        # A module that is a single `src/x.rs` may still have a `src/x/` directory holding only the README, so the
+        # A module that is a single `src/x.rs` may still have a `src/x/` directory holding only the README, so the  # dead-path-ok: self-test fixture, must not exist
         # directory counts as the source only when it really holds code.
         sources = sorted(directory.rglob("*.rs")) if directory.is_dir() else []
         if not sources:

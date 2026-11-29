@@ -1,6 +1,6 @@
 # SYSRTC, for the three protocols that will share it
 
-Written 2026-11-13 because the user asked for these results to be kept: *"salve os resultados, esses poderão
+Written 2026-11-13 because the user asked for these results to be kept: *"salve os resultados, esses poderão  <!-- language-ok: the operator's words, quoted -->
 nos ajudar no zigbee e no thread!"*. This is the durable part — the offsets, the measured state machine, the
 instruments, and the decision that is still open. The blow-by-blow is in `SYSRTC-DEFECT.md`; the independent
 review is in `SYSRTC-OPUS-REVIEW.md`.

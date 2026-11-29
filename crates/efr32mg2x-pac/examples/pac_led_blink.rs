@@ -24,7 +24,7 @@
 //! - Hardware-verified: the `microphone_volume_with_bootloader.hex` example
 //!   dims this same LED (via PWM on `LED_BUILTIN`) and was confirmed working.
 //!
-//! NOTE: the BSP's `xiao-mg24-bsp/src/pins.rs:70` claims PB2/D10 is the LED.
+//! NOTE: the BSP's `xiao-mg24-bsp/crates/efr32mg2x-hal/src/pin/mod.rs:70` claims PB2/D10 is the LED.
 //! That is **wrong** - PB2 is Arduino D13 (SDA1) per `arduino_variant.cpp:68`.
 //! The BSP `pins.rs` must be fixed (follow-on task).
 //!

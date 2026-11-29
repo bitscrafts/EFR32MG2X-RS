@@ -97,11 +97,11 @@ def self_test():
         (core / "spi.rs").write_text("pub fn sdiv(x: u32) -> u32 { x }\n")
         lib = r / "libraries" / "spi-core" / "src"
         lib.mkdir(parents=True)
-        good = '#[path = "../../../crates/efr32mg2x-hal/src/core/spi.rs"]\nmod spi;\npub use spi::*;\n'
+        good = '#[path = "../../../crates/efr32mg2x-hal/src/core/spi.rs"]\nmod spi;\npub use spi::*;\n'  # dead-path-ok: self-test fixture, must not exist
         cases = [
             ("good", good, True),
             ("copy", good + "pub fn sdiv(x: u32) -> u32 { x }\n", False),
-            ("missing", '#[path = "../../../crates/efr32mg2x-hal/src/core/nothing.rs"]\nmod nothing;\n', False),
+            ("missing", '#[path = "../../../crates/efr32mg2x-hal/src/core/nothing.rs"]\nmod nothing;\n', False),  # dead-path-ok: self-test fixture, must not exist
             ("outside", '#[path = "/etc/hostname"]\nmod nothing;\n', False),
             # Declarations are not code: a submodule and a re-export that wraps are what a shim legitimately holds.
             ("declares_a_module", good + "pub mod sim;\n", True),

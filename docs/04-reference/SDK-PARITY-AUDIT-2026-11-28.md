@@ -29,21 +29,21 @@ Status: `not started` · `read` · `differs` · `parity` · `parity measured` (a
 | `spi` | `src/spi/` | `em_usart.c`, `em_eusart.c` (sync mode) | `series2/usart/*_spi*` | **read** (same blocks as usart/eusart) |
 | `i2c` | `src/i2c/` | `em_i2c.c` | `series2/i2c/*` | **parity**: clears its NACK through the `+0x2000` alias as `I2C_IntClear` does (`em_i2c.h:295`), and cites it; the base is the *secure* window, which is why the address is computed from there rather than from `pac::aliases` |
 | `timer` | `src/timer/` | `em_timer.c` | `series2/timer/*` | **read**: `EN_CLR`/`EN_SET` (`em_timer.c:185`, `:201`, `:273`, `:291`); we write `EN` plain and the timer is measured working |
-| `letimer` | `src/letimer.rs` | `em_letimer.c` | `series2/letimer/*` | **parity measured**, with one deliberate divergence |
-| `pwm` | `src/pwm.rs` | `em_timer.c` | `series2/timer/timer_pwm*` | not started -- it drives TIMER's `CC[ch].CTRL` directly and deserves the same read `timer` got |
-| `pcnt` | `src/pcnt.rs` | `em_pcnt.c` | `series2/pcnt/pcnt_single_oversampling_overflow` | **parity measured** |
+| `letimer` | `src/letimer/mod.rs` | `em_letimer.c` | `series2/letimer/*` | **parity measured**, with one deliberate divergence |
+| `pwm` | `src/pwm/mod.rs` | `em_timer.c` | `series2/timer/timer_pwm*` | not started -- it drives TIMER's `CC[ch].CTRL` directly and deserves the same read `timer` got |
+| `pcnt` | `src/pcnt/mod.rs` | `em_pcnt.c` | `series2/pcnt/pcnt_single_oversampling_overflow` | **parity measured** |
 | `adc` | `src/adc/` | `em_iadc.c` | `series2/iadc/*` | **read**: vendor `EN_CLR`/`EN_SET` (`em_iadc.c:138`, `:147`) and `MASKREQ_SET/CLR` for masking DMA requests (`:777`); we write `EN` plain (accepted, `hal_adc_read` measured) and never touch `MASKREQ`, so that pair is the form to use the day a scan masks requests |
 | `acmp` | `src/acmp/` | `em_acmp.c` | `series2/acmp/*` | **read**: we write `SWRST` plain and wait `RESETTING` (`src/acmp/mod.rs:162`); measured working, so this block accepts it |
 | `dma` | `src/dma/` | `em_ldma.c` | `series2/ldma/*` | **read**: `IF_CLR` and `REQDIS_SET` (`em_ldma.c:185`, `:272`); we write `IF` plain, which is the same write-1-to-clear |
 | `emu` | `src/emu/` | `em_emu.c` | `series2/emu/*` | **read**: the vendor's aliases here belong to the DCDC/boost/power-switch surface (`PWRCTRL_SET`, `BOOSTCTRL_SET/CLR`, `DCDC->CTRL_CLR`, `em_emu.c:2876`, `:3443`), which this crate does not configure; our only write is a `CTRL` modify for the fields we do set, and EM2/EM4 entry is measured (`hal_em2_sleep`, `hal_emu_voltage`) |
 | `cmu` (`clock/`) | `src/clock/` | `em_cmu.c` | — | **read, one statement corrected**: the module said the crystal could not be started at all. `CMU_CLKEN0.LFXO` (bit 23, `efr32mg24_cmu.h:545`) is the gate that starts it, exactly as bit 22 does for the LFRCO; what is genuinely absent is `STATUS.LFXORDY` -- the header exposes only `CALRDY` -- so the driver cannot know when it has stabilised. The refusal to select LFXO stands, with a narrower and truer reason |
-| `gpio` | `src/gpio/`, `src/pin.rs` | `em_gpio.c` | `series2/gpio/*` | **read**: the vendor's aliases here serve `EXTILEVEL_CLR/SET`, `EM4WUEN_SET`, `EM4WUPOL_SET/CLR` -- the EM4 wake-up polarity surface, which this crate does not implement. Nothing to compare until it does; when it does, those four aliases are the form |
-| `extint` | `src/extint.rs` | `em_gpio.c` (interrupt part) | `series2/gpio/gpio_int*` | **read**: our routing writes `EXTIPSEL`/`EXTIPINSELL`/`EXTIRISE`/`EXTIFALL` plain and is measured (`gpioirq: n=8 ...`); the vendor writes the same registers plain, so the surface we do drive is at parity |
-| `rtc` (`sysrtc`) | `src/rtc/`, `src/sysrtc.rs` | `em_sysrtc.c` | `series2/sysrtc/*` | **read**: `em_sysrtc.c` uses **no alias at all**; ours likewise -- the simplest row in the matrix |
+| `gpio` | `src/gpio/`, `src/pin/mod.rs` | `em_gpio.c` | `series2/gpio/*` | **read**: the vendor's aliases here serve `EXTILEVEL_CLR/SET`, `EM4WUEN_SET`, `EM4WUPOL_SET/CLR` -- the EM4 wake-up polarity surface, which this crate does not implement. Nothing to compare until it does; when it does, those four aliases are the form |
+| `extint` | `src/extint/mod.rs` | `em_gpio.c` (interrupt part) | `series2/gpio/gpio_int*` | **read**: our routing writes `EXTIPSEL`/`EXTIPINSELL`/`EXTIRISE`/`EXTIFALL` plain and is measured (`gpioirq: n=8 ...`); the vendor writes the same registers plain, so the surface we do drive is at parity |
+| `rtc` (`sysrtc`) | `src/rtc/`, `src/sysrtc/mod.rs` | `em_sysrtc.c` | `series2/sysrtc/*` | **read**: `em_sysrtc.c` uses **no alias at all**; ours likewise -- the simplest row in the matrix |
 | `burtc` | `src/burtc/` | `em_burtc.c` | `series2/burtc/*` | **read**: `EN_SET`/`EN_CLR`, `IF_CLR` (`em_burtc.c`); ours writes `EN` plain and is measured |
 | `wdog` | `src/wdog/` | `em_wdog.c` | `series2/wdog/*` | **read**: `EN_SET`/`EN_CLR` only; ours writes `EN` plain, measured `hal_wdog_feed` |
 | `aes` | `src/aes/` | `em_aes.c` (Series-1 API) | `series2/crypto/*` | **not comparable**: `em_aes.c` drives the *legacy* AES block (`AES->CTRL`, `AES_CTRL_KEYBUFEN`) and uses no alias; this part's AES is RADIOAES with a descriptor engine, which the SDK exposes through its crypto firmware rather than emlib. Our driver is validated against FIPS-197 C.1 and NIST SP 800-38A F.1.1 instead -- a stronger oracle than a code comparison |
-| `gpcrc` | `src/gpcrc.rs` | `em_gpcrc.c` | `series2/gpcrc/*` | **read**: `EN_SET`/`EN_CLR` only; ours plain, measured `hal_gpcrc` |
+| `gpcrc` | `src/gpcrc/mod.rs` | `em_gpcrc.c` | `series2/gpcrc/*` | **read**: `EN_SET`/`EN_CLR` only; ours plain, measured `hal_gpcrc` |
 | `radio` / BLE | `crates/efr32mg24-radio` | RAIL/Bluetooth (vendor blobs) | `series2/rail/*` | **not comparable at register level**: the vendor ships RAIL and the Bluetooth stack as binary blobs, not as an emlib-style driver. The comparison for this surface is the vendor's published API documentation, not `.c` |
 
 ## First finding: the alias question is **per block**, not per family
@@ -103,7 +103,7 @@ Read against `em_letimer.c` on 2026-11-28:
 | Check | Vendor | Ours | Verdict |
 |---|---|---|---|
 | Which register gets the command | plain `CMD` (`em_letimer.c:274`) | plain `cmd()` | parity -- unlike the PCNT, this block accepts the plain write |
-| Sync before the command | `regSync(SYNCBUSY_STOP \| SYNCBUSY_START)` before `CMD = START/STOP` (`:267`) | **no poll at all**, on purpose | **deliberate divergence**: our module records that reading `SYNCBUSY` on this block stalls the bus, measured three times (`src/letimer.rs:21`), and the caller settles with `SETTLE_US` instead |
+| Sync before the command | `regSync(SYNCBUSY_STOP \| SYNCBUSY_START)` before `CMD = START/STOP` (`:267`) | **no poll at all**, on purpose | **deliberate divergence**: our module records that reading `SYNCBUSY` on this block stalls the bus, measured three times (`src/letimer/mod.rs:21`), and the caller settles with `SETTLE_US` instead |
 | Clearing flags | `IF_CLR` | wrote `IF + 0x2000` by hand | same effect; now expressed through `pac::aliases::clr` |
 | Enable order | `EN_SET`, then a sync, then `SWRST_SET` (`:548`, `:553`) | enable first, settle, then clear | same order |
 
@@ -126,7 +126,7 @@ Two defects, both invisible in the header and both named by the vendor's impleme
 
 | | |
 |---|---|
-| Our code | `src/pcnt.rs:write_cmd`, `disable`, `enable` -- wrote `cmd()`, `en()` (plain registers, offsets 0x14 and 0x04) |
+| Our code | `src/pcnt/mod.rs:write_cmd`, `disable`, `enable` -- wrote `cmd()`, `en()` (plain registers, offsets 0x14 and 0x04) |
 | Vendor | `em_pcnt.c:131`, `:170`, `:191` -- `CMD_SET`, `EN_CLR`, `EN_SET` |
 | Why | `efr32mg24_pcnt.h:62`: `RESERVED0[1008U]` after `LOCK`, then the SET aliases at `0x1000` and the CLR aliases at `0x2000`, inside the block's own frame |
 | Consequence | A plain write to `CMD` raises a precise bus error: `CFSR = 0x8200`, `BFAR = PCNT0 + 0x14`, measured twice |
@@ -178,7 +178,7 @@ These came out of PCNT and are cheap to test elsewhere:
 * `src/clock/clocks.rs` carried its reasoning in Portuguese, against the project's rule that code is written in
   English. The block about LFXO has been rewritten in English as part of this audit (its content was also corrected,
   see the `cmu` row); the rest of the file's comments still need the same treatment, and that is a separate job.
-* The same file and `src/letimer.rs` both carried hand-rolled alias arithmetic (`base + 0x2000`). Both now use
+* The same file and `src/letimer/mod.rs` both carried hand-rolled alias arithmetic (`base + 0x2000`). Both now use
   `pac::aliases`, which is where that knowledge belongs.
 
 ## Where this pass stands

@@ -477,7 +477,7 @@ The book includes runnable example projects for key chapters:
 
 ### Chapter 15: BSP
 - **Location**: `chapter-15-bsp/`
-- **Files**: src/board.rs, examples/board_blink.rs, examples/board_sensors.rs
+- **Files**: src/board/mod.rs, examples/board_blink.rs, examples/board_sensors.rs
 - **Build examples**: 6
 - **Flash examples**: 6
 - **Purpose**: Board-specific abstractions

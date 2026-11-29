@@ -74,6 +74,6 @@ instrument.
 ## Where this is referenced
 
 - `crates/efr32mg2x-hal/examples/hal_delay_clock.rs` -- the instrument
-- `crates/efr32mg2x-hal/src/board.rs` -- `timer0_free_running_prescaled`, the prescaled counter this needs
+- `crates/efr32mg2x-hal/src/board/mod.rs` -- `timer0_free_running_prescaled`, the prescaled counter this needs
 - `docs/04-reference/DELAY-CLOCK-DEFECT.md` -- the earlier inference, now closed at the top
 - `docs/03-development/STATUS.md`, `docs/03-development/BACKLOG.md` -- the claim removed from both

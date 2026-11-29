@@ -5,7 +5,7 @@
 ## How this started
 
 An outside review observed that several waits in this crate bound themselves and then discard the timeout. The worst
-were in `src/pcnt.rs`, where the module's own documentation records that two accesses to a synchronised register inside
+were in `src/pcnt/mod.rs`, where the module's own documentation records that two accesses to a synchronised register inside
 one synchroniser period raise a **precise bus error** (`BFAR = PCNT0 + 0x14`, the `CMD` register) that halts the core.
 
 `wait_disabled`, `sync` and `write_cmd` were made fallible, along with the six public command methods, and the example
@@ -134,7 +134,7 @@ and the `STATUS` of the branch's oscillator. If the branch is not enabled, the f
 was never able to count -- which would explain both this and the missing edges. If it is enabled and the command still
 never lands, `CORERST` is the wrong first command on this part and `init` should start with something else.
 
-Until one of those is measured, `src/pcnt.rs` stays as it was, and the give-up stays -- with this file as the reason it
+Until one of those is measured, `src/pcnt/mod.rs` stays as it was, and the give-up stays -- with this file as the reason it
 is a give-up and not an oversight.
 
 ---

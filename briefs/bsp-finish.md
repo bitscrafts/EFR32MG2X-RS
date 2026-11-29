@@ -6,7 +6,7 @@ You are working in `/projects/efr32mg24-rs` (a Rust workspace for the EFR32MG2X 
 
 Today there are **two** board layers:
 
-- `crates/efr32mg2x-hal/src/board.rs` (237 lines) — a `Board` type holding board facts: the LED pin
+- `crates/efr32mg2x-hal/src/board/mod.rs` (237 lines) — a `Board` type holding board facts: the LED pin
   (`PA7`), the microphone enable and signal pins (`PC8`/`PC9`), the IMU power pin (`PD5`), the IMU bus
   (`PB2`/`PB3`), plus `adc()`, `emu()`, `wdog()`, `sysrtc()`, `converter()`, `timer0_on()`, `pwm_on()`,
   `buzzer_on()`, `input_on()`, `output_on()`, `i2c_on()`, `delay()`.
@@ -17,7 +17,7 @@ Today there are **two** board layers:
 The HAL is supposed to be board-agnostic. A HAL serves any EFR32MG24; knowing that the LED is on `PA7`
 is board knowledge. Make the board layer single:
 
-1. **Move** the board knowledge from `crates/efr32mg2x-hal/src/board.rs` into
+1. **Move** the board knowledge from `crates/efr32mg2x-hal/src/board/mod.rs` into
    `crates/efr32mg2x-xiao-bsp` (keep the public API shape: `Board::take()`, `led()`, `imu_bus()`,
    `imu_power()`, `microphone()`, `delay()`, `adc()`, `emu()`, `wdog()`, `sysrtc()`, `timer0_on()`,
    `pwm_on()`, `buzzer_on()`, `input_on()`, `output_on()`, `i2c_on()`).
@@ -57,7 +57,7 @@ is board knowledge. Make the board layer single:
 
 ## How to work
 
-- Read before writing: `crates/efr32mg2x-hal/src/board.rs`, `crates/xiao-mg24-bsp/src/module.rs`,
+- Read before writing: `crates/efr32mg2x-hal/src/board/mod.rs`, `crates/xiao-mg24-bsp/src/module.rs`,
   `crates/efr32mg2x-hal/src/lib.rs`, and one example such as `examples/hal_led_blink.rs`.
 - Move code with `git mv` where a file moves wholesale, so the history keeps following it.
 - Build after each structural step; do not leave a broken tree while starting the next step.

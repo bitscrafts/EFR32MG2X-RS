@@ -26,7 +26,7 @@ Example: `cargo check -p efr32mg2x-hal --target x86_64-unknown-linux-gnu --no-de
 - `libraries/sysrtc-core/src/lib.rs`
 - `crates/efr32mg2x-hal/src/core/sysrtc.rs`
 - `crates/efr32mg2x-hal/src/core/mod.rs`
-- `crates/efr32mg2x-hal/src/sysrtc.rs`
+- `crates/efr32mg2x-hal/src/sysrtc/mod.rs`
 - `crates/efr32mg2x-hal/Cargo.toml`
 - `scripts/check-core-split.py`
 

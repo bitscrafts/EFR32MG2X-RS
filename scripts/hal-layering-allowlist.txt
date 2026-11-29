@@ -1,0 +1,47 @@
+# Examples in the HAL crate that still call `Board`. The list may only shrink: an example leaves it by being rewritten
+# to the HAL shape (the peripheral from `pac::Peripherals`, the pin passed in) or by moving to `xiao-mg24-bsp/examples/`.
+# scripts/check-hal-layering.sh refuses a new entry, and refuses an entry whose example no longer calls `Board`.
+hal_acmp_ladder.rs
+hal_adc_fifo.rs
+hal_adc_prs_gpio.rs
+hal_adc_prs_timer.rs
+hal_adc_prs_trigger.rs
+hal_adc_read.rs
+hal_aes_kat.rs
+hal_burtc_backup.rs
+hal_cmu_sources.rs
+hal_delay_clock.rs
+hal_delay_handles.rs
+hal_dma_irq.rs
+hal_em2_door.rs
+hal_em2_sleep.rs
+hal_emu_voltage.rs
+hal_eusart1_loopback.rs
+hal_eusart_loopback.rs
+hal_gpcrc.rs
+hal_gpio_interrupt.rs
+hal_hfxo.rs
+hal_i2c_async.rs
+hal_i2c_bitbang.rs
+hal_i2c_hardware_imu.rs
+hal_i2c_recovery.rs
+hal_led_blink.rs
+hal_letimer_compare.rs
+hal_mvp_bench.rs
+hal_one_of_each.rs
+hal_pcnt_gpio.rs
+hal_pcnt_request.rs
+hal_spi_loopback.rs
+hal_spi_masters.rs
+hal_sysrtc_overflow.rs
+hal_sysrtc_sync.rs
+hal_sysrtc_wide.rs
+hal_sysrtc_wrap.rs
+hal_timer0_repacing.rs
+hal_timer_compare.rs
+hal_timer_instances.rs
+hal_timer_ticks.rs
+hal_tx_timeout.rs
+hal_usart_link.rs
+hal_usart_rx_recovery.rs
+hal_wdog_feed.rs

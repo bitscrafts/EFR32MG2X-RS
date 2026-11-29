@@ -7,7 +7,7 @@ written". This records what each side actually programs, and decides the split.
 ## What was measured
 
 ```
-HAL   crates/efr32mg2x-hal/src/sysrtc.rs:442,463
+HAL   crates/efr32mg2x-hal/src/sysrtc/mod.rs:442,463
       regs.grp0_cmp0value().write(...)            -> compare channel 0
       NVIC::unmask(Interrupt::SYSRTC_APP)         -> the SYSRTC_APP vector
 
