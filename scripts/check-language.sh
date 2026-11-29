@@ -24,10 +24,11 @@ cd "$ROOT" || exit 1
 # `\<` and `\>` are word boundaries, and they are not decoration: without them `Dtdas`, a generated enum name in the
 # PAC, matched the marker `das ` and put twenty false findings into a count of forty-four. A check that is wrong about
 # one file in five is worse than no check, because it makes the real findings look negotiable.
-MARKERS='\<não\>|\<são\>|\<está\>|\<é\>|\<à\>|\<às\>|\<dos\>|\<das\>|\<uma\>|\<isso\>|\<pelo\>|\<pela\>|\<porque\>|\<quando\>|\<também\>|\<já\>|\<ainda\>|\<só\>|\<ficheiro\>|\<árvore\>|\<página\>|\<próprio\>|\<número\>|\<dúvida\>|\<regra\>|\<parada\>|\<feito\>|\<sessão\>|\<nada\>|\<muito\>|\<cada\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<então\>|\<assim\>|\<falha\>|\<falhou\>|\<marcação\>|\<nenhum\>|\<nenhuma\>|\<reposta\>|\<ficou\>|\<rádio\>|\<memória\>|\<contador\>|\<espera\>|\<tarefa\>|\<trabalho\>|\<bloco\>|\<caminho\>|\<primeiro\>|\<segundo\>|\<coisa\>|\<linha\>|\<valor\>|\<campo\>|\<texto\>|\<parte\>|\<lado\>|\<nome\>|\<estado\>|\<hoje\>|\<lote\>|\<disparo\>|\<parado\>'
+MARKERS='\<não\>|\<são\>|\<está\>|\<é\>|\<à\>|\<às\>|\<dos\>|\<das\>|\<uma\>|\<isso\>|\<pelo\>|\<pela\>|\<porque\>|\<quando\>|\<também\>|\<já\>|\<ainda\>|\<só\>|\<ficheiro\>|\<árvore\>|\<página\>|\<próprio\>|\<número\>|\<dúvida\>|\<regra\>|\<parada\>|\<feito\>|\<sessão\>|\<nada\>|\<muito\>|\<cada\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<então\>|\<assim\>|\<falha\>|\<falhou\>|\<marcação\>|\<nenhum\>|\<nenhuma\>|\<reposta\>|\<ficou\>|\<rádio\>|\<memória\>|\<contador\>|\<espera\>|\<tarefa\>|\<trabalho\>|\<bloco\>|\<caminho\>|\<primeiro\>|\<segundo\>|\<coisa\>|\<linha\>|\<valor\>|\<campo\>|\<texto\>|\<parte\>|\<lado\>|\<nome\>|\<estado\>|\<hoje\>|\<lote\>|\<disparo\>|\<parado\>|\<nao\>|\<estao\>|\<nucleo\>|\<funcao\>|\<versao\>|\<codigo\>|\<memoria\>|\<pagina\>|\<quando\>|\<porque\>|\<tambem\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<entao\>|\<assim\>|\<cada\>|\<todo\>|\<toda\>|\<todos\>|\<todas\>|\<isto\>|\<isso\>|\<aquilo\>|\<mais\>|\<menos\>|\<muito\>|\<pouco\>|\<onde\>|\<quem\>|\<qual\>|\<entre\>|\<sobre\>|\<ainda\>|\<numa\>|\<pelo\>|\<pela\>|\<pelo\>|\<foi\>|\<tem\>|\<temos\>|\<deve\>|\<pode\>'
 
 hits=0
 files=0
+allowed=0
 report=""
 
 while IFS= read -r f; do
@@ -50,6 +51,15 @@ while IFS= read -r f; do
     # guillemet on the third, and `sed` never sees the pair -- which counted the note as prose and made the exemption
     # look broken. `perl -0777` reads the file as one string, which is what a quotation is.
     clean=$(perl -0777 -pe 's/«.*?»//gs' "$f" 2>/dev/null | tr -d '\000')
+    # An identifier that belongs to another repository cannot be translated here: the name is their API. Those lines say
+    # so, in the line, with a reason -- `language-ok: <at least ten characters>`. The marker is removed from the count
+    # and the exemption is counted instead, so it can be seen; a line that says `language-ok:` with no reason keeps its
+    # markers, which is the fail-safe direction.
+    ok=$(printf '%s' "$clean" | grep -c 'language-ok: .\{10,\}' || true)
+    if [ "${ok:-0}" -gt 0 ]; then
+        allowed=$((allowed + ok))
+        clean=$(printf '%s' "$clean" | grep -v 'language-ok: .\{10,\}')
+    fi
     n=$(printf '%s' "$clean" | grep -ioE "$MARKERS" | wc -l)
     if [ "$n" -gt 0 ]; then
         hits=$((hits + n))
@@ -69,12 +79,12 @@ show_list=0
 [ "${1:-}" = "--list" ] && show_list=1
 
 if [ "$hits" -eq 0 ]; then
-    echo "  PASS  language: tracked prose is English"
+    echo "  PASS  language: tracked prose is English ($allowed identifier line(s) owned by another repository)"
     exit 0
 fi
 
 if [ "$hits" -le "$budget" ]; then
-    echo "  PASS  language: $hits Portuguese marker(s) in $files file(s), within the budget of $budget"
+    echo "  PASS  language: $hits Portuguese marker(s) in $files file(s), within the budget of $budget ($allowed identifier line(s) owned by another repository)"
     [ "$show_list" -eq 1 ] && printf '%s' "$report"
     if [ "$hits" -lt "$budget" ]; then
         echo "        (the tree improved: lower scripts/language-budget.txt from $budget to $hits)"
@@ -82,7 +92,7 @@ if [ "$hits" -le "$budget" ]; then
     exit 0
 fi
 
-echo "  FAIL  language: $hits Portuguese marker(s) in $files file(s), over the budget of $budget"
+echo "  FAIL  language: $hits Portuguese marker(s) in $files file(s), over the budget of $budget ($allowed identifier line(s) owned by another repository)"
 printf '%s' "$report" | sort -k2 -nr | head -15
 cat <<'EOF'
 
@@ -90,6 +100,8 @@ The rule, and its two exemptions:
 
   - prose in the tree is English: documents, comments, commit messages, READMEs;
   - a quotation inside «...» keeps the operator's own words, untranslated;
+  - a line marked `language-ok: <reason>` carries an identifier owned by another repository, and the exemption is
+    counted in the verdict above;
   - `_trash/`, `_tmp/`, `.archive/` and `target/` are not read.
 
 Translate the file, or move what is no longer published to `_trash/` with a one-line reason.

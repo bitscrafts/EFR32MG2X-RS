@@ -3,4 +3,11 @@
 # 2026-11-28: 686 -> 935 in a single step, and that is the only raise this file will ever take. The marker list grew by
 # 30 words (falha, trabalho, linha, estado, valor, bloco, ...); the count did not rise because debt was added -- it rose
 # because the instrument could finally see debt it had been certifying as clean.
-738
+#
+# 2026-11-29: 738 -> 939. The second and last instrument correction, for the same reason as the first. The list
+# held only words with an accent or an unmistakable shape; Portuguese written without accents -- `nao`, `esta`,
+# `nucleo`, `depois`, `antes`, `isto`, `cada` -- was invisible. Found on a line of `apps/dosimeter-ble` that the
+# compiler flagged for a different reason ('rustdoc does not generate documentation for statements') while the
+# check called the file clean. 30 such forms now count: 939 markers in 84 files, 30 of which the instrument had
+# never seen at all. A count that only falls is still the rule; this is the number it fell from.
+933

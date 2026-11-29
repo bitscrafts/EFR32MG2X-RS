@@ -72,17 +72,16 @@ const SECURITY_REQUIRED: bool = false;
 /// "a emparelhar" and nothing else, with no way to tell a refusal from a slow pairing. Two minutes is right for a product
 /// in daily use, where pairing happens once at the moment the device is switched on. It is wrong for a demonstration,
 /// where the device is powered before the explanation starts.
-/// Quantos segundos depois do arranque o aparelho aceita emparelhar.
+/// How many seconds after boot the device accepts pairing.
 ///
-/// Era 600 -- dez minutos, o tempo do criterio de aceitacao E1-BLE.2. Na pratica isso e' uma
-/// armadilha: passados dez minutos o aparelho continua a medir e a anunciar mas recusa ligacoes, sem
-/// say why, and a demonstration that starts half an hour after boot does not turn on. Measured
-/// 2026-11-19: a placa foi ligada as 01:09 e as 03:15 nao havia como emparelhar.
+/// It used to be 600 -- ten minutes, the value of acceptance criterion E1-BLE.2. In practice that is a trap: after ten
+/// minutes the device goes on measuring and advertising but refuses connections, without saying why, and a
+/// demonstration that starts half an hour after boot does not turn on. Measured 2026-11-19: the board was powered at
+/// 01:09 and by 03:15 there was no way to pair with it.
 ///
-/// Para a demonstracao a janela fica aberta sem limite: o aparelho tem de funcionar sem ninguem lhe
-/// tocar. Isto e' uma decisao de demonstracao, nao de produto -- um produto a serio quer uma janela
-/// curta E visivel (a app a dizer quanto falta), porque uma janela invisivel e' indistinguivel de
-/// uma avaria.
+/// For the demonstration the window stays open with no limit: the device has to work without anyone touching it. This
+/// is a demonstration decision, not a product one -- a serious product wants a window that is short AND visible (the
+/// app saying how much is left), because an invisible window is indistinguishable from a fault.
 const PAIRING_WINDOW_SECONDS: u32 = u32::MAX;
 
 /// How many samples pass between two polls of the Bluetooth stack.
@@ -126,14 +125,14 @@ const UUID_BANDS: [u8; 16] = [
 const UUID_STATUS: [u8; 16] = [
     0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80, 0x00, 0x40, 0x00, 0x00, 0x03, 0xe0, 0xd0, 0xe1,
 ];
-/// `e1d0e004-…` — o resultado do modelo, calculado AQUI e nao no telemovel.
+/// `e1d0e004-…` -- the model's result, computed HERE and not on the phone.
 ///
-/// 21 bytes: nivel em dB SPL, previsao do nivel seguinte, os dois limites do intervalo de 90 %, a
-/// log-verossimilhanca (tudo `f32` IEEE-754 little-endian) e o estado acustico (`u8`).
+/// 21 bytes: level in dB SPL, the prediction of the next level, the two bounds of the 90 % interval, the
+/// log-likelihood (all `f32`, IEEE-754 little-endian) and the acoustic state (`u8`).
 ///
-/// Porque a caracteristica nova e nao uma alteracao das tres antigas: as tres sao o que o CSV grava
-/// (`python/captura_notify.py`) e o que uma app antiga le; retira-las quebrava a captura. A app nova
-/// prefere esta e diz que o modelo corre no aparelho; as tres continuam a sair para quem gravar.
+/// Why a new characteristic instead of changing the three old ones: the three are what the CSV writes
+/// (`python/captura_notify.py`) and what an older app reads; removing them would break the capture. The new app prefers
+/// this one and says that the model runs on the device; the three go on being published for whoever is recording.
 const UUID_MODELO: [u8; 16] = [
     0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80, 0x00, 0x40, 0x00, 0x00, 0x04, 0xe0, 0xd0, 0xe1,
 ];
@@ -351,7 +350,7 @@ fn service_stack(ble: &mut Bluetooth, link: &mut Link, boot_second: u32) -> bool
                 link.security_request = if SECURITY_REQUIRED {
                     ble.increase_security(connection)
                 } else {
-                    0xFF // "nao pedido": nenhum dialogo de pareamento no telefone
+                    0xFF // "not requested": no pairing dialogue on the phone
                 };
             }
             BleEvent::Disconnected { .. } => {
@@ -365,17 +364,17 @@ fn service_stack(ble: &mut Bluetooth, link: &mut Link, boot_second: u32) -> bool
             BleEvent::AdvertisingTimeout { .. } => {
                 let _ = ble.start_connectable(200, 0);
             }
-            // ## Um bond orfao nao pode prender o aparelho
+            // ## An orphan bond cannot trap the device
             //
-            // Trocar a app no telemovel (ou reinstala-la) deixa um bond cujo par ja' nao corresponde ao que
-            // se apresenta. O stack tenta usa-lo, a troca de chaves falha, e o aparelho ficava preso: anuncia,
-            // o telefone nao consegue ligar, e nao ha' mensagem em lado nenhum. Medido 2026-11-21, na
-            // demonstracao: a placa estava a anunciar com o LED aceso e nem a app nem um scanner a alcancavam;
-            // so' um `module_nvm3_wipe` pelo portatil a recuperou.
+            // Replacing the app on the phone (or reinstalling it) leaves a bond whose peer no longer matches what
+            // presents itself. The stack tries to use it, the key exchange fails, and the device gets stuck: it
+            // advertises, the phone cannot connect, and there is no message anywhere. Measured 2026-11-21, in the
+            // demonstration: the board was advertising with the LED on and neither the app nor a scanner could reach
+            // it; only a `module_nvm3_wipe` from the laptop recovered it.
             //
-            // Curar aqui e' melhor do que explicar depois: quando o motivo da falha e' uma chave que o par nao
-            // tem (0x05 autenticacao, 0x06 chave em falta), o bond guardado e' lixo -- apaga-se e volta-se a
-            // anunciar. Noutros motivos (memoria cheia, tempo esgotado) apagar bonds bons so' pioraria.
+            // Healing here is better than explaining later: when the reason for the failure is a key the peer does not
+            // have (0x05 authentication, 0x06 key missing), the stored bond is rubbish -- delete it and advertise
+            // again. For other reasons (memory full, time exhausted) deleting good bonds would only make it worse.
             BleEvent::Security {
                 event, reason: _, ..
             } if event == 4 => {
@@ -389,8 +388,8 @@ fn service_stack(ble: &mut Bluetooth, link: &mut Link, boot_second: u32) -> bool
                 {
                     // **The bond base is external, and that is why the earlier heal did not work.**
                     // `sl_bt_sm_delete_bondings` answers `SL_STATUS_NOT_AVAILABLE` with an external base and does not
-                    // apaga nada (`bonding_ext.rs`, medido 2026-11-17: uma fase de teste pediu ao stack para
-                    // limpar e o aparelho continuou a responder com a chave anterior). O comando certo é o que
+                    // delete anything (`bonding_ext.rs`, measured 2026-11-17: a test phase asked the stack to clean up
+                    // and the device went on answering with the previous key). The right command is the one that
                     // delete from OUR base -- the same one the button gesture uses.
                     #[cfg(feature = "external-bonding")]
                     let removed = efr32mg24_radio::bonding_clear_all();
@@ -521,21 +520,20 @@ fn main() -> ! {
             }
         }
     };
-    // ## Cada arranque comeca sem bonds
+    // ## Every boot starts with no bonds
 
-    // A base de bonds em NVM3 e' o unico estado que sobrevive a um reset e que pode deixar o aparelho
-    // num estado de que ele nao se recupera sozinho. Medido 2026-11-21, na apresentacao: o aparelho
-    // anunciava (LED aceso) e ninguem conseguia ligar-se; so' um `module_nvm3_wipe` a correr de um
-    // portatil o recuperou. A causa exacta nao foi isolada -- o wipe e o reflash foram feitos juntos.
+    // The bond base in NVM3 is the only state that survives a reset and that can leave the device in a state it cannot
+    // get out of on its own. Measured 2026-11-21, during the presentation: the device was advertising (LED on) and
+    // nobody could connect; only a `module_nvm3_wipe` run from a laptop recovered it. The exact cause was never
+    // isolated -- the wipe and the reflash were done together.
 
-    // O que se sabe sem ambiguidade: com `SECURITY_REQUIRED = false` a ligacao nao e' encriptada,
-    // portanto os bonds nao dao nada em troca. Sao estado a arder sem contrapartida, e sao o unico
-    // sitio onde o aparelho se pode trancar.
+    // What is known without ambiguity: with `SECURITY_REQUIRED = false` the connection is not encrypted, so the bonds
+    // buy nothing. They are state burning with nothing in return, and they are the only place where the device can lock
+    // itself up.
 
-    // Apagar em cada arranque torna o estado deterministico: nao ha' bond orfao possivel -- trocar a
-    // app no telemovel passa a ser indiferente --, nem base inconsistente, nem stack preso a
-    // carrega-la. Quando o produto exigir ligacao encriptada, esta linha sai e a politica passa a ser
-    // pensada em vez de herdada de um prototipo.
+    // Deleting them on every boot makes the state deterministic: there can be no orphan bond -- replacing the app on
+    // the phone stops mattering -- no inconsistent base, no stack stuck loading it. When the product needs an encrypted
+    // connection, this line goes and the policy becomes a decision instead of an inheritance from a prototype.
     let _ = ble.delete_bondings();
 
     // Every one of these three carries a person's noise exposure, and every one of them shipped with `security: 0`,
@@ -570,8 +568,8 @@ fn main() -> ! {
             max_len: 5,
             security: sec,
         },
-        // O resultado do modelo. Mesma exigencia de seguranca que as outras: carrega o nivel de
-        // exposicao de uma pessoa, e um cliente nao emparelhado nao o pode ler.
+        // The model's result. Same security requirement as the others: it carries a person's exposure level, and a
+        // client that is not paired cannot read it.
         Characteristic {
             uuid: UUID_MODELO,
             properties: PROP_READ | PROP_NOTIFY,
@@ -712,11 +710,11 @@ fn main() -> ! {
     let mut notifications = 0u32;
     let mut published = 0u32;
     let mut last_rms = 0u16;
-    let mut last_nivel_db: f32 = 0.0;
-    // Quantos ciclos custa o modelo por segundo. Um "corre no aparelho" sem numero e' uma
-    // afirmacao; com ciclos e' uma medida -- e e' o numero que diz se cabe no orcamento.
-    let mut modelo_ciclos: u32 = 0;
-    let mut modelo_ciclos_max: u32 = 0;
+    let mut last_level_db: f32 = 0.0;
+    // How many cycles the model costs per second. A "it runs on the device" with no number is a claim; with cycles it is
+    // a measurement -- and it is the number that says whether it fits the budget.
+    let mut model_cycles: u32 = 0;
+    let mut model_cycles_max: u32 = 0;
     let mut last_band0 = 0u32;
     let mut link = Link::new();
     link.handles = [
@@ -748,8 +746,8 @@ fn main() -> ! {
     // Cycles that are work rather than waiting, and the rate they imply, for the record.
     let mut work_hz = 0u32;
     let mut cpu_permille = 0u32;
-    /// Se o `CYCCNT` andou na ultima iteracao completa. Falso significa "nao medido", nao "zero".
-    let mut contador_andou = true;
+    // Whether `CYCCNT` moved during the last complete iteration. False means "not measured", not "zero".
+    let mut counter_moved = true;
 
     // The loop runs until the board is reset: a product does not stop measuring after a minute. `SECONDS` is the
     // reporting period, not a lifetime -- and a device that stops advertising after a minute is unusable from the
@@ -764,19 +762,19 @@ fn main() -> ! {
             t.u(windows_total);
             t.s(b" published=");
             t.u(published);
-            // O nivel em decimos de dB, calculado pelo modelo NO APARELHO (840 = 84,0 dB SPL).
+            // The level in tenths of a dB, computed by the model ON THE DEVICE (840 = 84.0 dB SPL).
             //
-            // Este e' o resumo que corre: o do fim de `main` nunca e' alcancado, porque o laco nao
-            // termina (um produto nao deixa de medir ao fim de um minuto). Medido 2026-11-24: o campo
-            // foi escrito primeiro no resumo final e o registo nao o tinha -- o numero que prova que o
-            // modelo correu ficou de fora sem que nada falhasse. Zero aqui significa que nao correu.
+            // This is the summary that runs: the one at the end of `main` is never reached, because the loop does not end
+            // (a product does not stop measuring after a minute). Measured 2026-11-24: the field was written into the
+            // final summary first and the record did not have it -- the number that proves the model ran was left out
+            // and nothing failed. Zero here means it did not run.
             t.s(b" mcyc=");
-            t.u(modelo_ciclos);
+            t.u(model_cycles);
             t.s(b" mcycmax=");
-            t.u(modelo_ciclos_max);
+            t.u(model_cycles_max);
             t.s(b" nivel_dm=");
-            t.u(if last_nivel_db > 0.0 {
-                (last_nivel_db * 10.0) as u32
+            t.u(if last_level_db > 0.0 {
+                (last_level_db * 10.0) as u32
             } else {
                 0
             });
@@ -784,7 +782,7 @@ fn main() -> ! {
             t.u(notifications);
             t.s(b" cycles=");
             t.u64(total_cycles);
-            if contador_andou {
+            if counter_moved {
                 t.s(b" hz=");
                 t.u(core_hz);
                 t.s(b" ps=");
@@ -794,8 +792,8 @@ fn main() -> ! {
                 t.s(b" cpu=");
                 t.u(cpu_permille);
             } else {
-                // O contador de ciclos nao andou nesta janela (medido: `DEMCR.TRCENA` a zero congela o `CYCCNT`).
-                // Escrever zero aqui seria afirmar que o nucleo nao trabalhou.
+                // The cycle counter did not move in this window (measured: `DEMCR.TRCENA` at zero freezes `CYCCNT`).
+                // Writing zero here would claim that the core did no work.
                 t.s(b" hz=na ps=na work=na cpu=na");
             }
             t.s(b" polls=");
@@ -856,13 +854,13 @@ fn main() -> ! {
         }
         let mut window = [0u16; WINDOW];
         let mut bands_acc = [0u32; 8];
-        // Sem inicializador: o valor e' sempre atribuido no bloco do segundo antes de alguem o ler, e o
-        // `0u16` anterior era um valor que o compilador via nascer e morrer -- um aviso que diz "este caminho nao
-        // existe", nao "ha um caso em falta".
+        // No initialiser: the value is always assigned in the per-second block before anyone reads it, and the previous
+        // `0u16` was a value the compiler saw born and die -- a warning that says "this path does not exist", not
+        // "a case is missing".
         let rms_of_second: u16;
-        // Energia acumulada no segundo (soma dos quadrados dos RMS de cada janela). O valor publicado passa a ser o
-        // Leq de 1 s, e nao o RMS da ultima janela de 16 ms.
-        let mut energia_do_segundo: u64 = 0;
+        // Energy accumulated over the second (the sum of the squares of each window's RMS). The published value becomes
+        // the 1 s Leq, and not the RMS of the last 16 ms window.
+        let mut energy_of_second: u64 = 0;
 
         // The core's frequency is not read anywhere in this HAL (review H21/H22: `19_000_000` appears in three places
         // as a constant). It is measured here against the one time base that cannot lie: the sample timer. 16 000
@@ -925,22 +923,22 @@ fn main() -> ! {
             for b in 0..8 {
                 bands_acc[b] = bands_acc[b].saturating_add(powers[b]);
             }
-            energia_do_segundo += (rms as u64) * (rms as u64);
+            energy_of_second += (rms as u64) * (rms as u64);
             windows_total += 1;
         }
 
         // The numbers for this second, on the wire.
         //
-        // Leq(1 s) e nao uma amostra de 16 ms: `rms_of_second = sqrt(media das energias das 63 janelas)`. Medido
-        // 2026-11-17: a versao anterior publicava o RMS da ULTIMA janela e chama-lhe o nivel do segundo -- num som
-        // que variava, isso e' uma amostra de 16 ms a representar 1000 ms, e errava o nivel pela variacao do som.
-        // A energia e o que se soma; os niveis somam-se em potencia, nao em dB.
-        let janelas_no_segundo = if windows_total % (WINDOWS_PER_SECOND as u32) == 0 {
+        // Leq(1 s), not a 16 ms sample: `rms_of_second = sqrt(the mean of the 63 windows' energies)`. Measured
+        // 2026-11-17: the previous version published the RMS of the LAST window and called it the second's level -- on a
+        // sound that varied, that is a 16 ms sample standing in for 1000 ms, and it got the level wrong by the sound's
+        // variation. Energy is what adds; levels add in power, not in dB.
+        let windows_in_second = if windows_total % (WINDOWS_PER_SECOND as u32) == 0 {
             WINDOWS_PER_SECOND as u64
         } else {
             (windows_total % (WINDOWS_PER_SECOND as u32)) as u64
         };
-        rms_of_second = isqrt_u64(energia_do_segundo / janelas_no_segundo.max(1)) as u16;
+        rms_of_second = isqrt_u64(energy_of_second / windows_in_second.max(1)) as u16;
         let rms_value = rms_of_second.to_le_bytes();
         let mut bands_value = [0u8; 32];
         for b in 0..8 {
@@ -978,39 +976,40 @@ fn main() -> ! {
         let _ = ble.write_attribute(status_handle, &status_value);
         let _ = ble.notify(status_handle, &status_value);
 
-        // O modelo, aqui e nao no telemovel.
+        // The model, here and not on the phone.
         //
-        // Entra o que a placa mediu -- as 8 potencias acumuladas no segundo e o rms do segundo -- e
-        // sai o nivel em dB SPL, a previsao do nivel seguinte com o intervalo de 90 %, o estado da
-        // mistura e a log-verossimilhanca. Os coeficientes vem de `const` em
-        // `dosimeter-mg24/src/modelo.rs`, escritos pelo treino em Python: o dispositivo nao treina,
-        // so aplica.
+        // In goes what the board measured -- the 8 powers accumulated over the second and the second's rms -- and out
+        // comes the level in dB SPL, the prediction of the next level with the 90 % interval, the state of the mixture
+        // and the log-likelihood. The coefficients come from `const`s in `dosimeter-mg24/src/modelo.rs`, written by the
+        // training in Python: the device does not train, it only applies.
         //
-        // As potencias vao como FLOAT das somas, sem dividir pelo numero de janelas, porque foi
-        // assim que o GMM as viu no treino (`dados/bandas.csv` guarda a soma do segundo). Dividir
-        // aqui mudava a escala em log(63) = 18 dB e o modelo deixava de reconhecer o que aprendeu.
-        let mut potencias = [0.0f32; 8];
+        // The powers go in as the FLOAT of the sums, without dividing by the number of windows, because that is how the
+        // GMM saw them in training (`dados/bandas.csv` stores the second's sum). Dividing here would shift the scale by
+        // log(63) = 18 dB and the model would stop recognising what it learned.
+        let mut powers = [0.0f32; 8];
         for b in 0..8 {
-            potencias[b] = bands_acc[b] as f32;
+            powers[b] = bands_acc[b] as f32;
         }
         let modelo_inicio = dwt::cycles();
-        let avaliacao = dosimeter_mg24::executa::avalia(&potencias, rms_of_second);
-        modelo_ciclos = dwt::since(modelo_inicio);
-        if modelo_ciclos > modelo_ciclos_max {
-            modelo_ciclos_max = modelo_ciclos;
+        let evaluation = dosimeter_mg24::executa::avalia(&powers, rms_of_second);
+        model_cycles = dwt::since(modelo_inicio);
+        if model_cycles > model_cycles_max {
+            model_cycles_max = model_cycles;
         }
         let mut modelo_value = [0u8; MODELO_LEN];
-        modelo_value[0..4].copy_from_slice(&avaliacao.nivel_db.to_le_bytes());
-        modelo_value[4..8].copy_from_slice(&avaliacao.previsao_db.to_le_bytes());
-        modelo_value[8..12].copy_from_slice(&avaliacao.intervalo.0.to_le_bytes());
-        modelo_value[12..16].copy_from_slice(&avaliacao.intervalo.1.to_le_bytes());
-        modelo_value[16..20].copy_from_slice(&avaliacao.loglik.to_le_bytes());
-        modelo_value[20] = avaliacao.estado;
+        modelo_value[0..4].copy_from_slice(&evaluation.nivel_db.to_le_bytes());
+        modelo_value[4..8].copy_from_slice(&evaluation.previsao_db.to_le_bytes());
+        modelo_value[8..12].copy_from_slice(&evaluation.intervalo.0.to_le_bytes());
+        modelo_value[12..16].copy_from_slice(&evaluation.intervalo.1.to_le_bytes());
+        modelo_value[16..20].copy_from_slice(&evaluation.loglik.to_le_bytes());
+        // language-ok: `estado` is a field of `dosimetro-mg24/src/modelo.rs`, another repository; renaming it here
+        // would break the dependency, and the field is what the model's struct is called there.
+        modelo_value[20] = evaluation.estado;
         let _ = ble.write_attribute(modelo_handle, &modelo_value);
         if ble.notify(modelo_handle, &modelo_value).is_ok() {
             notifications += 1;
         }
-        last_nivel_db = avaliacao.nivel_db;
+        last_level_db = evaluation.nivel_db;
 
         last_rms = rms_of_second;
         last_band0 = bands_acc[0];
@@ -1022,11 +1021,11 @@ fn main() -> ! {
         // looks like from outside.
         let iteration_cycles = dwt::since(iteration_start);
         total_cycles += iteration_cycles as u64;
-        // Se o contador nao andou, os tres numeros derivados sao lixo: `core_hz` sai de uma divisao por um delta
-        // nulo e os outros dois herdam-no. Medido neste produto: com `DEMCR.TRCENA` a zero o `CYCCNT` congela e
-        // `hz`/`work`/`cpu` saem **zero** -- um zero que se le como "o nucleo nao fez nada" quando o que aconteceu
-        // foi o instrumento parar. Um numero que nao pode ser medido nao se imprime como zero.
-        contador_andou = iteration_cycles != 0;
+        // If the counter did not move, the three derived numbers are rubbish: `core_hz` comes out of a division by a
+        // zero delta and the other two inherit it. Measured in this product: with `DEMCR.TRCENA` at zero `CYCCNT` freezes
+        // and `hz`/`work`/`cpu` come out **zero** -- a zero read as "the core did nothing" when what happened was the
+        // instrument stopping. A number that cannot be measured is not printed as zero.
+        counter_moved = iteration_cycles != 0;
         let iteration_sample_cycles = sample_cycles - sample_cycles_at_start;
         if samples_this_iteration > 0 {
             core_hz = (iteration_cycles as u64 * 16_000 / samples_this_iteration as u64) as u32;
@@ -1065,13 +1064,13 @@ fn main() -> ! {
     t.u(windows_total);
     t.s(b" published=");
     t.u(published);
-    // O nivel em decimos de dB, calculado pelo modelo NO APARELHO (840 = 84,0 dB SPL): o numero que
-    // prova na bancada que o modelo correu, sem telemovel. Vai no inicio do registo de proposito --
-    // o registo tem 256 bytes e, no fim, este campo era o primeiro a ser cortado (medido 2026-11-24:
-    // a corrida passou com o campo fora do registo, o que e' um numero provado a metade).
+    // The level in tenths of a dB, computed by the model ON THE DEVICE (840 = 84.0 dB SPL): the number that proves on
+    // the bench that the model ran, with no phone. It goes at the start of the record on purpose -- the record is 256
+    // bytes and, at the end, this field was the first to be cut (measured 2026-11-24: the run passed with the field
+    // outside the record, which is a number proven by half).
     t.s(b" nivel_dm=");
-    t.u(if last_nivel_db > 0.0 {
-        (last_nivel_db * 10.0) as u32
+    t.u(if last_level_db > 0.0 {
+        (last_level_db * 10.0) as u32
     } else {
         0
     });
@@ -1090,14 +1089,14 @@ fn main() -> ! {
     // What can be proven without a phone: the capture ran for the full time, the service was populated, and
     // the microphone carried real values. Whether a subscriber received them is the phone's test, and the
     // record reports that count separately rather than pretending zero means failure.
-    // O modelo tem de ter produzido um nivel: `last_nivel_db > 0` e o que separa "a placa publicou
+    // The model has to have produced a level: `last_level_db > 0` is what separates "the board published
     // contagens" de "a placa calculou o modelo". Sem esta condicao a corrida passava com o modelo a
     // devolver zero, que e precisamente a regressao que se quer apanhar.
     let ok = windows_total >= (WINDOWS_PER_SECOND as u32 * SECONDS).saturating_sub(SECONDS)
         && published > 0
         && timer_running
         && last_rms > 0
-        && last_nivel_db > 0.0;
+        && last_level_db > 0.0;
     if ok {
         mailbox::pass(t.bytes());
     } else {
@@ -1109,7 +1108,7 @@ fn main() -> ! {
     }
 }
 
-/// Raiz quadrada inteira, sem biblioteca de virgula flutuante: o caminho da publicacao corre a cada segundo.
+/// Integer square root, with no floating-point library: the publication path runs every second.
 fn isqrt_u64(v: u64) -> u64 {
     if v < 2 {
         return v;

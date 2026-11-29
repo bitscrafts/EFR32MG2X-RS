@@ -11,6 +11,19 @@ everything this project claims -- "the gate passes", "108 host tests", "the reco
 rests on being verifiable by whoever comes next. A measurement recorded in Portuguese asks the next reader to trust it
 instead of checking it, which is the one thing this repository does not accept.
 
+## The third exemption, and why it is counted
+
+An identifier that belongs to another repository cannot be translated here: the field is declared in
+`dosimetro-mg24/src/modelo.rs`, and renaming it in `apps/dosimeter-ble` would not translate anything -- it would break
+the dependency. Those lines say so in the line:
+
+    // language-ok: <a reason of at least ten characters>   (an example: this line is not counted)
+
+`scripts/check-language.sh` removes such a line from the count **and counts the exemption instead**, printing it in the
+verdict: `(1 identifier line(s) owned by another repository)`. A pragma with no reason, or with fewer than ten
+characters, exempts nothing and the line keeps its markers -- the exemption fails in the direction that keeps the debt
+visible. The number is in the verdict so that it cannot become the quiet way to pass.
+
 ## The two exemptions, and why they are about evidence rather than language
 
 1. **A quotation stays in the words that were spoken.** The operator's sentences, inside guillemets («...»), and
