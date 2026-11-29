@@ -1,32 +1,27 @@
-//! A tick timer over SYSRTC.
+//! sysrtc: the low-frequency counter three protocols share, and the one clock that must be started first.
 //!
-//! A HAL service, not a vendor glue layer: one peripheral, three protocols (Bluetooth, Zigbee, Thread), one
-//! driver. The vendor stack's entry point is a thin adapter over this.
+//! ## What it is
 //!
-//! # The two offsets that cost forty flash cycles
+//! The SysRTC, configured once and shared: it is the time base BLE, 802.15.4 and the product's own sleep logic count on,
+//! and `SyncTimeout` is the bounded wait for a register write to settle across the low-frequency domain.
 //!
-//! Measured 2026-11-13 with the vendor headers themselves (`offsetof` against `efr32mg24_cmu.h` and
-//! `efr32mg24_sysrtc.h`), because both were wrong in the code paths this module first used:
+//! ## What it guarantees
 //!
-//! ```text
-//! CMU.SYSRTC0CLKCTRL   0x240    the PAC's accessor writes 0x1DC -- a different register entirely
-//! SYSRTC.EN_SET        0x1004   the alias page mirrors the layout; 0x1000 is IPVERSION_SET (read-only)
-//! ```
+//! The clock is selected and enabled here, in that order, before anything arms a channel -- the radio stack does not
+//! survive being started before its time base. Group 0 is the one this crate configures, `SYSRTC_GRP0_CTRL` and
+//! `SYSRTC_GRP0_IF` are read back rather than assumed, and a `SYSRTC_CMD` that does not settle returns `SyncTimeout`
+//! rather than blocking.
 //!
-//! The consequences were not obvious from the symptoms. Writing the clock select to `0x1DC` left
-//! `SYSRTC0CLKCTRL` at its disabled value, so the counter's clock never ran; a peripheral with no clock
-//! cannot accept a synchronised write, and `CMD = START` came back as `CFSR = PRECISERR` with
-//! `BFAR = SYSRTC0->CMD` — a bus error that looked like a fault in the driver's logic. Writing `1` to
-//! `0x1000` hit `IPVERSION_SET`, which is read-only, so `EN` stayed 0 and the module never enabled.
+//! ## What it does not do
 //!
-//! Both are reached here through raw pointers with the address written next to the write, because the PAC
-//! cannot be trusted for these two registers and a comment is cheaper than another forty cycles.
+//! It does not read `SYNCBUSY` of a peripheral outside this block and wait on it: the LETIMER0 read of that register
+//! never returned with LFXO or LFRCO selected, measured three times, so settling here is bounded by a caller's clock.
+//! It does not own the compare channels of a protocol that configures its own.
 //!
-//! # Order
+//! ## The registers it touches
 //!
-//! The vendor's (`sl_hal_sysrtc_init` + `sleeptimer_hal_init_timer`, Gecko SDK v4.4.5):
-//! bus clocks, clock select, wait, `CFG`, group config, interrupts off and cleared, `EN_SET`, `CMD = START`.
-//! Every synchronised register is read or written across a `SYNCBUSY` wait.
+//! `SYSRTC_EN`, `SYSRTC_EN_SET`, `SYSRTC_EN_CLR`, `SYSRTC_CMD`, `SYSRTC_STATUS`, `SYSRTC_GRP0_CTRL`,
+//! `SYSRTC_GRP0_IF`, `SYSRTC_APP`, and `CMU_SYSRTC0CLKCTRL` with `CMU_CLKEN0`.
 
 //! ## Who owns the counter
 //!

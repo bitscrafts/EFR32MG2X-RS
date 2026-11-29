@@ -10,7 +10,6 @@ crates/efr32mg2x-hal/src/bus/mod.rs
 crates/efr32mg2x-hal/src/bus/traits.rs
 crates/efr32mg2x-hal/src/clock/types.rs
 crates/efr32mg2x-hal/src/cores/mod.rs
-crates/efr32mg2x-hal/src/dma/mod.rs
 crates/efr32mg2x-hal/src/dma/traits.rs
 crates/efr32mg2x-hal/src/dma/types.rs
 crates/efr32mg2x-hal/src/dwt/mod.rs
@@ -39,7 +38,6 @@ crates/efr32mg2x-hal/src/sleep/mod.rs
 crates/efr32mg2x-hal/src/spi/mod.rs
 crates/efr32mg2x-hal/src/spi/traits.rs
 crates/efr32mg2x-hal/src/spi/types.rs
-crates/efr32mg2x-hal/src/sysrtc/mod.rs
 crates/efr32mg2x-hal/src/timer/mod.rs
 crates/efr32mg2x-hal/src/timer/traits.rs
 crates/efr32mg2x-hal/src/timer/types.rs

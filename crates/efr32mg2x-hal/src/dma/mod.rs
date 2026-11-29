@@ -1,118 +1,29 @@
-//! LDMA (Linked DMA) Module
+//! dma: the DMA controller, with the descriptor chain as a type rather than as a struct of pointers.
 //!
-//! This module provides a Hardware Abstraction Layer (HAL) for the EFR32MG24's
-//! Linked DMA (LDMA) controller, enabling efficient data transfers between memory
-//! and peripherals without CPU intervention.
+//! ## What it is
 //!
-//! # Features
+//! Ownership of the DMA channels, a descriptor chain built from segments, and the two things every caller needs and
+//! nobody remembers: how a transfer is started, and how its completion is observed. `Channel` is the handle, `Dma` owns
+//! the controller, and `PeripheralRequest` names which peripheral may drive a transfer.
 //!
-//! - **8 Independent Channels**: CH0-CH7 for concurrent transfers
-//! - **Memory-to-Memory**: Efficient bulk data copying
-//! - **Transfer Sizes**: Byte (8-bit), Halfword (16-bit), Word (32-bit)
-//! - **Blocking Transfers**: Wait for completion with timeout
-//! - **Type-Safe Channels**: Compile-time channel validation
-//! - **Critical Sections**: RTOS-safe atomic operations
+//! ## What it guarantees
 //!
-//! # Current Implementation
+//! A `Segment` is built against a `TransferSize` that the element type carries (`TransferElement`), so the count and the
+//! width cannot disagree. `ChainMode` decides whether a transfer stops at the end of a segment or reloads the next one,
+//! and `Pending` reports completion without the caller re-reading a masked flag. The linked descriptor lives in
+//! `linked.rs`, `irq.rs` holds the interrupt path, and the arithmetic on sizes stays in `traits.rs`, so each has one
+//! place to be wrong.
 //!
-//! **Phase 1 (C2-DMA.1)** - Complete:
-//! - ✅ Memory-to-memory transfers
-//! - ✅ Software-triggered (SWREQ)
-//! - ✅ Blocking operation
-//! - ✅ Single channel (CH0)
-//! - ✅ All transfer sizes
+//! ## What it does not do
 //!
-//! **Phase 2 (C2-DMA.2)** - Complete:
-//! - ✅ Peripheral-to-memory transfers
-//! - ✅ Circular buffer mode (linked descriptors)
-//! - ✅ LDMAXBAR configuration (peripheral routing)
-//! - ✅ IADC, USART peripheral support
+//! It does not arbitrate between two callers of the same channel -- a `Channel` is the only handle, and it is not `Copy`.
+//! It does not flush a cache: this part has none, and code written for a part that has one must not assume the transfer
+//! sees what the core wrote.
 //!
-//! # Stages (C2-DMA.1 - C2-DMA.4)
+//! ## The registers it touches
 //!
-//! - `transfer` / `transfer_chain`: blocking memory-to-memory, per channel and chained through `LINK`
-//! - [`irq`]: a single-leg transfer that ends on the `LDMA_IRQ` vector while the core sleeps in `WFI`
-//!
-//! # Still open
-//!
-//! - Peripheral-triggered async (a crossbar request ending the same wait)
-//! - A callback per descriptor, rather than one bit per channel
-//! - Channels 1-7 in the typed API (only channel 0 is programmed today)
-//!
-//! # Architecture
-//!
-//! The LDMA controller uses descriptor-based transfers:
-//!
-//! ```text
-//! ┌─────────────────────────────────────────────────────┐
-//! │                 LDMA Controller                     │
-//! ├─────────────────────────────────────────────────────┤
-//! │ CH0 │ CH1 │ CH2 │ CH3 │ CH4 │ CH5 │ CH6 │ CH7 │    │
-//! └─────────────────────────────────────────────────────┘
-//!        │
-//!        ├─► CFG   (Arbitration, Address Signs)
-//!        ├─► CTRL  (Size, Count, Addressing Mode)
-//!        ├─► SRC   (Source Address)
-//!        ├─► DST   (Destination Address)
-//!        └─► LINK  (Next Descriptor)
-//! ```
-//!
-//! # Usage Examples
-//!
-//! ## Memory-to-Memory Transfer
-//!
-//! ```rust,no_run
-//! use efr32mg2x_hal::dma::Dma;
-//! use efr32mg2x_hal::pac;
-//!
-//! let dp = pac::Peripherals::take().unwrap();
-//! let mut dma = Dma::new(dp.ldma_s);
-//! let mut ch0 = dma.channel0();
-//!
-//! let src = [1u32, 2, 3, 4, 5];
-//! let mut dst = [0u32; 5];
-//!
-//! ch0.transfer(&src, &mut dst).expect("DMA transfer failed");
-//! assert_eq!(dst, [1, 2, 3, 4, 5]);
-//! ```
-//!
-//! ## Continuous ADC Sampling (Circular Buffer)
-//!
-//! ```rust,no_run
-//! use efr32mg2x_hal::dma::{Dma, PeripheralRequest};
-//!
-//! let mut dma = Dma::new(dp.ldma_s);
-//! let mut ch0 = dma.channel0();
-//!
-//! // Circular buffer for 256 ADC samples
-//! let mut adc_buffer = [0u32; 256];
-//! let iadc_data_addr = 0x4808_4028; // IADC0.SCANFIFODATA
-//!
-//! // Start continuous transfer
-//! ch0.start_peripheral_to_memory(
-//!     iadc_data_addr,
-//!     &mut adc_buffer,
-//!     PeripheralRequest::IadcScan
-//! )?;
-//!
-//! // DMA runs continuously, wrapping at buffer end
-//! // Read data without stopping DMA
-//! loop {
-//!     // Process available samples
-//!     delay.delay_ms(10);
-//! }
-//!
-//! // Stop when done
-//! ch0.stop();
-//! ```
-//!
-//! # Safety
-//!
-//! This module uses `unsafe` for direct hardware register access. All unsafe
-//! operations are documented with SAFETY comments explaining:
-//! - Why the operation is safe
-//! - What invariants are maintained
-//! - What preconditions must hold
+//! The per-channel control and descriptor-address registers of the DMA block, reached through the generated peripheral
+//! access layer, and `CMU_CLKEN0` for the gate; nothing outside the DMA block.
 
 mod traits;
 pub use traits::*;
