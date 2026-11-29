@@ -40,50 +40,50 @@ Read from the source, so it cannot drift:
 
 | what it takes | where it is used |
 |---|---|
-| `Acmp0S` | `src/acmp/mod.rs`, `src/board/mod.rs` |
-| `BurtcNs` | `src/board/mod.rs`, `src/burtc/mod.rs` |
+| `Acmp0S` | `src/acmp/mod.rs`, `src/board/peripherals.rs` |
+| `BurtcNs` | `src/board/peripherals.rs`, `src/burtc/mod.rs` |
 | `CmuNs` | `src/mvp/mod.rs` |
 | `CmuS` | `src/acmp/mod.rs`, `src/adc/mod.rs`, `src/burtc/mod.rs` (+8 more) |
 | `EmuNs` | `src/emu/mod.rs` |
-| `EmuS` | `src/board/mod.rs`, `src/emu/mod.rs` |
-| `Eusart0S` | `src/board/mod.rs`, `src/spi/mod.rs` |
-| `Eusart1S` | `src/board/mod.rs`, `src/spi/mod.rs` |
-| `GpcrcNs` | `src/board/mod.rs`, `src/gpcrc/mod.rs` |
-| `GpioNs` | `src/board/mod.rs` |
+| `EmuS` | `src/board/peripherals.rs`, `src/emu/mod.rs` |
+| `Eusart0S` | `src/board/serial.rs`, `src/board/spi.rs`, `src/spi/mod.rs` |
+| `Eusart1S` | `src/board/serial.rs`, `src/board/spi.rs`, `src/spi/mod.rs` |
+| `GpcrcNs` | `src/board/peripherals.rs`, `src/gpcrc/mod.rs` |
+| `GpioNs` | `src/board/i2c.rs` |
 | `GpioS` | `src/board/mod.rs`, `src/pin/mod.rs` |
 | `Hfrcoem23S` | `src/clock/sources.rs` |
 | `Hfxo0Ns` | `src/clock/clocks.rs` |
-| `I2c0Ns` | `src/board/mod.rs`, `src/i2c/async_impl.rs`, `src/i2c/mod.rs` |
+| `I2c0Ns` | `src/board/i2c.rs`, `src/i2c/async_impl.rs`, `src/i2c/mod.rs` |
 | `I2c0S` | `src/i2c/async_impl.rs`, `src/i2c/mod.rs` |
-| `I2c1S` | `src/board/mod.rs`, `src/i2c/mod.rs` |
-| `Iadc0S` | `src/adc/mod.rs`, `src/board/mod.rs` |
+| `I2c1S` | `src/board/i2c.rs`, `src/i2c/mod.rs` |
+| `Iadc0S` | `src/adc/mod.rs`, `src/board/peripherals.rs` |
 | `Interrupt` | `src/dma/irq.rs`, `src/extint/mod.rs`, `src/i2c/async_impl.rs` (+1 more) |
 | `LdmaS` | `src/dma/irq.rs`, `src/dma/linked.rs`, `src/dma/mod.rs` |
 | `LdmaxbarS` | `src/dma/mod.rs` |
-| `Letimer0Ns` | `src/board/mod.rs`, `src/letimer/mod.rs` |
-| `MvpNs` | `src/board/mod.rs`, `src/mvp/mod.rs` |
-| `Pcnt0Ns` | `src/board/mod.rs`, `src/pcnt/mod.rs` |
-| `Peripherals` | `src/adc/mod.rs`, `src/board/mod.rs`, `src/clock/clocks.rs` (+7 more) |
-| `PrsS` | `src/board/mod.rs`, `src/prs/mod.rs` |
-| `RadioaesS` | `src/aes/mod.rs`, `src/board/mod.rs` |
+| `Letimer0Ns` | `src/board/peripherals.rs`, `src/letimer/mod.rs` |
+| `MvpNs` | `src/board/peripherals.rs`, `src/mvp/mod.rs` |
+| `Pcnt0Ns` | `src/board/peripherals.rs`, `src/pcnt/mod.rs` |
+| `Peripherals` | `src/adc/mod.rs`, `src/board/mod.rs`, `src/board/timers.rs` (+8 more) |
+| `PrsS` | `src/board/peripherals.rs`, `src/prs/mod.rs` |
+| `RadioaesS` | `src/aes/mod.rs`, `src/board/peripherals.rs` |
 | `Sysrtc0Ns` | `src/rtc/mod.rs`, `src/sysrtc/mod.rs` |
-| `Timer1S` | `src/board/mod.rs` |
-| `Timer2S` | `src/board/mod.rs` |
-| `Timer3S` | `src/board/mod.rs` |
-| `Timer4S` | `src/board/mod.rs` |
-| `Usart0S` | `src/board/mod.rs`, `src/spi/mod.rs`, `src/usart/mod.rs` |
-| `Wdog0Ns` | `src/board/mod.rs`, `src/wdog/mod.rs` |
+| `Timer1S` | `src/board/timers.rs` |
+| `Timer2S` | `src/board/timers.rs` |
+| `Timer3S` | `src/board/timers.rs` |
+| `Timer4S` | `src/board/timers.rs` |
+| `Usart0S` | `src/board/serial.rs`, `src/board/spi.rs`, `src/spi/mod.rs` (+1 more) |
+| `Wdog0Ns` | `src/board/peripherals.rs`, `src/wdog/mod.rs` |
 | `X` | `src/cores/slots.rs` |
 | `acmp0_s` | `src/acmp/mod.rs` |
 | `aliases` | `src/letimer/mod.rs`, `src/pcnt/mod.rs`, `src/pin/mod.rs` |
-| `cmu_s` | `src/board/mod.rs`, `src/pcnt/mod.rs` |
+| `cmu_s` | `src/board/clocks.rs`, `src/pcnt/mod.rs` |
 | `emu_ns` | `src/sleep/mod.rs` |
 | `gpio_s` | `src/board/mod.rs`, `src/bus/bitbang.rs`, `src/pin/mod.rs` (+1 more) |
 | `i2c0_ns` | `src/i2c/async_impl.rs` |
-| `iadc0_s` | `src/board/mod.rs` |
+| `iadc0_s` | `src/board/peripherals.rs` |
 | `pcnt0_ns` | `src/pcnt/mod.rs` |
 | `prs_s` | `src/adc/mod.rs`, `src/pcnt/mod.rs` |
-| `timer0_s` | `src/board/mod.rs`, `src/pwm/mod.rs` |
+| `timer0_s` | `src/board/timers.rs`, `src/pwm/mod.rs` |
 | `usart0_s` | `src/usart/mod.rs` |
 
 

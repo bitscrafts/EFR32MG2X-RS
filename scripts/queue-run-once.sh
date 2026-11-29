@@ -20,6 +20,11 @@ REPO=$(pwd)
 
 QUEUE="$REPO/docs/05-operations/QUEUE.md"
 LOG="$REPO/docs/05-operations/QUEUE-RUN-LOG.md"
+# Defined here and not further down: `preflight_estatico` excludes this file from the dirty-tree check,
+# and it did so while the name was still undefined -- with `set -u` the assignment failed, the variable
+# came out empty, and the guard passed on a dirty tree. A guard that fails towards "let it through" is
+# worse than no guard: it certifies the thing it was written to catch.
+LOG_REL="docs/05-operations/QUEUE-RUN-LOG.md"
 STATE="$REPO/_tmp/queue/state.json"
 GATE_LOG="$REPO/_tmp/queue/gate.log"
 WORKER_LOG="$REPO/_tmp/queue/worker.log"
@@ -32,6 +37,9 @@ TECTO_TURNS="${QUEUE_MAX_TURNS:-60}"
 # committing, accepting "nothing changed" as work) stay exercisable in a disposable repository.
 WORKER_BIN="${QUEUE_PI:-pi}"
 MAX_VERMELHOS=3
+# One runner per tree. The lock exists because two runners in one tree happened: on 2026-11-18 a
+# worker's own log says another worker committed while it was measuring, and nobody was lying.
+LOCK="$REPO/_tmp/queue/runner.lock"
 
 mkdir -p "$REPO/_tmp/queue"
 export PATH="/usr/local/cargo/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
@@ -88,7 +96,62 @@ if [ -z "$MODELO" ]; then
     exit 2
 fi
 
+# --- preflight: everything that can refuse in a second refuses here -------------------------------
+#
+# Four refusals, and each one closes a failure that was measured, not imagined. On 2026-11-18 this
+# queue ran three times and closed nothing:
+#
+#   1 the tree was dirty when the runner started, so the diff afterwards mixed the worker's work
+#     with someone else's -- the runner's whole proof is "the diff is the worker's";
+#   2 another worker was in the same tree, and the worker's own log says so;
+#   3 the spec's Files block named `src/spi.rs`, which cannot exist because `spi` is a directory  # dead-path-ok: a path that must not exist, quoted as the defect this check refuses
+#     module: the worker spent its fifty iterations measuring the contradiction;
+#   4 1413 s went by before the model was found not to answer.
+#
+# A dispatch is the most expensive action in this project. Every one of these costs under a second,
+# and the last one costs one short turn instead of fifty minutes.
+preflight_estatico() {
+    local refused=0 dirty pid
+    dirty=$(git status --porcelain -- . ':(exclude)_tmp/' ":(exclude)$LOG_REL" 2>/dev/null | head -5)
+    if [ -n "$dirty" ]; then
+        echo "REFUSED: the tree is not clean -- the runner cannot tell the worker's work from someone else's:"
+        printf '%s\n' "$dirty" | sed 's/^/    /'
+        refused=1
+    fi
+    if [ -f "$LOCK" ]; then
+        pid=$(cat "$LOCK" 2>/dev/null || true)
+        if [ -n "$pid" ] && [ "$pid" != "$$" ] && kill -0 "$pid" 2>/dev/null; then
+            echo "REFUSED: another runner is in this tree (pid $pid, lock ${LOCK#$REPO/})."
+            refused=1
+        fi
+    fi
+    if [ -f "$REPO/scripts/check-spec-files.py" ] && \
+       ! python3 "$REPO/scripts/check-spec-files.py" "$REPO/$SPEC" "$REPO" > "$REPO/_tmp/queue/spec-check.log" 2>&1; then
+        echo "REFUSED: the spec's Files block contradicts the tree:"
+        sed 's/^/    /' "$REPO/_tmp/queue/spec-check.log"
+        refused=1
+    fi
+    [ "$refused" -eq 0 ]
+}
+
+preflight_pong() {
+    local saida
+    saida=$(timeout 150 "$WORKER_BIN" -p --model "$MODELO" "Answer with the single word PONG" 2>&1 | tr -d '\r')
+    case "$saida" in
+        *PONG*) echo "preflight: the model answers ($MODELO)"; return 0 ;;
+    esac
+    echo "REFUSED: the model did not answer PONG -- 150 s, no dispatch, nothing spent."
+    printf '%s\n' "$saida" | tail -3 | sed 's/^/    /'
+    return 1
+}
+
 if [ "${1:-}" = "--dry-run" ]; then
+    if ! preflight_estatico; then
+        echo "the item would not be dispatched, and the preflight above says why"
+        exit 2
+    fi
+    echo "preflight: the tree is clean, no runner is in it, the spec fits the tree"
+    echo "(PONG is not probed in a dry run: it spends a turn)"
     echo "item    : $ID"
     echo "spec    : $SPEC"
     echo "model   : ${MODELO:-(the pi default)}"
@@ -100,6 +163,20 @@ echo "== $ID =="
 note ""
 note "## $(now) -- $ID"
 note "$OBJECTIVO"
+
+# --- the lock, then the preflight that runs before a cent is spent --------------------------------
+liberar_lock() {
+    [ -f "$LOCK" ] && [ "$(cat "$LOCK" 2>/dev/null)" = "$$" ] && rm -f "$LOCK"
+    return 0
+}
+trap liberar_lock EXIT INT TERM
+echo "$$" > "$LOCK"
+
+if ! preflight_estatico || ! preflight_pong; then
+    note "- preflight: **REFUSED** -- no dispatch, nothing spent, the item stays in the queue."
+    echo "the item stays in the queue"
+    exit 2
+fi
 
 # --- dispatch ----------------------------------------------------------------------------
 brief="$REPO/_tmp/queue/$ID-brief.txt"
@@ -170,7 +247,6 @@ fi
 # `QUEUE-RUN-LOG.md`, which is written by `note` BEFORE it gets here. Measured in the harness: without
 # these exclusions, a stub that only does `exit 0` marked the item and committed, because the lane log
 # had changed and that was read as the worker's work.
-LOG_REL="docs/05-operations/QUEUE-RUN-LOG.md"
 no_change=0
 git diff --quiet -- . ":(exclude)$LOG_REL" || no_change=1
 git diff --cached --quiet -- . ":(exclude)$LOG_REL" || no_change=1

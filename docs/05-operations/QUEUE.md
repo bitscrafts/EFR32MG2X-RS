@@ -13,6 +13,25 @@ Marking is the runner's work, not yours. When every line is marked, the runner w
 **Rules the runner enforces and the worker cannot get around:** it never publishes to crates.io; it never flashes; three reds
 in a row stop the queue with `BLOCKED`.
 
+## Production-ready queue, opened 2026-11-29
+
+These twelve come from `docs/03-development/PRODUCTION-READY-QUEUE.md`. The six rows that need the bench -- R26, R19's
+second half, E1, E2, E3, E4 -- stay out on purpose: a worker alone can only lie about them. Position is priority, so the
+two checks that close the class this queue spent a night on come first.
+
+- [ ] F5 | docs/05-operations/QUEUE-ITEM-F5-file-ceiling.md | a file-length ceiling enforced by a check with a self-test, and a shrink-only list
+- [ ] F6 | docs/05-operations/QUEUE-ITEM-F6-accent-pass.md | the accented character is the second signal of the language rule, with a near-miss control
+- [ ] R21 | docs/05-operations/QUEUE-ITEM-R21-safety-notes.md | every SAFETY note that claims a single store is backed by a measurement or rewritten
+- [ ] R20 | docs/05-operations/QUEUE-ITEM-R20-hal-is-not-a-bsp.md | no board name inside the HAL, and the no-board example still builds
+- [ ] R22 | docs/05-operations/QUEUE-ITEM-R22-readme-measured.md | the README says, per module, what is measured on the board and what is not
+- [ ] F7 | docs/05-operations/QUEUE-ITEM-F7-embedded-hal-traits.md | a trait is declared only when a second implementation exists, and the embedded-hal gap closes where the peripheral fits
+- [ ] F4 | docs/05-operations/QUEUE-ITEM-F4-hal-examples.md | the HAL keeps the examples that need no board and the rest move to the BSP
+- [ ] G1 | docs/05-operations/QUEUE-ITEM-G1-book-missing-chapters.md | the book's missing chapters are the HAL modules that already exist and are measured
+- [ ] G4 | docs/05-operations/QUEUE-ITEM-G4-book-why.md | the book says why, against esp-hal, nrf-hal and embassy, for the decisions already taken
+- [ ] G5 | docs/05-operations/QUEUE-ITEM-G5-book-porting-manual.md | the book becomes the porting manual: a sequence a stranger can follow on a new platform
+- [ ] G8 | docs/05-operations/QUEUE-ITEM-G8-book-checkable-rules.md | every practice in this repository becomes a written, checkable rule
+- [ ] G7 | docs/05-operations/QUEUE-ITEM-G7-means-beyond-shell.md | the means have outgrown shell, and the option taken is documented with its cost
+
 - [x] C1 | docs/05-operations/QUEUE-ITEM-C1-one-core-moves.md | move spi-core inside the HAL and prove there is only one copy
 - [x] C2 | docs/05-operations/QUEUE-ITEM-C2-i2c-core.md | the same move for i2c-core, with the check covering two cores
 - [x] C3 | docs/05-operations/QUEUE-ITEM-C3-adc-core.md | the same move for adc-core

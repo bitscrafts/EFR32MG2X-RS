@@ -835,6 +835,17 @@ if [ -f scripts/check-module-shape.py ]; then
   fi
 fi
 
+# A queue item names the files it will touch. A spec whose Files block contradicts the tree cost the queue fifty tool
+# iterations on 2026-11-18 and closed nothing; this refuses that shape before a dispatch spends anything.
+if [ -f scripts/check-spec-files.py ]; then
+  if python3 scripts/check-spec-files.py --self-test >/tmp/gate-specfiles.log 2>&1; then
+    pass "$(tail -1 /tmp/gate-specfiles.log | sed 's/^  PASS  //')"
+  else
+    fail "check-spec-files: the self-test did not pass, so the rule it encodes is unproven"
+    grep -E 'FAIL' /tmp/gate-specfiles.log | head -3
+  fi
+fi
+
 if [ -f scripts/check-preflight.py ]; then
   if python3 scripts/check-preflight.py --self-test >/tmp/gate-preflight.log 2>&1 && python3 scripts/check-preflight.py >>/tmp/gate-preflight.log 2>&1; then
     pass "$(tail -1 /tmp/gate-preflight.log | sed 's/^PASS  //')"
