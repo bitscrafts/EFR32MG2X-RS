@@ -230,7 +230,8 @@ the bench interleaves two contexts there -- and the entry says so.
 - review: 30
 - closed by: the commit that carries this line, for the first half
 - `Board` held `_cp` -- taken, never given back. Both orders were wrong: taking `cortex_m::Peripherals` before the board made `Board::take()` return `None`; taking it after made `Peripherals::take()` return `None`. Measured both ways in `examples/hal_dma_irq.rs`, which hung with no record at all.
-- done when: `Board::core_peripherals()` hands them out -- and `hal_dma_irq` takes `SYST` from it and passes. **Open**: with RTIC the PAC singleton is still burnt by `Board::take`, and there is no way to construct a board without a PAC singleton. That needs its own row.
+- done when: `Board::core_peripherals()` hands them out (it exists since 2026-11-29 at `src/board.rs:813`;
+  what stays open is the RTIC half below, and it moves to the BSP with the rest of the board in R20) -- and `hal_dma_irq` takes `SYST` from it and passes. **Open**: with RTIC the PAC singleton is still burnt by `Board::take`, and there is no way to construct a board without a PAC singleton. That needs its own row.
 
 ### R21 -- OPEN
 
@@ -262,6 +263,17 @@ the bench interleaves two contexts there -- and the entry says so.
      without it the first mode write faults, which is what the first run of the extended example did;
   3. `xiao-mg24-bsp` grows the pad table and the façade, re-exporting the chip drivers underneath;
   4. `hal/src/board.rs` is deleted **by moving** -- every method either becomes chip API or lands in the BSP.
+- **Measured 2026-11-29, before the move** (this is the split steps 3 and 4 execute): `board.rs` holds **59** `pub fn`,
+  and counting by what each body touches is the wrong test -- `route_i2c0`, `spi0_on(port, pin, ..)` and `boost_to_56_mhz`
+  touch only chip registers while being board decisions. The test that holds is *does the function choose a pad or a
+  board clock*:
+
+      board (to the BSP)   every `route_*`, every `*_on(port, pin, ..)`, `boost_to_38/56/80_mhz`, `sysclk_hz`,
+                           `timer0_counter`, `timer0_free_running`, `timer0_free_running_prescaled`, `delay`,
+                           `sleep`, `allocate_odd_cd_bus`, `iadc0_for_microphone`, `i2c_static`
+      chip (stays, in the driver module)   `take`, `pac`, `core_peripherals`, `i2c0`, `i2c1`, `usart0`, `timer1..4`,
+                           and the bare `spi_on`/`timer*` hand-outs once the pin arguments are gone
+      deleted outright     nothing: every one of the 59 is either a pad choice or a handle
 - done when: `grep -rn 'XIAO\|D10\|PA8\|PA9\|PC9' crates/efr32mg2x-hal/src/` returns nothing, `hal_no_board` is in
   the gate, and the BSP still measures what it measures today.
 
