@@ -1,23 +1,35 @@
-//! Routing a peripheral resource to a physical pin.
+//! route: routing a peripheral resource to a physical pin, done as arithmetic that can be tested on the host.
 //!
-//! ## Why this exists
+//! ## What it is
 //!
-//! On this part a peripheral works perfectly while reaching no pin at all: the signal has to be
-//! pointed at a port and a pin, and then enabled. Until both happen, the driver looks alive and the
-//! wire is silent. That is the defect the product has been living with -- `i2c`, `usart` and `spi`
-//! worked internally and never touched a pad.
+//! `route_value`, `port_number`, `PinMode`, `RouteError` and the four field constants (`PORT_SHIFT`, `PORT_MAX`,
+//! `PIN_SHIFT`, `PIN_MAX`).
 //!
-//! The registers are not on the peripheral: they are on the GPIO block, which is why looking for
-//! `i2c0_ns/route.rs` finds nothing. The manual says it plainly (EFR32xG24 RM, page 816): to route
-//! I2C0's SDA to PB03, write PORT = 1 and PIN = 3 into `GPIO_I2C0_SDAROUTE`, then set
-//! `GPIO_I2C0_ROUTEEN.SDAPEN`. It also says the pin itself must be configured for the resource --
-//! open-drain for an I2C line.
+//! ## What it guarantees
 //!
-//! ## What is pure here, and what is not
+//! `route_value` composes the word a route register takes -- `PORT` in bits \[1:0\] (PA = 0 to PD = 3), `PIN` in bits
+//! \[19:16\] (0 to 15) -- and **refuses** a pair that cannot exist instead of masking it: silently turning port 5 into
+//! port 1 would route the signal to a pin the caller did not ask for, and the wire would stay silent while the register
+//! looked plausible. The reference manual's worked example is a host test: I2C0's SDA on PB03 is `0x0003_0001` (RM page
+//! 816), with PA00 as all zeroes and PD15 as `0x000F_0003` either side of it.
 //!
-//! The arithmetic -- which bits carry the port, which carry the pin, whether a given port/pin pair
-//! exists, and what number means open-drain -- is pure and tested on the host. Writing those values
-//! into the registers is the driver's job and needs the part.
+//! `PinMode` carries only numbers read out of the manual -- open-drain is 8, open-drain with pull-up 10, with filter 11,
+//! input 1, push-pull 4 -- and a test refuses two variants sharing a number, because a wrong number here drives a pin
+//! the wrong way and the symptom is a bus that almost works.
+//!
+//! ## What it does not do
+//!
+//! It does not write the registers: that is the driver's job and needs the part. It does not enable the resource's
+//! `ROUTEEN` bit either, and the order matters -- a peripheral works perfectly while reaching no pin at all until the
+//! signal is pointed at a port and a pin *and* then enabled, which is the defect `i2c`, `usart` and `spi` used to have.
+//! It does not configure the pad for the resource (open-drain for an I2C line), and it does not offer `MODEn` values
+//! that were never read from the manual: the table has many entries and a guessed one is not added.
+//!
+//! ## The registers it touches
+//!
+//! None here -- this file is the arithmetic, and it runs on the host. The words it builds go into `GPIO_<PERIPH>_*ROUTE`
+//! and the enable lands in `GPIO_<PERIPH>_ROUTEEN`, and the pad's mode in `GPIO_Px_MODEL`/`MODEH`; all three live on the
+//! GPIO block and not on the peripheral, which is why looking for `i2c0_ns/route.rs` finds nothing.
 
 /// `PORT` occupies bits \[1:0\] of a route register: PA = 0, PB = 1, PC = 2, PD = 3.
 pub const PORT_SHIFT: u32 = 0;

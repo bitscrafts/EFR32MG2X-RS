@@ -1,38 +1,36 @@
-//! GPIO external interrupts, delivered to the core instead of to the PRS.
+//! extint: GPIO external interrupts delivered to the core, with a count per channel that a driver can read.
 //!
-//! [`crate::pin::EdgeWatch`] configures the edge detector and its sticky flag. Until now the only consumer this crate
-//! could offer was the PRS, which takes the pad's signal without the CPU (measured 2026-11-26). This module adds the
-//! other consumer: the NVIC, with a counter the handler keeps, so a driver can wait for an edge instead of polling.
+//! ## What it is
 //!
-//! ## The two vectors, and who installs them
+//! `service(parity)`, the two `Parity` values with their vector and mask, `entries()`, and `EdgeCounter` -- built by
+//! `Board::count_edges` -- with `arm`, `count`, `mask_vector` and `unmask_vector`. `pin::EdgeWatch` configures the edge
+//! detector and its sticky flag; this module is the second consumer of that flag, the NVIC, where the PRS was the first
+//! (measured 2026-11-26).
 //!
-//! The part has one vector per channel parity: `GPIO_ODD_IRQHandler` for channels 1, 3, 5 ... and
-//! `GPIO_EVEN_IRQHandler` for 0, 2, 4 ... This HAL does **not** define them. A library that takes two of the part's
-//! vectors from every application is a library the application cannot configure, and the same crate already keeps the
-//! SYSRTC handler in the application for the same reason. Both handlers are one call:
+//! ## What it guarantees
 //!
-//! ```ignore
-//! #[no_mangle]
-//! pub extern "C" fn GPIO_ODD_IRQHandler() {
-//!     efr32mg2x_hal::extint::service(Parity::Odd);
-//! }
+//! - **Every flag of the parity is acknowledged, not only the armed ones.** The vector's line is asserted while any flag
+//!   of the parity is set, so a handler that leaves one behind is re-entered immediately and for ever -- the same trap
+//!   `SYSRTC_APP` has with its overflow bit. A channel nobody counts costs one read and one write, not a storm.
+//! - **The flag is cleared before the counters move.** `IF` is a level that survives the handler, so the acknowledgement
+//!   comes first; an edge that arrives inside that window is lost from the count but is not lost to the vector, because
+//!   it sets the flag again. The other order would count the same flag twice.
+//! - **A count proves an edge, and `entries` proves which vector counted it.** The two are kept apart on purpose: the
+//!   odd/even split is the one claim a per-channel counter cannot make on its own. A vector that enters with nothing to
+//!   do returns without touching either.
 //!
-//! #[no_mangle]
-//! pub extern "C" fn GPIO_EVEN_IRQHandler() {
-//!     efr32mg2x_hal::extint::service(Parity::Even);
-//! }
-//! ```
+//! ## What it does not do
 //!
-//! A handler that does not call [`service`] leaves the channel's flag set and the vector re-enters for ever: the line
-//! is asserted while any flag of the parity is set. [`service`] acknowledges every flag of its parity and counts only
-//! the channels an [`EdgeCounter`] has armed, so a channel nobody is counting costs one read and one write, not a
-//! storm.
+//! It does not install the two handlers. `GPIO_ODD_IRQHandler` and `GPIO_EVEN_IRQHandler` belong to the application --
+//! each is one call to `service(Parity::Odd)` or `service(Parity::Even)` -- because a library that takes two of the part's
+//! vectors from every application is a library the application cannot configure; the SYSRTC handler is kept out for the
+//! same reason. It does not poll the flag, and it does not route the edge to the PRS.
 //!
-//! ## Why the flag is cleared before the counters move
+//! ## The registers it touches
 //!
-//! `IF` is a level that survives the handler, so the acknowledgement comes first and the count after it. An edge that
-//! arrives inside that window is lost from the count but is not lost to the vector — it sets the flag again and the
-//! handler runs a second time. The other order would count the same flag twice.
+//! `GPIO_IF`, the sticky per-channel flag at offset `0x420` (the vendor header and the peripheral layer agree on the
+//! offset), acknowledged through the write-one-to-clear alias at `+0x2000` -- the window LETIMER0 measured and this
+//! block did too (2026-11-26). The vectors themselves are NVIC, not a peripheral register.
 
 use core::sync::atomic::{AtomicU32, Ordering};
 

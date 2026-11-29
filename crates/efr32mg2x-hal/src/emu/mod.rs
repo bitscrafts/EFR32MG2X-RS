@@ -1,65 +1,31 @@
-//! Energy Management Unit (EMU) Module
+//! emu: the energy-mode door, the voltage scale and the two reads that say where the part actually is.
 //!
-//! This module provides a Hardware Abstraction Layer (HAL) for the EFR32MG24's
-//! Energy Management Unit (EMU), enabling efficient power management through
-//! energy mode transitions and voltage scaling.
+//! ## What it is
 //!
-//! # Features
+//! `Emu` -- taken with `new(emu_s)` -- with `enter_em1`, `enter_em2(config)`, `set_em01_voltage_scale`, `voltage_scale`,
+//! `em2_entered` and `is_locked`. The settings and error types are in `types.rs`.
 //!
-//! - **Energy Mode Transitions**: EM0 → EM1 → EM2 → EM3 → EM4
-//! - **Voltage Scaling**: 0.9V, 1.0V, 1.1V for power optimization
-//! - **EM2 Debug Support**: Keep debugger active in deep sleep
-//! - **EM4 IO Retention**: Preserve GPIO states through hibernate
-//! - **Thread-Safe**: Critical sections for RTOS environments
+//! ## What it guarantees
 //!
-//! # Current implementation (C3-EMU Stage 1)
+//! `enter_em2` writes `EM23VSCALE` and `EM2DBGEN` in one critical section and then hands the sleep to `Sleep::enter`, so
+//! there is **one** implementation of the entry: this method used to write `SCR` through a raw pointer, set `1 << 2` by
+//! hand and clear it afterwards, while `sleep.rs` did the same three steps through the typed API -- two doors into EM2
+//! means the one that gains a fix is the one somebody reads last. `em2_entered` reads `STATUS.EM2ENTERED`, which is how a
+//! caller finds out where the part went instead of trusting that it went.
 //!
-//! - EM1 (sleep): `enter_em1`.
-//! - EM2 (deep sleep): `enter_em2` with an `Em2Config`, and `em2_entered` to read back where the part actually is.
-//! - Voltage scaling for EM0/EM1 and EM2/EM3: `set_em01_voltage_scale` and `voltage_scale`.
-//! - EM3 and EM4 are **not offered**: no door in this module reaches them, so there is nothing here to measure. The
-//!   register work for them exists in the PAC; the sequence that returns from each without losing the debug session is
-//!   what is missing, and until it is measured a method that claims it would be a claim.
+//! ## What it does not do
 //!
-//! # Energy Modes
+//! EM3 and EM4 are not offered: no door in this module reaches them, so there is nothing here to measure. The register
+//! work exists in the peripheral layer; what is missing is the sequence that returns from each without losing the debug
+//! session, and a method that claimed it would be a claim. It does not arm wake-up sources (the caller enables the
+//! interrupt in the peripheral and in the `NVIC`, or the `wfi` does not return), and it does not lower the EM0/EM1
+//! voltage unless `set_em01_voltage_scale` is called -- the default stays at `Vscale2`.
 //!
-//! ```text
-//! ┌─────────────────────────────────────────────────────────┐
-//! │                    Energy Modes                          │
-//! ├─────────────────────────────────────────────────────────┤
-//! │ EM0 │ Active      │ Full CPU, all peripherals           │
-//! │ EM1 │ Sleep       │ CPU stopped, peripherals running    │
-//! │ EM2 │ Deep Sleep  │ Major power savings                 │
-//! │ EM3 │ Stop        │ Minimal power                       │
-//! │ EM4 │ Hibernate   │ Lowest power (~100nA)               │
-//! └─────────────────────────────────────────────────────────┘
-//! ```
+//! ## The registers it touches
 //!
-//! # Usage
-//!
-//! ```rust,no_run
-//! use efr32mg2x_hal::{emu::{Emu, Em2Config, VoltageScale}, pac};
-//!
-//! let dp = pac::Peripherals::take().unwrap();
-//!
-//! // Initialize EMU
-//! let emu = Emu::new(dp.emu_s);
-//!
-//! // Enter EM1 (Sleep Mode)
-//! emu.enter_em1();  // Wakes on any interrupt
-//!
-//! // Enter EM2 (Deep Sleep Mode) with custom config
-//! let config = Em2Config {
-//!     voltage_scale: VoltageScale::Vscale1,  // 1.0V for power savings
-//!     debug_enable: false,  // Disable debug in production
-//! };
-//! emu.enter_em2(config).expect("Failed to enter EM2");
-//! ```
-//!
-//! # Safety
-//!
-//! This module uses `unsafe` for direct hardware register access. All unsafe
-//! operations are documented with SAFETY comments.
+//! `EMU_CTRL` -- `EM23VSCALE`, a two-bit field with three legal values, and `EM2DBGEN`, the debug gate; `EMU_CMD` for the
+//! EM0/EM1 voltage transition; `EMU_STATUS` for `EM2ENTERED` and `LOCK`. The sleep itself touches `SCB_SCR.SLEEPDEEP`,
+//! through `sleep`.
 
 mod types;
 pub use types::*;

@@ -1,31 +1,35 @@
-//! The MVP — the on-chip matrix/vector processor — driven through a safe API.
+//! mvp: the on-chip matrix/vector processor, driven through one operation that is proven on the board.
 //!
-//! The MVP holds eight instructions of three 32-bit words, eight loop controllers and five array
-//! controllers, and it reads and writes *system memory*: an operand is a slice you hand it, not a copy you
-//! push. That is the whole point of it here — a matrix multiply costs the CPU the loop, not the arithmetic.
+//! ## What it is
 //!
-//! ## What this driver supports, and what it does not
+//! `Mvp`, taken with `take(cmu, mvp)`, with `is_idle` and `add_fp16`; `Error`; and `MVP_MAX_LEN`, the largest element
+//! count the hardware can encode.
 //!
-//! One operation, done properly: `add_fp16` — element-wise addition of two `binary16` vectors into a third.
-//! That is the operation whose encoding is proven on this board (the PAC example `pac_mvp_add` measured
-//! `exp=396 got=396`), and it is the one the dosimeter's GMM could use as a building block.
+//! ## What it guarantees
 //!
-//! Everything else — MAC with accumulation, transposed operands, other base types — needs the instruction
-//! encodings from `sl_mvp.h`, which are **not** in this repository for those cases. Guessing them would
-//! produce a driver that compiles, runs, and returns wrong numbers, which is worse than a driver that says
-//! what it does not do. When a case is added, it comes with a self-checking example in the same change.
+//! `add_fp16` is element-wise addition of two `binary16` vectors into a third, and it is the encoding proven on this
+//! board: `pac_mvp_add` measured `exp=396 got=396`. The driver encodes every trap that measurement found -- `EN` set and
+//! `DISABLING` clear before any configuration write (writes are dropped silently while the block comes up); the CMU gate
+//! on first, or configuration reads back as zero; `CMD.INIT` in its own access, because writing INIT and START together
+//! left the sequencer IDLE with the output untouched, which is what a run of zero instructions looks like; `NOINCR` in
+//! the loop, because incrementing a dimension there as well skipped every element twice; and the opcode `ADDC` (334),
+//! not the `ADDR` some vendor examples write.
 //!
-//! ## The traps this driver encodes, all of them measured
+//! Lengths are checked before anything reaches the hardware: `SIZE` and `NUMITERS` are 10-bit fields, so 1024 is the
+//! ceiling, and a length above it used to write into the neighbouring fields and produce silence instead of an error.
 //!
-//! - `EN` must be set and `DISABLING` must clear before any configuration write; writes are dropped silently
-//!   while the block is coming up.
-//! - Configuration writes read back as zero if the CMU gate is off, so `take()` turns the gate on first.
-//! - `CMD.INIT` goes in its own access: writing INIT and START together left the sequencer IDLE with the
-//!   output array untouched, which is what a run of zero instructions looks like.
-//! - The loop passes `NOINCR`: the instruction's streams advance the arrays. Incrementing a dimension in the
-//!   loop as well skipped every element twice.
-//! - The opcode is `ADDC` (334), not the `ADDR` written in some vendor examples; and the register set is
-//!   `X = R1, A = R2, Z = R3`.
+//! ## What it does not do
+//!
+//! One operation, deliberately. MAC with accumulation, transposed operands and other base types need instruction
+//! encodings that are not in this repository, and guessing them would produce a driver that compiles, runs and returns
+//! wrong numbers. It does not detect that `out` aliases `a` or `b`: the call says it must not, and a mismatch would have
+//! the MVP read past the end of a slice. It does not use more than one dimension, nor the other seven instruction slots.
+//!
+//! ## The registers it touches
+//!
+//! `CMU_CLKEN1.MVP` for the gate (not `CLKEN0`), then `MVP_EN` and `MVP_STATUS`; the three array controllers
+//! (`ARRAYn_ADDRCFG`, `ARRAYn_DIM0CFG`, `DIM1CFG`, `DIM2CFG`); `LOOP0CFG` and `LOOP0RST`; `INSTR0CFG0` to `INSTR0CFG2`;
+//! and `MVP_CMD` for INIT and START.
 
 use crate::pac;
 
