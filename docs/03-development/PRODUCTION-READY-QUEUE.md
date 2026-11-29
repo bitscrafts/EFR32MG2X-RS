@@ -495,3 +495,90 @@ podem avançar bastante»**. The book is behind the code, and the gap is measura
 - done when: each decision above has a paragraph naming the alternative, quoting it, and stating the cost of the choice in
   this crate -- including the ones where the sibling implementation is better.
 
+### G5 -- OPEN: the book has to become the porting manual for a new platform, processor or vendor
+
+- the operator, 2026-11-29: **«esse livro é um trabalho sério para quem no futuro queira dar suporte a uma
+  plataforma/processador/marca nova -- tipo livro de receitas para uma abordagem tranquila e padronizada»**. That is a
+  different book from the one on disk: what is written today narrates this crate; what is asked for is the method a
+  stranger can apply to silicon nobody here has touched.
+- the structure it needs, and each step is one this repository has actually executed at least once:
+
+      1. gather the truth        SVD or vendor pack, reference manual, datasheet, errata sheet. The erratum is a chapter
+                                 in its own right: it is where the manual is wrong and the silicon is not.
+      2. generate the PAC        svd2rust, then read the generated register names against the manual, by hand, once.
+      3. the memory map          memory.x, device.x, the vector table, and the bootloader's idea of where flash starts.
+                                 One owner of the layout: the vector table is published by one crate, never copied.
+      4. the clock tree first    nothing works before the clocks, and a clock chosen wrongly produces no error, only
+                                 silence. Measure it with a counter before trusting it.
+      5. one proof              a pin, a delay, an oscilloscope or a counter. A board that blinks is a board whose toolchain,
+                                 memory map, vector table and clock all agree.
+      6. the standard shape      mod.rs / types.rs / traits.rs / README.md, a measurement table, and a list of what is not
+                                 verified. The shape is the same on every vendor; only the registers differ.
+      7. layer discipline        the HAL speaks of the peripheral, the BSP speaks of the board, and the HAL names no pad.
+      8. examples as contract    one HAL example per module, compiled by the gate; a board program belongs to the BSP.
+      9. the gate                fmt, clippy, docs with warnings denied, the no-std target, docs build, and checks with
+                                 self-tests -- one per rule, each able to fail, and each debt list shrinking.
+     10. publish                only when the readiness queue is empty, because a published crate is a promise.
+
+- the part that only this repository can write is the traps, each one already recorded: an interrupt flag that fires
+  before it is armed; a peripheral whose SYNCBUSY must never be polled because the read never returns and the bus stalls;
+  a `device.x` copied into a second crate on the same link path; a device feature that changes nothing because the
+  dependency's own default pulls the device in; a clock window that needs `_SET` where `_CLR` was written.
+- done when: the book carries this part as a sequence a stranger can follow without this repository in front of them, and
+  every trap in it cites the chapter where the measurement lives.
+
+### G6 -- CLOSED 2026-11-29: the two decisions that let this work without the board are documented with their measure
+
+- the operator: **«isso a utilização do gate! dos *-cores para poder-se trabalhar sem o hardware! são boas decisões que
+  têm de ficar documentadas»**. Chapter 14 argued the policy split and chapter 3 described the gate, but neither carried
+  the numbers, so neither decision could be judged by a reader.
+- measured 2026-11-29: 19 `libraries/*-core` crates, 96 host tests across 10 of them, none published, each included into
+  the hardware crate by `#[path]` so the tested bytes and the firmware bytes are one file; 49 pass points and 25
+  `check-*` scripts in the gate, four of which exist because an earlier check was wrong.
+- done: section `10.08-the-board-you-do-not-need` in chapter 14, wired in `main`'s chapter input list, with the numbers,
+  the `#[path]` rule, and the shrink-only debt list described as the shape a rule takes when it cannot be met yet.
+
+### G7 -- OPEN: the means have outgrown shell, and the options are documented with their costs
+
+- the operator, 2026-11-29: **«xtask e outras opções»**. The question is what the gate and its checks should be written
+  in, and it deserves numbers rather than taste.
+- measured: `scripts/` 116 files (73 shell, 39 Python); 26 `check-*` scripts totalling 2 595 lines, largest
+  `check-missing-docs.py` at 293; `gate.sh` 861 lines; no `xtask` in the tree.
+- the options, with their cost, are now written into the book (chapter 16, "Where the means live: xtask, and the
+  alternatives that were measured first"): shell (zero dependencies, no types, quoting is where a real defect came from),
+  xtask (typed and testable, but compiled and no longer readable in a browser), just (dispatch, not logic), make
+  (timestamps are not what a check wants), Python-only (readable, drops the shell quoting class, needs a runtime).
+- the decision recorded: the gate stays shell because it is dispatch, the checks stay Python because they are logic, and
+  xtask is the destination when a check needs to share typed code with the crate it inspects -- true today for the
+  PAC-derived naming family alone.
+- done when: either `cargo xtask` exists with one subcommand per check and the shell gate is reduced to calling it, or a
+  review records why the current split is kept after another six months of growth.
+
+### G8 -- OPEN: every practice in this repository becomes a written, checkable rule -- for a human and for an LLM
+
+- the operator, 2026-11-29: **«todas as best practices têm de ser implementadas e detalhadas no livro para servir de
+  exemplo ao futuro implementador! inclusive se for um LLM»**. Three requirements follow from the words, and they are the
+  test of the chapter: a practice must live in a file that loads without being asked for, it must be checkable by a
+  machine, and its check must have been seen to fail.
+- the inventory measured today, which is what the chapter has to describe rather than invent:
+
+      agent files        AGENTS.md and CLAUDE.md at the repository root, and the workspace files above them: the rules
+                         an agent reads before touching anything, including the one that says never to act for the
+                         operator and never to use his accounts
+      the gate           861 lines of shell, 50 pass points, 26 `check-*` scripts
+      the templates      `readme-module.tmpl` and the crate page templates: the shape a new artefact takes
+      the queue          one row per finding, each naming the instrument that closes it and the words that raised it
+      the language rule  a marker budget of zero, an exemption marker on the line it exempts, and a quotation kept in the
+                         words it was said in
+      the debt lists     `hal-layering-allowlist.txt` and its siblings: a rule that cannot be met yet, measured, refused
+                         when it grows
+      the dispatch rule  every delegation runs from a script, with the session id written to a file
+      the resume rule    a register of unfinished work with the exact command to continue it
+      hooks              agent-memory-gate.sh , agent-memory-ledger.sh , agent-memory-pre.sh , agent-memory-restart.sh , agent-memory-write.sh , laya-ask-nudge.sh , laya-gate.sh , nudge-selftest.sh , operator-account-guard.sh , pii-memory-write.sh , pii-queue-context.sh
+- what the chapter must state, because an LLM implementer will otherwise optimise for passing and not for the property:
+  a rule that lives only in prose does not load; a rule without a check is a wish; a check without a control is
+  unverified; and a check that passes while the live path is broken certifies the defect. Each of those four sentences is
+  already backed by a specific failure in this tree, and the chapter cites the failure rather than the principle.
+- done when: each practice above has a book section with (a) the rule, (b) the file it lives in, (c) the command that
+  verifies it, (d) the near-miss case that must still pass, and (e) the defect in this repository that produced it.
+

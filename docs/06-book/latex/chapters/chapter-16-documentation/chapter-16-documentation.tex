@@ -107,6 +107,39 @@ worth copying.
     design document writes the layout it proposes, and a check that refuses proposals is a check people learn to ignore.
 \end{description}
 
+\subsection{Where the means live: xtask, and the alternatives that were measured first}
+
+A gate of this size outgrows shell, and the question of what to write the means in is worth answering with numbers rather
+than taste. Measured in this repository on 2026-11-29: \texttt{scripts/} holds one hundred and sixteen files -- seventy-three
+shell, thirty-nine Python -- of which twenty-six are \texttt{check-*} scripts totalling two thousand five hundred and
+ninety-five lines, and the gate that runs them is eight hundred and sixty-one lines of shell.
+
+\begin{description}
+  \item[Shell, today.] Zero dependencies, runs on any machine that has the toolchain, and reads well up to about a hundred
+    lines. Past that it carries three costs that are visible in this tree: no types, so a function that is passed a
+    filename and returns a count has to be trusted; string quoting, which is where the check that rewrote
+    \texttt{src/lib.rs} into \texttt{src/lib/mod.rs} came from; and no way to test the check itself except by planting a
+    fixture.
+  \item[xtask.] A cargo subcommand that is itself a crate in the workspace: typed, testable with \texttt{\#[test]} like
+    any other code, one binary for every platform, and no dependency on bash semantics. The cost is that the checks stop
+    being readable in a browser and start being compiled -- which is also its benefit, since a check that does not compile
+    cannot silently stop running. The idiomatic shape is a crate excluded from the published set with a single
+    \texttt{cargo xtask} entry point and one subcommand per check.
+  \item[just.] A command runner with a clean syntax and good discoverability, and no types either. It solves dispatch, not
+    logic: a \texttt{justfile} calling the existing scripts is a fair intermediate step and a poor destination.
+  \item[Make.] Universal, and the reason most CI files are unreadable: its dependency model is file timestamps, which is not
+    what a check wants.
+  \item[Python alone, no shell.] The twenty-six checks are already split that way -- seventeen Python, nine shell -- and the
+    split is accidental rather than chosen. Consolidating the logic in Python keeps the scripts readable and removes the
+    shell quoting class entirely, at the cost of a runtime that must exist on every machine.
+\end{description}
+
+The decision this repository takes, and the reason: \textbf{the gate stays shell, because the gate is dispatch, and the
+checks stay Python, because the checks are logic}. Shell is a poor place for logic and a fine place for running things in
+order and reporting. xtask becomes worth its compile time when a check needs to share typed code with the crate it
+inspects -- which is true here for exactly one family, the PAC-derived naming rules, and that family is the first
+candidate if the gate is ever rewritten.
+
 \section{Three failures that cost more than they look}
 
 \textbf{A list is a sample of a language.} The Portuguese check in this repository reads a list of one hundred and

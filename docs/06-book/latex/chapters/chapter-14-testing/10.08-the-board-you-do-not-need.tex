@@ -1,0 +1,39 @@
+\section{The Board You Do Not Need}
+\label{sec:no-board}
+
+Section~\ref{sec:off-target-testing} argued that the policy belongs in a crate the host can compile. This section gives
+the measure of what that decision bought, because a decision recorded without a number is a preference.
+
+\subsection{Nineteen crates, ninety-six tests, and no hardware in the loop}
+
+The repository holds nineteen \texttt{*-core} crates under \texttt{libraries/} -- clock arithmetic, the GPIO claim table,
+the GPCRC polynomial, the EMU power states, the PSA key-shape rules, the IEEE 802.15.4 MAC, the BLE bond healing, the
+dosimeter record format -- and ninety-six host tests across ten of them. Each is a library with no peripheral access, no
+\texttt{unsafe}, and one rule that keeps it honest: \textbf{it is never published}. The source lives in the hardware
+crate and is pulled into the library with a \texttt{\#[path]} include, so the code a test exercises and the code the
+firmware calls are the same bytes, not two copies that agree today.
+
+The consequence is a working loop that does not need the board. A state machine, a threshold, a bit of arithmetic on
+registers is written and tested on the host in seconds. What the host cannot answer -- whether the silicon behaves -- is
+exactly what the bench is kept for, and nothing else.
+
+\texttt{scripts/check-core-split.py} holds the arrangement in place: every library must still name a live source file,
+and the include must still resolve. A move that breaks the path is refused at the gate, which is how this section's own
+\texttt{\#[path]} reference was found when fourteen modules became directories.
+
+\subsection{The gate is the other half of the loop}
+
+Forty-nine pass points and twenty-five \texttt{check-*} scripts run on every commit. That ratio is the point: the gate is
+not one check with a large name, it is a list of small claims, each able to fail independently, each reporting what it
+measured rather than a verdict without a subject.
+
+Four of those checks exist because a previous check was wrong: the one that certified seventy-one Portuguese lines as
+English, the one that reported seven live files as missing when its root pointed at \texttt{docs/}, the one that counted
+only the READMEs that existed, and the one that refused every proposed path in every design note. The lesson is written
+at the head of each: a check that cries wolf is worse than none, because it teaches the next person to read the verdict as
+noise.
+
+\texttt{scripts/check-hal-layering.sh} shows the shape a rule takes when it cannot be satisfied yet. Forty-four of
+fifty-two hardware examples are board programs that still call \texttt{Board}. Instead of an exception, the file lists
+them by name, refuses any new entry, and refuses an entry whose example has already been fixed. The debt is measured on
+every commit, and progress is the list getting shorter.
