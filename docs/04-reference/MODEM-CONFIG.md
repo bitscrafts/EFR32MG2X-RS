@@ -1,7 +1,7 @@
 # The modem configuration: the data RAIL needs and nobody documents
 
-Living document, started 2026-11-13. It grows as facts appear — the user's instruction was *"pode ir criando
-documentação para isso, e conforme mais documentação apareça esse será adicionada"*. Every section says where
+Living document, started 2026-11-13. It grows as facts appear — the user's instruction was «pode ir criando
+documentação para isso, e conforme mais documentação apareça esse será adicionada». Every section says where
 its statements come from, and the "still unknown" list is as important as the rest.
 
 Why this file exists: when the question came up of whether the whole radio path could be Rust, the honest

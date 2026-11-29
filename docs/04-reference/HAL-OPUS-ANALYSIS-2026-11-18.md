@@ -126,7 +126,7 @@ high on the regex.
 where: `scripts/pre-publish.sh:35`; CLAUDE.md "HARD RULE — no publication" names a `--dry-run` presented as a step
 towards publishing as forbidden without an express order.
 what: the sanctioned verification path calls the forbidden command. severity: medium. fix: replace with
-`cargo package -p "$NOME" --allow-dirty` (verifies and builds the packaged copy, no index write) plus F9's version
+`«cargo package -p "$NOME" --allow-dirty», with the variable as it was named when the command was run` (verifies and builds the packaged copy, no index write) plus F9's version
 check; keep the dry-run only behind an explicit `--with-dry-run` flag the operator passes. confidence: high.
 
 ## finding F11 — the generated HAL README lists dependencies that are not on crates.io

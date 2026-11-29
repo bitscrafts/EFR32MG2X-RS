@@ -16,4 +16,9 @@
 # positive before I believed it. The four `todo/toda/todos/todas` forms are now counted case-sensitively; the
 # English TODO stops being debt and the Portuguese `todo` keeps counting. Verified with both controls: an
 # English-ONLY TODO sample scores 0, a lowercase `todo`/`todas` sample scores 2.
-64
+#
+# 2026-11-29: 64 -> 6. The floor, reached. Of the six, five are `CLAUDE.md` (a tag its own rules require, a
+# device record quoted as such, the marker examples the rule names) -- a file this environment refuses to let an
+# agent write, correctly -- and one is a field defined by `dosimetro-mg24`, another repository. Neither is
+# translatable from inside this tree, so 6 is the number, not 0.
+6

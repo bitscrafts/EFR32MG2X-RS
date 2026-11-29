@@ -3,23 +3,23 @@
 
 ## Overview
 
-Mesmo movimento do C1, aplicado a `adc`. A fonte passa a viver em
-`crates/efr32mg2x-hal/src/core/adc.rs` e a crate em `libraries/adc-core` fica como harness
-de teste, a compilar esse mesmo ficheiro por `#[path]`. Uma cópia, dois compiladores: o host corre
-os testes, o alvo produz o firmware.
+The same move as C1, applied to `adc`. The source now lives in
+`crates/efr32mg2x-hal/src/core/adc.rs` and the crate in `libraries/adc-core` stays as a test
+harness, compiling that same file through `#[path]`. One copy, two compilers: the host runs
+the tests, the target produces the firmware.
 
 ## Requirements
 
-**R1 -- o check cobre 3 cores e continua a apanhar uma cópia.**
-`scripts/check-core-split.py` passa a ler os shims de todos os cores movidos.
-Exemplo: com `3` cores movidos imprime `OK: 3 cores, one copy each`.
+**R1 -- the check covers 3 cores and still catches one copy.**
+`scripts/check-core-split.py` now reads the shims of every moved core.
+Example: with `3` cores moved it prints `OK: 3 cores, one copy each`.
 
-**R2 -- os testes de adc continuam a correr no host, sem hardware.**
-Exemplo: `cargo test -p efr32mg2x-adc-core --target x86_64-unknown-linux-gnu` passa.
+**R2 -- the adc tests still run on the host, with no hardware.**
+Example: `cargo test -p efr32mg2x-adc-core --target x86_64-unknown-linux-gnu` passes.
 
-**R3 -- o HAL continua a compilar no host e no alvo.**
-Exemplo: `cargo check -p efr32mg2x-hal --target x86_64-unknown-linux-gnu --no-default-features --features mg24` e
-`bash scripts/gate.sh` verdes.
+**R3 -- the HAL still compiles on the host and on the target.**
+Example: `cargo check -p efr32mg2x-hal --target x86_64-unknown-linux-gnu --no-default-features --features mg24` and
+`bash scripts/gate.sh` green.
 
 ## Files
 
@@ -46,6 +46,6 @@ Exemplo: `cargo check -p efr32mg2x-hal --target x86_64-unknown-linux-gnu --no-de
 
 ## Guardrails
 
-- Não copiar o ficheiro: duas cópias é o item falhado, mesmo com os testes verdes.
-- Não publicar e não flashar.
-- Um core por item.
+- Do not copy the file: two copies is the failed item, even with the tests green.
+- Do not publish and do not flash.
+- One core per item.

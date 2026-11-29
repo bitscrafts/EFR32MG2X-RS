@@ -28,7 +28,10 @@ MARKERS='\<não\>|\<são\>|\<está\>|\<é\>|\<à\>|\<às\>|\<dos\>|\<das\>|\<uma
 # `todo`, `toda`, `todos`, `todas` are Portuguese AND `TODO` is the universal English marker. Counted case-sensitively,
 # separately: with `grep -i` the check certified `// TODO: ...` as Portuguese in a dozen files that carry no Portuguese
 # at all -- found on 2026-11-29 when six agents independently reported the same false positive.
-MARKERS_LOWER='\<todo\>|\<toda\>|\<todos\>|\<todas\>'
+# The family needs a following delimiter, not just a word boundary: `todo!` is the Rust macro, `todo-md/todo-md` is
+# a project URL, and `r"\b(todo!|unimplemented!)"` is a counter's own literal. Portuguese writes `todo o resto`,
+# `todas as linhas`, `todo,` -- a space, a punctuation mark, or the end of the line.
+MARKERS_LOWER='\<tod(o|a|os|as)\>([[:space:],.;:)]|$)'
 
 hits=0
 files=0
@@ -82,6 +85,14 @@ budget=$(sed -n 's/^[[:space:]]*\([0-9]\+\)[[:space:]]*$/\1/p' "$BUDGET_FILE" 2>
 # has to pay it.
 show_list=0
 [ "${1:-}" = "--list" ] && show_list=1
+
+# `--markers` prints the two patterns on two lines, so anything that needs to count a single file can ask the instrument
+# for its own vocabulary instead of reading it by line number. It did read it by line number -- `sed -n '27p'` -- in
+# several briefs, and a line number is a promise that stops being true the next time a comment is added above the list.
+if [ "${1:-}" = "--markers" ]; then
+    printf '%s\n%s\n' "$MARKERS" "$MARKERS_LOWER"
+    exit 0
+fi
 
 if [ "$hits" -eq 0 ]; then
     echo "  PASS  language: tracked prose is English ($allowed identifier line(s) owned by another repository)"

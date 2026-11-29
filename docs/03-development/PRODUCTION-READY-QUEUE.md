@@ -91,7 +91,7 @@ Rows whose review numbers are `--` come from the usability measurement in `USABI
 - review: 8
 - closed by: `b040e87` (see the note on attribution at the end of this file)
 - The wait for HFRCOEM23 was bounded and its result thrown away, and the IADC clock was then pointed at it anyway -- which on this part faults on the first `CTRL` write (`0x49004008`). It returns a result now, and both hand-outs (`adc`, `converter`) propagate it; the two copies of that wait became one.
-- done when: both paths still measure what they did (`adcgpio: ... up=4 off=0`, `mic: dez leituras de um segundo`, PASS). **Not proven**: the refusal is not drivable on this bench -- HFRCOEM23 comes up every time -- so the evidence is the type plus the bounded loop, written down rather than dressed up.
+- done when: both paths still measure what they did (`adcgpio: ... up=4 off=0`, `«mic: dez leituras de um segundo»`, PASS). **Not proven**: the refusal is not drivable on this bench -- HFRCOEM23 comes up every time -- so the evidence is the type plus the bounded loop, written down rather than dressed up.
 
 Finding 13 closed as **P1**: `microphone::Converter` no longer derives `Copy`, and `scripts/check-handles-are-unique.sh`
 (in the gate) finds the shape rather than the name. See `PROBLEM-LIST-FOR-ANALYSIS.md` P1 for the control.

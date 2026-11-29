@@ -62,7 +62,7 @@ shell script whose messages ("item continues in the queue", "mark restored") had
 was raised that one time, in the same commit as the note explaining why, and only falls from there.
 
 The first version of this check counted **accented characters only** and declared the library sources clean. Portuguese
-written without accents -- `nao`, `e'`, `so'`, `esta'`, `nucleo` -- is abundant here and the regex saw none of it, so
+written without accents -- `«nao»`, `«e'»`, `«so'»`, `«esta'»`, `«nucleo»` -- is abundant here and the regex saw none of it, so
 `src/clock/clocks.rs` was certified clean with seven Portuguese comment lines still in it. A check whose input is not the
 real thing turns a defect into a certified one.
 

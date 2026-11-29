@@ -74,8 +74,8 @@ looked configured had never been configured at all.
 
 ## Where the output goes: not in this repository
 
-**Decompiled output is never committed** (user directive, 2026-11-13: *"nao quer o codigo descompilado no
-repo!"*). Two reasons, and the first one is reason enough:
+**Decompiled output is never committed** (user directive, 2026-11-13: «nao quer o codigo descompilado no
+repo!»). Two reasons, and the first one is reason enough:
 
 - the blobs are MSLA-licensed binaries; a repo containing their reconstructed code is a licensing problem
   whatever its intent, and this repository is public;

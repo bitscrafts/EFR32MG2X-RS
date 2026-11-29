@@ -73,9 +73,9 @@ for dir in crates/*/examples; do
     [ -n "$pkg" ] || continue
     for f in "$dir"/*.rs; do
         [ -e "$f" ] || continue
-        nome=$(basename "$f" .rs)
-        if ! echo "$EXAMPLES" | grep -qE "^$pkg[[:space:]]+(\*|$nome)([[:space:]]|$)"; then
-            echo "  $pkg/$nome is not in this script's list"
+        stem=$(basename "$f" .rs)
+        if ! echo "$EXAMPLES" | grep -qE "^$pkg[[:space:]]+(\*|$stem)([[:space:]]|$)"; then
+            echo "  $pkg/$stem is not in this script's list"
             MISSING=1
         fi
     done

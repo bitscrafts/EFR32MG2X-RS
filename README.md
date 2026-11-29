@@ -25,6 +25,7 @@ Rust Peripheral Access Crate (PAC) and Hardware Abstraction Layer (HAL) for Sili
 ```
 --------> This project is under deep implementation process!! use with caution!
 
+- PAC published, did some cleaning and preparing for the hal publising all examples working.
 - Managed to make pac, hal and bsp examples to work plus initial ble (working with CI).
 - Begin writing the book on supporting new hardware in rust, check it!
 - From our last iteraction (about an year) SILABS was bought! Now TI!

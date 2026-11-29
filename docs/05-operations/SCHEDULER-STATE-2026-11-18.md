@@ -1,8 +1,8 @@
 # Scheduler: what exists, what is broken, and why it is parked
 
-**Written 2026-11-18, at the end of the session that built it.** The operator's words: *"já fiz várias
+**Written 2026-11-18, at the end of the session that built it.** The operator's words: «já fiz várias
 tentativas de ter um orchestrator/scheduler implementado e sempre por alguma maneira é falhada!
-pidag, pi-orchestration, minilam entre outras e todas frustadas! essa é outra guerra!"*
+pidag, pi-orchestration, minilam entre outras e todas frustadas! essa é outra guerra!»
 
 This document exists so the next attempt starts from the failures, not from zero. It is deliberately
 short: the long version of a system nobody uses is the same trap again.

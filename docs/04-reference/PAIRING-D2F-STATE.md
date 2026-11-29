@@ -281,10 +281,10 @@ because a device that pairs and cannot be reconnected is worse for the app than 
 `sl_bt_sm_get_bonding_details` closes the identity question. Read from the device while the host was connected:
 
 ```
-bd=56448180de90   tipo=0 (publico)   modo=1 (emparelhamento nao autenticado com cifra)   chave=16 bytes
+«bd=56448180de90   tipo=0 (publico)   modo=1 (emparelhamento nao autenticado com cifra)   chave=16 bytes
 peer=56448180de90 <-- o endereco que se ligou e' exactamente o que esta' guardado
 bh=1/0            o stack tem o bond
-resultado         a ligacao cai, e o ultimo evento de seguranca traz 0x1006 PIN or Key Missing
+resultado         a ligacao cai, e o ultimo evento de seguranca traz 0x1006 PIN or Key Missing»
 ```
 
 So the three things that were in doubt are settled: the bond is written, it survives a reset, and it is found by the
@@ -310,9 +310,9 @@ so the two sides can be compared without touching either stack. Hash of the host
 without exposing it: `dbba0d73d56b9fdb`, 16 bytes.
 
 ```
-LTK do lnx presente nos 40960 bytes do NVM3?      NAO  (nem inteira, nem as duas metades)
+«LTK do lnx presente nos 40960 bytes do NVM3?      NAO  (nem inteira, nem as duas metades)
 endereco do peer presente?                        SIM, offset 84, como 56 44 81 80 de 90 (ordem LE)
-contexto do registo                               [fmt][key][addr 6B][ff ff][CRC] e mais tres objectos
+contexto do registo                               [fmt][key][addr 6B][ff ff][CRC] e mais tres objectos»
 ```
 
 So the bonding record is written, it carries the peer's address, the stack loads it after a reset, finds it by the

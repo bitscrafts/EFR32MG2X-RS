@@ -18,29 +18,29 @@ CHAR_STATUS = "e1d0e003-0000-4000-8000-00805f9b34fb"
 
 async def main() -> None:
     print("== everything the adapter sees in 8 s")
-    vistos = await BleakScanner.discover(timeout=8.0, return_adv=True)
-    for endereco, (dispositivo, anuncio) in vistos.items():
-        print(f"  {endereco}  name={dispositivo.name!r}  rssi={anuncio.rssi}  uuids={anuncio.service_uuids}")
+    seen = await BleakScanner.discover(timeout=8.0, return_adv=True)
+    for address, (device, advertisement) in seen.items():
+        print(f"  {address}  name={device.name!r}  rssi={advertisement.rssi}  uuids={advertisement.service_uuids}")
 
-    alvo = None
-    for endereco, (dispositivo, _) in vistos.items():
-        if dispositivo.name and "xiao" in dispositivo.name.lower():
-            alvo = dispositivo
+    target = None
+    for address, (device, _) in seen.items():
+        if device.name and "xiao" in device.name.lower():
+            target = device
             break
 
-    if alvo is None:
+    if target is None:
         print("\n== no device with 'xiao' in its name appeared")
         return
 
-    print(f"\n== connecting to {alvo.name} {alvo.address}")
-    async with BleakClient(alvo) as cliente:
-        print("  connected:", cliente.is_connected)
-        for nome, uuid in (("rms", CHAR_RMS), ("bands", CHAR_BANDS), ("status", CHAR_STATUS)):
+    print(f"\n== connecting to {target.name} {target.address}")
+    async with BleakClient(target) as client:
+        print("  connected:", client.is_connected)
+        for name, uuid in (("rms", CHAR_RMS), ("bands", CHAR_BANDS), ("status", CHAR_STATUS)):
             try:
-                valor = await cliente.read_gatt_char(uuid)
-                print(f"  {nome:6s}: {bytes(valor).hex(' ')}")
+                value = await client.read_gatt_char(uuid)
+                print(f"  {name:6s}: {bytes(value).hex(' ')}")
             except Exception as e:  # noqa: BLE001
-                print(f"  {nome:6s}: ERRO {e!r}")
+                print(f"  {name:6s}: ERRO {e!r}")
 
 
 if __name__ == "__main__":
