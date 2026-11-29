@@ -61,7 +61,7 @@ pub extern "C" fn BURTC_IRQHandler() {
 /// which is worth knowing before someone blames the radio.
 static PENDSV_REDIRECTS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
-/// Read [`PENDSV_REDIRECTS`].
+/// Read `PENDSV_REDIRECTS`.
 pub fn pendsv_redirects() -> u32 {
     PENDSV_REDIRECTS.load(core::sync::atomic::Ordering::Relaxed)
 }

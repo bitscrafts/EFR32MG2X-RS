@@ -115,7 +115,7 @@ impl<B: I2cBus> Ssd1306<B> {
         self.bus.write(self.addr, bytes)
     }
 
-    /// Clear the framebuffer (does not touch the panel until [`flush`]).
+    /// Clear the framebuffer (does not touch the panel until [`Self::flush`]).
     pub fn clear(&mut self) {
         self.buffer = [0u8; 1024];
     }

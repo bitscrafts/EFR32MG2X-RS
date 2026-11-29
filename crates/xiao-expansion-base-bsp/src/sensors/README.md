@@ -69,4 +69,4 @@ Nothing in `docs/` records an unproven path for this module.
 
 ## Using it
 
-See `examples/hal_imu_read.rs`
+See `examples/base_imu.rs`

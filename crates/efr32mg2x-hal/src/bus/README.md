@@ -49,4 +49,4 @@ Nothing in `docs/` records an unproven path for this module.
 
 ## Using it
 
-See `examples/hal_i2c_bitbang.rs`, `examples/hal_imu_read.rs`, `examples/hal_timer0_pwm.rs`
+See `examples/hal_i2c_bitbang.rs`, `crates/xiao-mg24-bsp/examples/module_imu.rs`, `crates/xiao-expansion-base-bsp/examples/base_timer0_tone.rs`
