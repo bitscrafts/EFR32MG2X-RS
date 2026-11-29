@@ -17,6 +17,16 @@ README="${RAIZ}/crates/efr32mg2x-hal/README.md"
 HAL="${RAIZ}/crates/efr32mg2x-hal"
 TARGET="${TARGET:-thumbv8m.main-none-eabihf}"
 export TMPDIR="${TMPDIR:-/projects/_tmp/tmp}"
+# A checkout on a CI runner has no /projects scratch -- this path exists only on the author's machine. Falling back
+# to the system temp keeps the check running there instead of dying inside `mktemp`, which is what made the gate red
+# on every push from 2026-11-28 while it passed here.
+# Existence is not enough: the directory must be writable, and `mktemp` reads TMPDIR itself, so an unusable TMPDIR has
+# to be unset before asking for a new one or the fallback fails the same way the original did.
+if [ ! -d "$TMPDIR" ] || [ ! -w "$TMPDIR" ]; then
+    unset TMPDIR
+    TMPDIR="$(mktemp -d)"
+fi
+export TMPDIR
 mkdir -p "${TMPDIR}"
 
 bancada() {  # $1 = file holding the snippet; $2 = working dir

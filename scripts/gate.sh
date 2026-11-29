@@ -617,8 +617,12 @@ if bash scripts/check-dma-soundness.sh --self-test >/tmp/gate-dma-self.log 2>&1 
    && bash scripts/check-dma-soundness.sh >/tmp/gate-dma.log 2>&1; then
   pass "dma: $(tail -1 /tmp/gate-dma.log | sed 's/^PASS  //')"
 else
-  fail "dma: $(tail -1 /tmp/gate-dma.log 2>/dev/null || echo 'see /tmp/gate-dma.log')"
-  sed 's/^/      /' /tmp/gate-dma.log 2>/dev/null | tail -10
+  fail "dma: the compile check did not pass"
+  # The half that fails may be the self-test, and its output goes to its own log: printing only gate-dma.log is how this
+  # step reported "see /tmp/gate-dma.log" with no diagnosis at all when the self-test was the half that died.
+  for f in /tmp/gate-dma-self.log /tmp/gate-dma.log; do
+    [ -s "$f" ] && { echo "      --- $(basename "$f")"; sed 's/^/      /' "$f" | tail -8; }
+  done
 fi
 
 echo "=== the README's first example, compiled ==="
@@ -633,8 +637,10 @@ if bash scripts/check-readme-snippet.sh --self-test >/tmp/gate-snippet-self.log 
    && bash scripts/check-readme-snippet.sh >/tmp/gate-snippet.log 2>&1; then
   pass "readme: $(tail -1 /tmp/gate-snippet.log | sed 's/^PASS  //')"
 else
-  fail "readme: $(tail -1 /tmp/gate-snippet.log 2>/dev/null || echo 'see /tmp/gate-snippet.log')"
-  sed 's/^/      /' /tmp/gate-snippet.log 2>/dev/null | tail -12
+  fail "readme: the snippet did not compile"
+  for f in /tmp/gate-snippet-self.log /tmp/gate-snippet.log; do
+    [ -s "$f" ] && { echo "      --- $(basename "$f")"; sed 's/^/      /' "$f" | tail -10; }
+  done
 fi
 
 echo "=== the moved cores: one copy each ==="
