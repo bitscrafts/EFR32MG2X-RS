@@ -1,0 +1,137 @@
+\chapter{Documentation Strategies and Project Management}
+\label{ch:documentation-standards}
+\chapthumb{16}
+
+\section*{Standardisation is an artefact of its instruments}
+
+A standard that lives only in a document is a standard that will be broken, and the person who breaks it is usually the
+person who wrote it. This chapter argues something narrower and stronger: \textbf{a standard is whatever the build
+refuses to accept}. Everything else — the style guide, the review checklist, the onboarding note — is a description of
+the standard, and descriptions drift. The instruments do not.
+
+The rest of the chapter is organised by the three things a repository produces — the code, the page that explains the
+code, and the means by which both are kept — because each needs its own template, and each template needs its own check.
+
+\section{Why a template at all}
+
+A template is not decoration. It is the only way to make the same shape appear twice, and a shape that appears twice is
+what makes a codebase readable at speed: a reader who has seen one module knows where to look in the next one.
+
+Two failure modes appear in every project that skips this step, and both appeared in this one.
+
+\begin{description}
+  \item[The shape that was never chosen.] Seventeen modules were directories and fourteen were a single
+    \texttt{src/<module>.rs} beside a \texttt{<module>/} folder holding nothing but a README. Both worked. On a file
+    browser the folder read as an empty module, and the question \emph{``where are the sources for \texttt{src/pin}?''}
+    had no answer that did not begin with ``one directory up''. Nothing was broken; nothing was decided either.
+  \item[The page that was never shaped.] Thirty of the thirty-one module pages already carried the same six sections.
+    The content had converged; the \emph{form} had not — fourteen files used \texttt{\#} where the rest used
+    \texttt{\#\#}, so the same page rendered as six top-level headings in one module and six second-level headings in
+    the next. A standard that is read out of the tree is worth more than one imposed on it: the sections were right, and
+    what was missing was a template and a check.
+\end{description}
+
+\section{Artefact one: the code}
+
+The rule this crate adopted, and the reason for each clause:
+
+\begin{lstlisting}[language=bash]
+<module>/mod.rs        the driver: the type that owns the peripheral
+<module>/types.rs      four or more public structs or enums, counted from the source
+<module>/traits.rs     when the module declares a public trait
+<module>/README.md     always
+\end{lstlisting}
+
+The threshold is measured, not asserted, and it is deliberately high: a module with two types reads faster in one file
+than with three files open. What matters is that the number exists somewhere, so that \emph{``should this be split?''}
+has an answer that does not depend on who is asked.
+
+Two consequences follow, and both are easy to miss when the rule is new.
+
+\textbf{A module that becomes a directory changes the visibility of its fields.} A field that was private inside one
+file is not private across two. Splitting \texttt{pin} meant nine struct fields became \texttt{pub(crate)}, and a
+\path{use crate::pac;} in the new file, because the moved types named the peripheral access crate. The first attempt at
+the split wrote a fifteen-line \texttt{types.rs} and left the structs in no file at all; it was reverted, not patched.
+
+\textbf{A file ceiling is part of the same rule.} Without one, a module grows back by accretion. The number this crate
+uses is 400 lines, and the ceiling has one honest exception, named rather than exempted: a board support module cannot
+comply inside a hardware abstraction layer at all, because it does not belong there.
+
+\section{Artefact two: the page}
+
+\subsection{The template is derived, never invented}
+
+The module page template in this repository has six required sections and four optional ones. The six were read out of
+the tree before being written down:
+
+\begin{lstlisting}[language=bash]
+what it is            what it is not   API at a glance     registers it touches
+what was measured     what is not proven                   using it
+\end{lstlisting}
+
+\textbf{What was measured} and \textbf{What is not proven} are the two that earn the template its keep. The first forces
+the numbers and names the instrument that produced them; a measurement whose instrument is not in the tree is a claim,
+and the section is where claims are not allowed. The second names the paths no bench run has exercised. A module whose
+\emph{what is not proven} section is empty is a module nobody has looked at, and saying so costs a line.
+
+The optional sections exist because a richer module needs them: \emph{what it does not own} when the boundary is one
+callers get wrong, \emph{interrupts and flags} for anything with an interrupt (who arms it, who clears it, in what
+order), \emph{failure modes} where an error variant earns its keep.
+
+\subsection{A generated page is never edited}
+
+The crate page is rendered from a template and from the source tree: purpose from the crate's own documentation, counts
+from the filesystem, examples from the files that exist. Editing the rendered page is lost work — the next run rewrites
+it. The consequence is stronger than it looks: \emph{every sentence that must persist belongs in the template}, including
+the links. A link written by hand into a rendered page survives exactly until the next regeneration.
+
+\section{Artefact three: the means}
+
+A template without a check is a suggestion. Four instruments keep the three artefacts in shape, and each has a property
+worth copying.
+
+\begin{description}
+  \item[One check per artefact, each with a self-test.] The page check refuses a second \texttt{\#} title, a reordered
+    section and a missing one; the path check proves that a path which exists resolves and one which does not is
+    refused; the layering check proves that a board example and a hardware example are told apart. A check without a
+    control is a check nobody has seen fail, and a check nobody has seen fail certifies whatever it is pointed at.
+  \item[A debt list that may only shrink.] The layering rule is not yet satisfied: forty-four of fifty-two examples in
+    the hardware crate are board programs. The response is not an exception but an inventory — the forty-four are
+    listed by name, the check refuses a new entry, and it refuses an entry whose example has already been fixed. The
+    debt is measured in the gate on every commit, and progress is the list getting shorter.
+  \item[An exemption marker on the line it exempts, with its reason.] Some lines must not be counted: a quotation of the
+    operator, an identifier owned by another repository, a path that is a usage example. The marker sits on that line
+    with the reason written beside it, so the exemption is visible where it applies and cannot silently grow to cover a
+    paragraph.
+  \item[A scope that refuses to cry wolf.] The path check reads code, agent files and READMEs — not design documents. A
+    design document writes the layout it proposes, and a check that refuses proposals is a check people learn to ignore.
+\end{description}
+
+\section{Three failures that cost more than they look}
+
+\textbf{A list is a sample of a language.} The Portuguese check in this repository reads a list of one hundred and
+forty-nine markers. It reported zero while seventy-one Portuguese lines survived in the tree, and it reported zero again
+while four Portuguese identifiers — «exemplos», «chama», «falhas», «divida» — sat in scripts
+written the same day. The word list was not wrong; it was incomplete in a way that looked like success. The signal that
+caught them was the accented character, which English almost never uses, and the next instrument compares every
+identifier with the same list.
+
+\textbf{A move breaks more than the code.} Renaming fourteen modules to \texttt{<module>/mod.rs} broke three things the
+gate caught — a \texttt{\#[path]} include that reaches into the crate from another crate's tests, a hand-written link
+inside a README template, the module list a generated page carries — and ninety-nine things it did not, because only
+READMEs were checked. A path is not a claim: it is the address of the code a text discusses, and an address that returns
+404 protects nothing.
+
+\textbf{A check that passes while the live path is broken is worse than no check.} It converts an open defect into a
+certified one, and every later gate then defends the bug. The remedy is structural rather than moral: the check's input
+must come from the live path, the artefact must be driven rather than re-enacted, and every rule that suppresses
+something needs a near-miss that must still take the normal path.
+
+\section{What the means cost, and what they buy}
+
+The four checks run in the gate on every commit, which is the only place a standard can live without being forgotten.
+Their cost is that a commit takes minutes instead of seconds. Their product is that a commit message can make a claim
+and the gate can contradict it — which happened three times in a single day, twice to the author of the checks.
+
+The measure of a standard is therefore not how well it is written down but how often it has refused something. A rule
+that has never failed is either perfect or unmeasured, and in a young codebase the second is overwhelmingly more likely.

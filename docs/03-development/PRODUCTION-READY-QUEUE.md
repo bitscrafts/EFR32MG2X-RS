@@ -428,3 +428,70 @@ only in a conversation.
 - done when: the accent pass runs in the gate with a near-miss control (a line with `façade` and a `language-ok:` marker
   must pass; the same line without the marker must fail), and the whole repository reports zero unmarked accents.
 
+## Group G -- the book, ordered by the operator on 2026-11-29 while the HAL is being finished
+
+Words: **«temos também muito trabalho para ser feito no livro, estamos aprontando o HAL e as duas partes iniciais já
+podem avançar bastante»**. The book is behind the code, and the gap is measurable rather than a matter of taste.
+
+### G1 -- OPEN: the book's missing chapters are the HAL modules that already exist and are already measured
+
+- measured 2026-11-29: 65 `.tex` files exist, and `main.tex` still declares 13 chapters whose body is the line
+  `\section*{This chapter content will be added}` -- 8 of them:
+
+      Phase B: Communication Peripherals - USART        Phase D: Wireless Protocol Stacks - RAIL Foundation
+      Phase B: SPI Master Mode (Three Variants)         Phase D3: Zigbee 3.0
+      Phase C: Advanced Peripherals - DMA, ADC, Power   Phase D4: Thread and Matter
+      Production Deployment and Ecosystem Integration   Complete Project Walkthrough
+
+- four of those four first ones map onto modules that are written and measured in the tree today: `eusart` 350 lines,
+  `spi` 577, `dma` 736, `adc` 455, plus the power side in `emu` 495. The material for those chapters is not research; it is
+  the module pages, the examples and the measurement tables that already exist.
+- Parts I and II do not depend on any open HAL work: PAC generation, the build, GPIO, clocks and the bootloader are
+  finished and measured, so those chapters can advance now, in parallel with the HAL queue.
+- done when: each of the four communication/peripheral chapters exists as a real chapter (not a one-line body), its
+  printed code is drawn from `examples/` that the gate compiles, and `check-tex.py` stays at 0 defects.
+
+### G2 -- OPEN: the PDF cannot be rebuilt inside this container, so the compile belongs to lnx
+
+- measured 2026-11-29: `bash docs/06-book/build.sh --container` stops with
+  `no local XeLaTeX and no podman/docker: install texlive-xetex or a container engine`. The Hermes container has neither.
+- consequence: the PDF at the repository root is the only artefact a reader gets, and it is stale until the build runs on
+  lnx, where the texlive image exists. Every chapter added without that step widens the gap between the book and its PDF.
+- done when: the build runs on lnx from the dispatch script (not from an ad-hoc ssh command), and the page count in the
+  report comes from `pdfinfo` on the produced file rather than from the build log.
+
+### G3 -- CLOSED 2026-11-29: chapter 16 existed only as a placeholder, and it is the chapter this week wrote
+
+- `main.tex` carried `\chapter{Documentation Strategies and Project Management}` followed by
+  `\section*{This chapter content will be added}` -- the one chapter whose material the week had already produced.
+- done: the chapter now argues that a standard is whatever the build refuses to accept, organised by the three artefacts
+  (code, page, means) and closing on the three failures with the numbers that produced them. `check-tex.py` 0 defects at
+  67 files, `check-refs.py` VERDICT PASS.
+- found on the way: `check-refs.py` resolved the repository root as `docs/` instead of the repository, and reported seven
+  files missing that all seven exist -- `scripts/flash.sh` and `scripts/gate.sh` among them. One line, and without it the
+  book could not be rebuilt by anyone.
+
+### G4 -- OPEN: the book states what the implementation does, and almost never why against esp-hal, nrf-hal or embassy
+
+- the operator, 2026-11-29: **«no livro não vejo muito as opções tomadas na implementação, por exemplo em comparação a
+  implementações existentes tipo esp32, nrf32 entre outras»**. Correct, and it is the gap that matters most: a reader who
+  cannot see the alternatives cannot judge a decision, only accept it.
+- the decisions that need this treatment, each one already traceable to code in this tree:
+
+      ownership of peripherals      `Peripherals::take()` and the critical-section guard      vs embassy-nrf's `split()`
+      ownership of a pin            the claim table in `pin` and `Output::new` returning Result vs esp-hal's `AnyPin`,
+                                                                                              nrf-hal's typed pins
+      register access               svd2rust PAC with `_SET`/`_CLR`/`_TGL` windows              vs the write-with-mask
+                                                                                              style of stm32-rs
+      the async model               interrupt-driven futures, one `Waker` per peripheral      vs embassy's executor and
+                                                                                              time driver
+      clock ownership               `FrozenClocks` held by the driver that needs a frequency  vs a global singleton
+      error surface                 `Display` + `defmt` behind a feature, one error type per module
+      the radio                     RAIL behind a -sys crate, outside the HAL                 vs esp-hal's `esp-wifi`
+
+- the method is fixed, because this is where a book becomes fiction: **every claim about another implementation is quoted
+  from its source, at a pinned version, with the file and the line**, in the same style as a measurement table. A claim
+  about `esp-hal` written from memory is not a comparison; it is a guess with a URL.
+- done when: each decision above has a paragraph naming the alternative, quoting it, and stating the cost of the choice in
+  this crate -- including the ones where the sibling implementation is better.
+

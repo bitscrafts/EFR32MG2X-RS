@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 BOOK = Path(__file__).resolve().parent
-REPO = BOOK.parent
+REPO = BOOK.parent.parent
 LATEX = BOOK / "latex"
 
 LABEL = re.compile(r"\\label\{([^}]*)\}")
