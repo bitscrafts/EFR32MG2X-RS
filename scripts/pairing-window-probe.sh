@@ -16,16 +16,16 @@ pair_now() {
     | timeout 40 bluetoothctl 2>&1 | grep -Ei "Pairing successful|Failed to pair|AlreadyExists|Authentication" | head -2
 }
 
-echo "=== caso 2: dentro da janela (o dispositivo ja tem um bond)"
+echo "=== case 2: inside the window (the device already holds a bond)"
 pair_now
-echo "--- bond no host:"; bluetoothctl info "$DEV" 2>/dev/null | grep -cE "^\s+Bonded: yes" || true
+echo "--- bond on the host:"; bluetoothctl info "$DEV" 2>/dev/null | grep -cE "^\s+Bonded: yes" || true
 
-echo "=== a esperar que a janela feche (>120 s desde o reset)"
+echo "=== waiting for the window to close (>120 s since the reset)"
 sleep 130
-echo "=== caso 3: fora da janela, com um bond na mao"
+echo "=== case 3: outside the window, with a bond in hand"
 printf 'remove %s\nquit\n' "$DEV" | timeout 20 bluetoothctl >/dev/null 2>&1 || true
 sleep 2
-echo "--- bond no host (0 esperado):"; bluetoothctl info "$DEV" 2>/dev/null | grep -cE "^\s+Bonded: yes" || true
+echo "--- bond on the host (0 expected):"; bluetoothctl info "$DEV" 2>/dev/null | grep -cE "^\s+Bonded: yes" || true
 pair_now
-echo "--- bond no host DEPOIS (0 esperado: o dispositivo recusou guardar):"
+echo "--- bond on the host AFTERWARDS (0 expected: the device refused to keep it):"
 bluetoothctl info "$DEV" 2>/dev/null | grep -cE "^\s+Bonded: yes" || true

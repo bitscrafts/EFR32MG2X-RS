@@ -17,7 +17,7 @@ TARGET="${TARGET:-thumbv8m.main-none-eabihf}"
 export TMPDIR="${TMPDIR:-/projects/_tmp/tmp}"
 mkdir -p "${TMPDIR}"
 
-bancada() {  # $1 = dir; $2 = ficheiro com o corpo do main
+bancada() {  # $1 = dir; $2 = file holding the body of main
     local dir="$1" corpo="$2"
     mkdir -p "${dir}/src"
     cat > "${dir}/Cargo.toml" <<EOF

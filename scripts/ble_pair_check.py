@@ -37,66 +37,66 @@ def check(ok: bool, what: str, detail: str = "") -> None:
 
 
 async def main() -> int:
-    print("== 1. descoberta por UUID de servico (o que qualquer telefone faz)")
+    print("== 1. discovery by service UUID (what any phone does)")
     achado = None
     async with BleakScanner(service_uuids=[SERVICO]) as scanner:
         await asyncio.sleep(6.0)
         for dispositivo, anuncio in scanner.discovered_devices_and_advertisement_data.values():
             achado = dispositivo
-            print(f"  encontrado: {dispositivo.name} {dispositivo.address}")
-            print(f"  UUIDs no anuncio: {anuncio.service_uuids}")
+            print(f"  found: {dispositivo.name} {dispositivo.address}")
+            print(f"  UUIDs in the advertisement: {anuncio.service_uuids}")
             break
     if achado is None:
-        check(False, "descoberta por servico", "nenhum dispositivo anunciou o UUID")
+        check(False, "discovery by service", "no device advertised the UUID")
         return 1
-    check(True, "descoberta por servico", achado.address)
+    check(True, "discovery by service", achado.address)
 
-    print("== 2. ligar (o BlueZ emparelha quando a caracteristica exige)")
+    print("== 2. connect (BlueZ pairs when the characteristic demands it)")
     async with BleakClient(achado) as cliente:
-        check(cliente.is_connected, "ligacao estabelecida")
+        check(cliente.is_connected, "link established")
         try:
             servicos = cliente.services
             nomes = [s.uuid for s in servicos]
-            check(SERVICO in [str(s).lower() for s in nomes], "servico do dosimetro presente", str(len(nomes)) + " servicos")
-        except Exception as e:  # noqa: BLE001 - queremos ver a mensagem real
-            check(False, "descoberta de servicos", repr(e))
+            check(SERVICO in [str(s).lower() for s in nomes], "dosimeter service present", str(len(nomes)) + " services")
+        except Exception as e:  # noqa: BLE001 - we want to see the real message
+            check(False, "service discovery", repr(e))
             return 1
 
-        print("== 3. ler as tres caracteristicas (a leitura exige bond)")
+        print("== 3. read the three characteristics (the read demands a bond)")
         try:
             rms_bytes = await cliente.read_gatt_char(CHAR_RMS)
             bands_bytes = await cliente.read_gatt_char(CHAR_BANDS)
             status_bytes = await cliente.read_gatt_char(CHAR_STATUS)
         except Exception as e:  # noqa: BLE001
-            check(False, "leitura das caracteristicas", repr(e))
+            check(False, "characteristic read", repr(e))
             return 1
 
         rms = int.from_bytes(rms_bytes, "little")
         status = bytes(status_bytes)
-        check(len(status) == 5, "status tem 5 bytes", f"{len(status)}: {status.hex(' ')}")
+        check(len(status) == 5, "status has 5 bytes", f"{len(status)}: {status.hex(' ')}")
         if len(status) >= 5:
             flags, janelas, fonte, inc = status[0], int.from_bytes(status[1:3], "little"), status[3], status[4]
-            check(bool(flags & 1), "bit0: calibrado", f"flags={flags}")
-            check(fonte == 1, "fonte da calibracao = datasheet", f"fonte={fonte}")
-            check(inc == 30, "incerteza declarada", f"±{inc / 10:.1f} dB")
-            print(f"  janelas contadas: {janelas}")
+            check(bool(flags & 1), "bit0: calibrated", f"flags={flags}")
+            check(fonte == 1, "calibration source = datasheet", f"source={fonte}")
+            check(inc == 30, "declared uncertainty", f"±{inc / 10:.1f} dB")
+            print(f"  windows counted: {janelas}")
 
-        check(rms > 0, "rms > 0 (ha sinal)", f"rms={rms}")
+        check(rms > 0, "rms > 0 (there is signal)", f"rms={rms}")
         if rms > 0:
             volts = rms * LSB_VOLTS
             spl = 94.0 + 20.0 * __import__("math").log10(volts / V_PER_PASCAL)
-            print(f"  nivel: {spl:.1f} dB SPL (±3.0 dB, calibracao de datasheet)")
-            check(20.0 < spl < 130.0, "nivel dentro do plausivel", f"{spl:.1f} dB SPL")
+            print(f"  level: {spl:.1f} dB SPL (±3.0 dB, datasheet calibration)")
+            check(20.0 < spl < 130.0, "level within the plausible range", f"{spl:.1f} dB SPL")
 
         potencias = [int.from_bytes(bands_bytes[i : i + 4], "little") for i in range(0, 32, 4)]
-        print(f"  bandas: {potencias}")
-        check(any(p > 0 for p in potencias), "pelo menos uma banda com energia")
+        print(f"  bands: {potencias}")
+        check(any(p > 0 for p in potencias), "at least one band with energy")
 
     print()
     if falhas:
-        print(f"VERDICT: FAIL -- {len(falhas)} verificacao(oes): {', '.join(falhas)}")
+        print(f"VERDICT: FAIL -- {len(falhas)} check(s): {', '.join(falhas)}")
         return 1
-    print("VERDICT: PASS -- descoberta por UUID, bond, e as tres caracteristicas com valores coerentes")
+    print("VERDICT: PASS -- discovery by UUID, bond, and the three characteristics with coherent values")
     return 0
 
 

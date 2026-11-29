@@ -35,14 +35,14 @@ for ex in "${EXAMPLES[@]}"; do
   if ! CARGO_TARGET_DIR="$TARGET_DIR" PATH="/usr/local/cargo/bin:$PATH" \
        cargo build --release --target thumbv8m.main-none-eabihf \
        -p efr32mg2x-pac --features rt --example "$ex" >/tmp/measure-build-"$ex".log 2>&1; then
-    printf 'NAO COMPILA (ver /tmp/measure-build-%s.log)\n' "$ex"
+    printf 'DOES NOT COMPILE (see /tmp/measure-build-%s.log)\n' "$ex"
     printf '%s\tbuild-failed\t\n' "$ex" >> "$OUT"; continue
   fi
   if [[ ! -f "$elf" ]]; then
-    printf 'SEM ELF\n'; printf '%s\tno-elf\t\n' "$ex" >> "$OUT"; continue
+    printf 'NO ELF\n'; printf '%s\tno-elf\t\n' "$ex" >> "$OUT"; continue
   fi
   if ! python3 scripts/elf-load-range.py "$elf" >/dev/null 2>&1; then
-    printf 'RECUSADO (endereco)\n'; printf '%s\trefused\t\n' "$ex" >> "$OUT"; continue
+    printf 'REFUSED (address)\n'; printf '%s\trefused\t\n' "$ex" >> "$OUT"; continue
   fi
 
   # No pre-clear: every example invalidates the slot in the first instruction of main, so a record surviving from the
@@ -50,7 +50,7 @@ for ex in "${EXAMPLES[@]}"; do
   # the first target openocd could not halt, and said nothing about the example it skipped.
 
   if ! FLASH_HOST="$HOST" FLASH_USER="$USER_NAME" bash scripts/flash.sh "$elf" --confirm --run >"/tmp/flash-$ex.log" 2>&1; then
-    printf 'FALHA DE GRAVACAO\n'; printf '%s\tflash-failed\t%s\n' "$ex" "$(tail -1 "/tmp/flash-$ex.log")" >> "$OUT"; continue
+    printf 'FLASH FAILED\n'; printf '%s\tflash-failed\t%s\n' "$ex" "$(tail -1 "/tmp/flash-$ex.log")" >> "$OUT"; continue
   fi
 
   sleep 3
@@ -58,11 +58,11 @@ for ex in "${EXAMPLES[@]}"; do
   status=$(printf '%s\n' "$out" | sed -n 's/^seq=[^ ]* status=\([a-zA-Z]*\) len=.*/\1/p' | tail -1)
   record=$(printf '%s\n' "$out" | tail -1)
   if [[ -z "$record" ]]; then
-    printf 'SEM REGISTO\n'; printf '%s\tno-record\t\t\n' "$ex" >> "$OUT"
+    printf 'NO RECORD\n'; printf '%s\tno-record\t\t\n' "$ex" >> "$OUT"
   else
     printf '%s [%s]\n' "${record:0:56}" "${status:-?}"
     printf '%s\t%s\t%s\t%s\n' "$ex" "record" "${status:-unknown}" "$record" >> "$OUT"
   fi
 done
 
-printf '\nresultados em %s\n' "$OUT"
+printf '\nresults in %s\n' "$OUT"

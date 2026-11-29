@@ -37,7 +37,7 @@ mkdir -p "$REPO/_tmp/queue"
 export PATH="/usr/local/cargo/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
 
-# O report sai daqui, do que o gate provou -- nao de um agente a ler ficheiros.
+# The report comes from here, from what the gate proved -- not from an agent reading files.
 # Which is why this script can run with no_agent: no model quota in the path.
 report() {
     local id="$1" verdict="$2" sha="$3" status="$4"
@@ -45,14 +45,14 @@ report() {
     printf 'GATE      %s\n' "$verdict"
     if [ -n "$sha" ]; then
         printf 'COMMIT    %s\n' "$sha"
-        printf 'FICHEIROS\n'
+        printf 'FILES\n'
         git show --stat --format='' "$sha" | sed 's/^/          /' | head -12
     else
         printf 'COMMIT    none -- the item stays in the queue\n'
-        grep -E '^  FAIL' "$GATE_LOG" | head -3 | sed 's/^ */FALHAS    /'
+        grep -E '^  FAIL' "$GATE_LOG" | head -3 | sed 's/^ */FAILURES  /'
     fi
     printf 'WORKER    rc=%s, %ss -- %s\n' "$rc_worker" "$segundos" "${ultima_linha:-}"
-    printf 'FILA      %s itens por fazer\n' "$(grep -c '^- \[ \] ' "$QUEUE" || echo 0)"
+    printf 'QUEUE     %s items left\n' "$(grep -c '^- \[ \] ' "$QUEUE" || echo 0)"
 }
 
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -75,7 +75,7 @@ SPEC=$(printf '%s' "$body" | cut -d'|' -f2 | sed 's/^ *//;s/ *$//')
 OBJECTIVO=$(printf '%s' "$body" | cut -d'|' -f3- | sed 's/^ *//')
 
 if [ ! -f "$REPO/$SPEC" ]; then
-    echo "ERROR: a spec do item $ID nao existe: $SPEC"
+    echo "ERROR: the item $ID has no spec: $SPEC"
     note "- $(now) **$ID** has no spec ($SPEC) -- queue stopped, nothing was done."
     exit 2
 fi
@@ -83,16 +83,16 @@ fi
 if [ -z "$MODELO" ]; then
     echo "ERROR: QUEUE_MODEL is not set. Pass the model on the command line:"
     echo "  QUEUE_MODEL=<provider>:<model> bash scripts/queue-run-once.sh"
-    echo "  exemplos: nvidia:deepseek-ai/deepseek-v4-flash-0731  |  deepseek:deepseek-chat"
-    echo "  proibido: qualquer rota ollama-cloud, e o gemini (quota esgotada, 429)."
+    echo "  examples: nvidia:deepseek-ai/deepseek-v4-flash-0731  |  deepseek:deepseek-chat"
+    echo "  forbidden: any ollama-cloud route, and gemini (quota exhausted, 429)."
     exit 2
 fi
 
 if [ "${1:-}" = "--dry-run" ]; then
     echo "item    : $ID"
     echo "spec    : $SPEC"
-    echo "modelo  : ${MODELO:-(predefinicao do pi)}"
-    echo "objectivo: $OBJECTIVO"
+    echo "model   : ${MODELO:-(the pi default)}"
+    echo "objective: $OBJECTIVO"
     exit 0
 fi
 
@@ -101,7 +101,7 @@ note ""
 note "## $(now) -- $ID"
 note "$OBJECTIVO"
 
-# --- despacho ---------------------------------------------------------------------------
+# --- dispatch ----------------------------------------------------------------------------
 brief="$REPO/_tmp/queue/$ID-brief.txt"
 {
     echo "Implement this spec in this repository. Work only on the files its Files block names."
@@ -111,8 +111,8 @@ brief="$REPO/_tmp/queue/$ID-brief.txt"
     cat "$REPO/$SPEC"
 } > "$brief"
 
-# The session is resumed, never recreated: the work's context (what has already been read, what has
-# decidiu, os erros que ja se pagaram) vive nela, e um item novo nao pode comecar do zero.
+# The session is resumed, never recreated: the work's context (what has already been read, what has been
+# decided, the errors already paid for) lives in it, and a new item cannot start from zero.
 # `--session <file>` continues the session whose .jsonl this is; it is the same file across items.
 SESSAO="$REPO/_tmp/queue/pi-session.jsonl"
 pi_args=(-p --yolo --session "$SESSAO")
@@ -126,14 +126,14 @@ ultima_linha=$(tail -3 "$WORKER_LOG" | tr "\n" " " | cut -c1-160)
 segundos=$(( $(date +%s) - inicio ))
 note "- worker: rc=$rc_worker, ${segundos}s, log \`_tmp/queue/worker.log\`"
 
-# --- o gate e a unica opiniao que conta --------------------------------------------------
+# --- the gate is the only opinion that counts -------------------------------------------
 bash "$REPO/scripts/gate.sh" > "$GATE_LOG" 2>&1
 rc_gate=$?
 verdict=$(grep -E '^VERDICT' "$GATE_LOG" | tail -1)
 
 if [ $rc_gate -ne 0 ]; then
     note "- gate: ${verdict:-no verdict} (rc=$rc_gate) -- **nothing was committed**, the item stays in the queue"
-    note "- primeiras falhas:"
+    note "- first failures:"
     grep -E '^  FAIL' "$GATE_LOG" | head -3 | sed 's/^/    - /' >> "$LOG"
 
     reds=0
@@ -144,11 +144,11 @@ import json, sys
 open(sys.argv[1], "w").write(json.dumps({"reds": int(sys.argv[2])}))
 PY
     if [ "$reds" -ge "$MAX_VERMELHOS" ]; then
-        note "- **BLOCKED**: $reds reds seguidos. A fila para aqui e nao volta a tentar sozinha."
-        echo "BLOCKED: $reds reds seguidos"
+        note "- **BLOCKED**: $reds reds in a row. The queue stops here and does not retry by itself."
+        echo "BLOCKED: $reds reds in a row"
         exit 5
     fi
-    report "$ID" "${verdict:-sem verdict}" "" vermelho
+    report "$ID" "${verdict:-no verdict}" "" red
     exit 1
 fi
 
@@ -239,9 +239,9 @@ restantes=$(grep -c '^- \[ \] ' "$QUEUE" || true)
 if [ "$restantes" -eq 0 ]; then
     echo
     echo "QUEUE EMPTY -- nothing more to do."
-    echo "ITENS FECHADOS"
+    echo "ITEMS CLOSED"
     grep '^- \[x\] ' "$QUEUE" | sed 's/^- \[x\] /          /'
-    echo "BACKLOG (precisa de spec para entrar na fila)"
+    echo "BACKLOG (needs a spec before it can enter the queue)"
     grep '^- \[~\] ' "$QUEUE" | sed 's/^- \[~\] /          /'
 fi
 exit 0

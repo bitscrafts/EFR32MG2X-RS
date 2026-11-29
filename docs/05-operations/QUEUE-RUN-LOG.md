@@ -1,20 +1,21 @@
-# Registo da fila
+# Queue log
 
-Uma entrada por invocação do runner. O que conta é o veredicto do gate, não o relatório do worker.
-- 2026-11-18T19:56:49Z **16:-[]C1** sem spec (docs/05-operations/QUEUE-ITEM-C1-one-core-moves.md) — fila parada, nada foi feito.
+One entry per runner invocation. What counts is the gate's verdict, not the worker's report.
+- 2026-11-18T19:56:49Z **16:-[]C1** has no spec (docs/05-operations/QUEUE-ITEM-C1-one-core-moves.md) — the queue stopped, nothing was done.
 
 ## 2026-11-18T20:04:19Z — C1
-mover spi-core para dentro do HAL e provar que só existe uma cópia
+move spi-core into the HAL and prove that only one copy exists
 - worker: rc=1, 17s, log `_tmp/queue/worker.log`
 
 ## 2026-11-18T20:05:19Z — C1
-mover spi-core para dentro do HAL e provar que só existe uma cópia
+move spi-core into the HAL and prove that only one copy exists
 - worker: rc=1, 1s, log `_tmp/queue/worker.log`
 
 ## 2026-11-18T20:05:54Z — C2
-o mesmo movimento para i2c-core, com o check a cobrir dois cores
+the same move for i2c-core, with the check covering two cores
 - worker: rc=1, 1s, log `_tmp/queue/worker.log`
 
 ## 2026-11-18T20:09:32Z — C1
-mover spi-core para dentro do HAL e provar que só existe uma cópia
+move spi-core into the HAL and prove that only one copy exists
 - worker: rc=1, 1413s, log `_tmp/queue/worker.log`
+- 2026-11-29T01:00:35Z **QUEUE EMPTY** -- nothing to do; it is time to plan more items.

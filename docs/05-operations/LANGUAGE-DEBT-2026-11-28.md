@@ -9,11 +9,11 @@ first thing to report, because the first version of it certified a false green.
 ## The count that lied
 
 The first pass counted lines containing a **Portuguese accented character**, and after the translations below it
-reported zero for every library and driver source. That was wrong: Portuguese written without accents -- `nao`,
-`e'`, `so'`, `esta'`, `nucleo` -- is abundant here, and the regex saw none of it. `src/clock/clocks.rs` was declared
+reported zero for every library and driver source. That was wrong: Portuguese written without accents -- `«nao»`,
+`«e'»`, `«so'»`, `«esta'»`, `«nucleo»` -- is abundant here, and the regex saw none of it. `src/clock/clocks.rs` was declared
 clean while lines 138-144 still read:
 
-    // A ordem importa e nao e' negociavel: ligar (`FORCEEN`), esperar que o cristal estabilize
+    «// A ordem importa e nao e' negociavel: ligar (`FORCEEN`), esperar que o cristal estabilize»
 
 Both statements were "measured"; the one that mattered was measured by the weaker instrument. That is the failure
 this whole repository is built against: a check whose input is not the real thing turns a defect into a certified
@@ -21,8 +21,8 @@ one.
 
 ## The count that is closer
 
-Counting comment lines that contain **two or more Portuguese function words** (`que`, `para`, `com`, `dos`, `uma`,
-`foi`, `esta`, `fica`, `tem`, `antes`, `depois`, `nucleo`, `silencio`, `contador`, `espera`, `volta`, `fase`, ...):
+Counting comment lines that contain **two or more Portuguese function words** (`«que»`, `«para»`, `«com»`, `«dos»`, `«uma»`,
+`«foi»`, `«esta»`, `«fica»`, `«tem»`, `«antes»`, `«depois»`, `«nucleo»`, `«silencio»`, `«contador»`, `«espera»`, `«volta»`, `«fase»`, ...):
 
 | File | Lines |
 |---|---|
@@ -46,8 +46,8 @@ unlucky words. It is labelled as a heuristic because the number it replaces was 
 
 ## And a third blind spot: the identifiers
 
-Both counts read comments. The code has Portuguese in it too -- `hal_usart_link.rs` counts with `volta`,
-`recebidos`, `iguais` and `esperado`, and `hal_timer_instances.rs` does the same with `o1`/`want` in English beside
+Both counts read comments. The code has Portuguese in it too -- `hal_usart_link.rs` counts with `«volta»`,
+`«recebidos»`, `«iguais»` and `«esperado»`, and `hal_timer_instances.rs` does the same with `o1`/`want` in English beside
 them. Neither count sees any of it, because neither looks at names. Anything that claims this debt is measured
 should say which of the three it measured.
 
@@ -67,7 +67,7 @@ should say which of the three it measured.
 A translation is not finished when it compiles; it is finished when the instrument still measures the same thing.
 The three examples above were booted afterwards and each recorded the same numbers as before.
 
-The async I2C's markers were renamed with them -- `ESPERAS_*`/`ULTIMO_*` to `WAITS_*`/`LAST_*`, `Ate`/`espera` to
+The async I2C's markers were renamed with them -- `«ESPERAS_*»`/`«ULTIMO_*»` to `WAITS_*`/`LAST_*`, `«Ate»`/`«espera»` to
 `Until`/`until` -- after checking that nothing outside that file referred to them. They are `#[no_mangle]` symbols read
 over SWD, so the check mattered.
 

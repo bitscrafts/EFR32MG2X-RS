@@ -27,7 +27,7 @@ SRC = ROOT / "crates" / "efr32mg2x-pac" / "src"
 
 # Family -> name, copied from the EFR32xG24 Reference Manual's chapter list (or the datasheet where the RM has
 # no chapter of its own).
-NOMES = {
+NAMES = {
     "ACMP": "Analog Comparator",
     "BURAM": "Backup RAM",
     "BURTC": "Back-Up Real Time Counter",
@@ -63,55 +63,55 @@ NOMES = {
     "WDOG": "Watch Dog Timer",
 }
 
-SEM_NOME = (
+NO_DESCRIPTION = (
     "Register block; neither the vendor datasheet nor the reference manual's chapter list "
     "describes this block."
 )
 
 
-def familia(nome):
+def family(name):
     """`GPIO_S` and `GPIO_NS` are one peripheral seen through TrustZone's two faces."""
-    return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", nome))
+    return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", name))
 
 
-def texto(nome):
-    nome_fam = NOMES.get(familia(nome))
-    if nome_fam:
-        return f"{nome_fam}. Registers of `{nome}`."
-    return f"{nome}. {SEM_NOME}"
+def description(name):
+    family_name = NAMES.get(family(name))
+    if family_name:
+        return f"{family_name}. Registers of `{name}`."
+    return f"{name}. {NO_DESCRIPTION}"
 
 
-def primeira_linha_nossa(corpo):
+def our_first_line(body):
     """True when the first line is a description this script wrote (so it may be replaced)."""
-    if not corpo.startswith("//! "):
+    if not body.startswith("//! "):
         return None
-    return corpo.split("\n", 1)[0]
+    return body.split("\n", 1)[0]
 
 
 def main():
     check = "--check" in sys.argv
-    mudados = []
+    changed = []
     for f in sorted(SRC.glob("*.rs")):
-        nome = f.stem.upper()
-        if nome in ("LIB", "BUILD"):
+        name = f.stem.upper()
+        if name in ("LIB", "BUILD"):
             continue
-        corpo = f.read_text()
-        quero = f"//! {texto(nome)}"
-        atual = primeira_linha_nossa(corpo)
-        if atual == quero:
+        body = f.read_text()
+        wanted = f"//! {description(name)}"
+        current = our_first_line(body)
+        if current == wanted:
             continue
-        if atual is None:
-            novo = quero + "\n" + corpo
+        if current is None:
+            new_text = wanted + "\n" + body
         else:
-            resto = corpo.split("\n", 1)[1] if "\n" in corpo else ""
-            novo = quero + "\n" + resto
+            rest = body.split("\n", 1)[1] if "\n" in body else ""
+            new_text = wanted + "\n" + rest
         if not check:
-            f.write_text(novo)
-        mudados.append(f.name)
-    if check and mudados:
-        print(f"FAIL {len(mudados)} module descriptions missing or stale (run scripts/add-pac-module-docs.py)")
+            f.write_text(new_text)
+        changed.append(f.name)
+    if check and changed:
+        print(f"FAIL {len(changed)} module descriptions missing or stale (run scripts/add-pac-module-docs.py)")
         sys.exit(1)
-    print(f"{'would fix' if check else 'fixed'}: {len(mudados)} module descriptions")
+    print(f"{'would fix' if check else 'fixed'}: {len(changed)} module descriptions")
 
 
 if __name__ == "__main__":

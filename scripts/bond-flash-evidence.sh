@@ -28,27 +28,27 @@ live() {
   bash scripts/read-mailbox.sh "${HOST}" "${USER_}" 2>&1 | grep "live:" | head -1
 }
 
-echo "== A: antes de emparelhar"
+echo "== A: before pairing"
 dump A
 live
 
-echo "== emparelhar (o lnx esquece primeiro, senao responde AlreadyExists)"
+echo "== pair (the lnx host forgets the bond first, otherwise it answers AlreadyExists)"
 ssh "${USER_}@${HOST}" 'sudo -n sh /tmp/unpair-probe.sh' >/dev/null 2>&1
 ssh "${USER_}@${HOST}" 'sudo -n sh /tmp/pair-probe.sh' 2>&1 | grep -iE "Pairing successful|Failed to pair" | head -2
 sleep 2
-echo "-- device depois do pairing:"
+echo "-- device after pairing:"
 live
 
-echo "== B: mesma sessao, depois do pairing"
+echo "== B: same session, after pairing"
 dump B
 
 echo "== reset"
 ssh "${USER_}@${HOST}" "sudo -n probe-rs reset --chip ${CHIP} >/dev/null 2>&1"
 sleep 8
-echo "-- device depois do reset:"
+echo "-- device after the reset:"
 live
 
-echo "== C: depois do reset"
+echo "== C: after the reset"
 dump C
 
 python3 - "${OUT}" <<'PY'
@@ -70,9 +70,9 @@ a, b, c = read('A'), read('B'), read('C')
 def erased(d):
     return sum(1 for x in d if x == 0xFF)
 for name, d in (('A', a), ('B', b), ('C', c)):
-    print(f"{name}: {len(d)} bytes, {erased(d)} apagados (0xFF), sha256 {hashlib.sha256(d).hexdigest()[:16]}")
+    print(f"{name}: {len(d)} bytes, {erased(d)} erased (0xFF), sha256 {hashlib.sha256(d).hexdigest()[:16]}")
 print()
-print("B != A  (as escritas chegaram a' flash)?", "SIM" if b != a else "NAO")
-print("C == B  (sobreviveram ao reset)?       ", "SIM" if c == b else "NAO")
-print("C == A  (voltou ao estado inicial)?    ", "SIM" if c == a else "NAO")
+print("B != A  (did the writes reach flash)? ", "YES" if b != a else "NO")
+print("C == B  (did they survive the reset)? ", "YES" if c == b else "NO")
+print("C == A  (back to the initial state)?  ", "YES" if c == a else "NO")
 PY

@@ -12,49 +12,49 @@
 # Exit codes: 0 clean, 1 finding, 2 misuse.
 set -uo pipefail
 
-raiz="${1:-crates/efr32mg2x-hal/src}"
-[ -d "$raiz" ] || { echo "not a directory: $raiz" >&2; exit 2; }
+root="${1:-crates/efr32mg2x-hal/src}"
+[ -d "$root" ] || { echo "not a directory: $root" >&2; exit 2; }
 
-python3 - "$raiz" <<'PY'
+python3 - "$root" <<'PY'
 import pathlib, re, sys
 
-raiz = pathlib.Path(sys.argv[1])
-achados = []
+root = pathlib.Path(sys.argv[1])
+findings = []
 
-# Supressoes explicitas, cada uma com a razao que a sustenta. Uma entrada que deixe de corresponder a um achado real
-# faz o script falhar: uma allowlist que apodrece silenciosamente e' a mesma doenca que ela devia curar.
+# Explicit suppressions, each with the reason that sustains it. An entry that stops matching a real finding
+# makes the script fail: an allowlist that rots silently is the same disease it was meant to cure.
 ALLOW = {
     ("clock/clocks.rs", "Clocks"):
         "read-only: it carries the measured frequencies, has no method that writes a register, so a copy "
         "duplicates a snapshot and not a claim",
 }
-usadas = set()
-for f in sorted(raiz.rglob("*.rs")):
-    texto = f.read_text()
-    # um struct publico, com a derivacao imediatamente acima (se houver) e o corpo
-    for m in re.finditer(r'(?ms)^(?P<antes>(?:^#\[[^\n]*\]\n|^///[^\n]*\n)*)pub struct (?P<nome>\w+)\s*\{(?P<corpo>[^}]*)\}', texto):
-        corpo = m.group("corpo")
-        if not re.search(r'pac::|Peripheral|RegisterBlock', corpo):
+used = set()
+for f in sorted(root.rglob("*.rs")):
+    source = f.read_text()
+    # a public struct, with the derive immediately above it (if any) and the body
+    for m in re.finditer(r'(?ms)^(?P<preceding>(?:^#\[[^\n]*\]\n|^///[^\n]*\n)*)pub struct (?P<name>\w+)\s*\{(?P<body>[^}]*)\}', source):
+        body = m.group("body")
+        if not re.search(r'pac::|Peripheral|RegisterBlock', body):
             continue
-        derive = re.search(r'#\[derive\(([^)]*)\)\]', m.group("antes"))
+        derive = re.search(r'#\[derive\(([^)]*)\)\]', m.group("preceding"))
         if derive and re.search(r'\b(Copy|Clone)\b', derive.group(1)):
-            chave = (str(f.relative_to(raiz)), m.group("nome"))
-            if chave in ALLOW:
-                usadas.add(chave)
+            key = (str(f.relative_to(root)), m.group("name"))
+            if key in ALLOW:
+                used.add(key)
                 continue
-            linha = texto[: m.start()].count("\n") + 1
-            achados.append((str(f), linha, m.group("nome"), derive.group(1).strip()))
+            line = source[: m.start()].count("\n") + 1
+            findings.append((str(f), line, m.group("name"), derive.group(1).strip()))
 
-for f, linha, nome, der in achados:
-    print(f"FAIL  {f}:{linha}: `{nome}` owns a block and derives `{der}` -- a copy of a claimed handle escapes the claim table")
-podres = sorted(set(ALLOW) - usadas)
-for f, nome in podres:
-    print(f"FAIL  allowlist entry `{f}:{nome}` no longer matches a finding -- remove it or explain it again")
-if podres:
+for f, line, name, der in findings:
+    print(f"FAIL  {f}:{line}: `{name}` owns a block and derives `{der}` -- a copy of a claimed handle escapes the claim table")
+stale = sorted(set(ALLOW) - used)
+for f, name in stale:
+    print(f"FAIL  allowlist entry `{f}:{name}` no longer matches a finding -- remove it or explain it again")
+if stale:
     sys.exit(1)
 
-if achados:
-    print(f"VERDICT: FAIL {len(achados)} handle(s) can be duplicated")
+if findings:
+    print(f"VERDICT: FAIL {len(findings)} handle(s) can be duplicated")
     sys.exit(1)
-print(f"VERDICT: PASS no handle that owns a block can be duplicated ({raiz})")
+print(f"VERDICT: PASS no handle that owns a block can be duplicated ({root})")
 PY

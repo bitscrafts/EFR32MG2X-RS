@@ -19,23 +19,23 @@ HANDLE="0x0003"
 printf 'disconnect %s\nquit\n' "$DEV" | timeout 20 bluetoothctl >/dev/null 2>&1 || true
 sleep 1
 
-echo "--- bond neste host:"
-bluetoothctl info "$DEV" 2>/dev/null | grep -E "^\s+(Bonded|Paired):" || echo "  (nenhum)"
+echo "--- bond on this host:"
+bluetoothctl info "$DEV" 2>/dev/null | grep -E "^\s+(Bonded|Paired):" || echo "  (none)"
 
-echo "--- 1. leitura SEM emparelhar (sec-level=low), saida completa:"
+echo "--- 1. read WITHOUT pairing (sec-level=low), full output:"
 sudo -n timeout 30 gatttool -b "$DEV" --sec-level=low --char-read -a "$HANDLE" 2>&1 \
   | sed 's/^\s*//' | grep -viE "^$" | head -6
 echo "    rc=$?"
 
-echo "--- 2. emparelhar:"
+echo "--- 2. pair:"
 { echo "power on"; sleep 1; echo "scan on"; sleep 5; echo "pair $DEV"; sleep 7; echo "quit"; } | timeout 45 bluetoothctl 2>&1 \
   | grep -Ei "Pairing successful|Failed to pair|Authentication|AlreadyExists" | head -2
 
-echo "--- 3. leitura DEPOIS de emparelhar (sec-level=medium), saida completa:"
+echo "--- 3. read AFTER pairing (sec-level=medium), full output:"
 printf 'disconnect %s\nquit\n' "$DEV" | timeout 20 bluetoothctl >/dev/null 2>&1 || true
 sleep 1
 sudo -n timeout 30 gatttool -b "$DEV" --sec-level=medium --char-read -a "$HANDLE" 2>&1 \
   | sed 's/^\s*//' | grep -viE "^$" | head -6
 echo "    rc=$?"
 
-echo "--- 4. o dispositivo diz (ler o mailbox):"
+echo "--- 4. what the device says (read the mailbox):"

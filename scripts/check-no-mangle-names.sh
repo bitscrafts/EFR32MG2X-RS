@@ -15,7 +15,7 @@ set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/crates/efr32mg2x-hal/src"
-falhas=0
+failures=0
 
 if [ "${1:-}" = "--self-test" ]; then
     # The check must refuse a bare name. Without this, a rule that never fires reads exactly like a rule that passes.
@@ -24,7 +24,7 @@ if [ "${1:-}" = "--self-test" ]; then
     printf '#[no_mangle]\nstatic LAST_STATUS: u32 = 0;\n' > "$tmp/src/lib.rs"
     if "$0" --root "$tmp" >/dev/null 2>&1; then
         echo "FAIL  self-test: a bare #[no_mangle] static was accepted"
-        falhas=$((falhas + 1))
+        failures=$((failures + 1))
     else
         echo "PASS  self-test: a bare #[no_mangle] static is refused"
     fi
@@ -34,31 +34,31 @@ fi
 [ "${1:-}" = "--root" ] && SRC="$2/src"
 
 # Every `#[no_mangle]` item and the identifier on the line(s) after it.
-while IFS= read -r linha; do
-    ficheiro=${linha%%:*}
-    resto=${linha#*:}
-    numero=${resto%%:*}
-    # A declaração vem na linha seguinte (ou duas, com atributos pelo meio).
-    nome=$(sed -n "$((numero + 1)),$((numero + 3))p" "$ficheiro" \
+while IFS= read -r line; do
+    file=${line%%:*}
+    rest=${line#*:}
+    n=${rest%%:*}
+    # The declaration comes on the following line (or two, with attributes in between).
+    symbol=$(sed -n "$((n + 1)),$((n + 3))p" "$file" \
         | grep -oE '(static|fn|const) +[A-Za-z_][A-Za-z0-9_]*' \
         | head -1 | awk '{print $2}')
-    [ -z "$nome" ] && continue
-    case "$nome" in
+    [ -z "$symbol" ] && continue
+    case "$symbol" in
         HAL_*) ;;
         *)
-            echo "FAIL  ${ficheiro#$ROOT/}:$numero exports '$nome' without the HAL_ prefix"
-            falhas=$((falhas + 1))
+            echo "FAIL  ${file#$ROOT/}:$n exports '$symbol' without the HAL_ prefix"
+            failures=$((failures + 1))
             ;;
     esac
 done < <(grep -rn --include='*.rs' '^#\[no_mangle\]' "$SRC" 2>/dev/null)
 
-# As notas de documentação (`//!`) citam `#[no_mangle]` em exemplos de código; contam como documentação, não como
-# exportação, e o grep acima só apanha linhas que começam pelo atributo.
+# The documentation notes (`//!`) quote `#[no_mangle]` in code examples; they count as documentation, not as an
+# export, and the grep above only catches lines that begin with the attribute.
 total=$(grep -rn --include='*.rs' -c '^#\[no_mangle\]' "$SRC" 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')
 
-if [ "$falhas" -eq 0 ]; then
+if [ "$failures" -eq 0 ]; then
     echo "PASS  no-mangle: all $total exported symbol(s) in the HAL carry the HAL_ prefix"
     exit 0
 fi
-echo "FAIL  no-mangle: $falhas symbol(s) without a prefix"
+echo "FAIL  no-mangle: $failures symbol(s) without a prefix"
 exit 1

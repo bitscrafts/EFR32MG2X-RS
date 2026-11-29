@@ -77,9 +77,9 @@ def block_usage(crate, name, version):
                  '# "undefined symbol: _critical_section_1_0_acquire"\n'
                  'cortex-m = { version = "0.7", features = ["critical-section-single-core"] }\n'
                  'cortex-m-rt = "0.7"\n')
-    # A dependencia que o proprio codigo do exemplo exige nao pode ficar de fora da lista: o 0.1.0 publicado
-    # mandava fazer `use panic_halt as _;` sem panic-halt no Cargo.toml, e quem copiava o bloco recebia
-    # "unresolved import `panic_halt`". Ler o corpo e' o que impede a lista de voltar a divergir do codigo.
+    # A dependency the example's own code requires cannot be left out of the list: the published 0.1.0 told the
+    # reader to `use panic_halt as _;` without panic-halt in Cargo.toml, and whoever copied the block got
+    # "unresolved import `panic_halt`". Reading the body is what keeps the list from drifting away from the code again.
     if "use panic_halt" in body and "panic-halt" not in extra:
         extra += "# the program below declares panic_halt as its panic handler\npanic-halt = \"0.2\"\n"
 

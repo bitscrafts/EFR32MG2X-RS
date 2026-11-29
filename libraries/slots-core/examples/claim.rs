@@ -8,49 +8,49 @@
 use efr32mg2x_slots_core::{Slot, Slots, Taken};
 
 fn main() {
-    let mut falhas = 0;
+    let mut failures = 0;
 
     let mut slots = Slots::new();
 
     // The first ask is the normal path.
     match slots.claim(Slot::Sysrtc) {
-        Ok(()) => println!("sysrtc: primeiro pedido aceite"),
+        Ok(()) => println!("sysrtc: first request accepted"),
         Err(e) => {
-            println!("sysrtc: o primeiro pedido foi recusado com {e:?} -- nada funcionaria");
-            falhas += 1;
+            println!("sysrtc: the first request was refused with {e:?} -- nothing would work");
+            failures += 1;
         }
     }
 
     // The second is the one this exists for.
     match slots.claim(Slot::Sysrtc) {
         Ok(()) => {
-            println!("sysrtc: o SEGUNDO pedido foi aceite -- dois donos do mesmo contador");
-            falhas += 1;
+            println!("sysrtc: the SECOND request was accepted -- two owners of one counter");
+            failures += 1;
         }
-        Err(Taken(slot)) => println!("sysrtc: segundo pedido recusado, como deve ser ({slot:?})"),
+        Err(Taken(slot)) => println!("sysrtc: second request refused, as it should be ({slot:?})"),
     }
 
     // And a different peripheral still gets its own slot: the refusal is per slot, not a global stop.
     match slots.claim(Slot::I2c1) {
-        Ok(()) => println!("adc: pedido aceite depois da recusa do sysrtc"),
+        Ok(()) => println!("adc: request accepted after the sysrtc refusal"),
         Err(e) => {
-            println!("adc: recusado com {e:?} -- a recusa e' global, o que nao serve");
-            falhas += 1;
+            println!("adc: refused with {e:?} -- the refusal is global, which does not do");
+            failures += 1;
         }
     }
 
     // The near-miss that keeps the checks above honest: the slot refused twice is still marked taken.
     if slots.is_taken(Slot::Sysrtc) && !slots.is_taken(Slot::Wdog) {
-        println!("estado: sysrtc tomado, wdog livre");
+        println!("state: sysrtc taken, wdog free");
     } else {
-        println!("estado: a tabela nao reflecte o que foi pedido");
-        falhas += 1;
+        println!("state: the table does not reflect what was asked for");
+        failures += 1;
     }
 
-    if falhas == 0 {
-        println!("PASS claim: uma por periferia, e a segunda e' recusada");
+    if failures == 0 {
+        println!("PASS claim: one per peripheral, and the second is refused");
     } else {
-        println!("FAIL claim: {falhas} desvios");
+        println!("FAIL claim: {failures} deviations");
         std::process::exit(1);
     }
 }

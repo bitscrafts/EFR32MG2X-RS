@@ -28,18 +28,18 @@ CFG=/tmp/openocd-mg24-mini.cfg
 # it invalidates the magic first and publishes it last, so one read with the magic present is a whole
 # record. The attempts below only cover the window in which a write is in flight.
 ATTEMPTS=12
-TENTATIVA_PAUSA=0.2
+ATTEMPT_PAUSE=0.2
 
-# ## Dois leitores, porque um deles deixa de funcionar sem avisar
+# ## Two readers, because one of them stops working without warning
 #
-# O OpenOCD e' o leitor principal desde o incidente de sessao presa com o probe-rs. Medido em 2026-11-21, o
-# contrario aconteceu: o OpenOCD devolveu nada em cinco tentativas sobre uma imagem sabida boa, enquanto o
-# `probe-rs read` devolveu o registo na primeira. Foi um controlo sobre o `rail_init` -- uma imagem que ja' tinha
-# escrito o mailbox -- que provou que o leitor e' que estava avariado, e nao o firmware em teste.
+# OpenOCD has been the primary reader since the stuck-session incident with probe-rs. Measured on 2026-11-21, the
+# opposite happened: OpenOCD returned nothing in five attempts on an image known to be good, while
+# `probe-rs read` returned the record on the first one. It was a control on `rail_init` -- an image that had already
+# written the mailbox -- that proved the reader was the broken part, and not the firmware under test.
 #
-# Portanto: tentar o OpenOCD e, se nao render nada, ler as mesmas palavras com o probe-rs. Ambos devolvem uma
-# lista plana de palavras, que e' o que o analisador abaixo consome. Um leitor que falha em silencio e' pior do
-# que nenhum: transforma "o firmware nao escreveu nada" e "nao consegui olhar" na mesma mensagem.
+# So: try OpenOCD and, if it yields nothing, read the same words with probe-rs. Both hand back a flat list of words,
+# which is what the analyser below consumes. A reader that fails silently is worse than none: it turns "the firmware
+# wrote nothing" and "I could not look" into the same message.
 read_words_openocd() {
   local out
   out="$(ssh -o ConnectTimeout=10 "${USER_NAME}@${HOST}" \
@@ -71,7 +71,7 @@ for attempt in $(seq 1 "${ATTEMPTS}"); do
   WORDS_TEXT="$(read_words)"
   if [ -z "${WORDS_TEXT}" ]; then
     echo "attempt ${attempt}: read failed" >&2
-    sleep "${TENTATIVA_PAUSA}"
+    sleep "${ATTEMPT_PAUSE}"
     continue
   fi
 
@@ -90,7 +90,7 @@ print(f"seq={seq} status={names.get(status, status)} len={length}")
 print(data[16:16 + length].decode("utf-8", "replace"))
 ')"
   rc=$?
-  ULTIMO_MAGIC=$(printf '%s' "${WORDS_TEXT}" | awk '{print $1}')
+  LAST_MAGIC=$(printf '%s' "${WORDS_TEXT}" | awk '{print $1}')
   if [ "${rc}" -eq 0 ]; then
     printf '%s\n' "${parsed}"
     exit 0
@@ -104,8 +104,8 @@ done
 
 # Say what was actually seen. "Still being written" and "the debugger reads zeros because the core is
 # asleep" look identical from here, and they are different faults with different fixes.
-echo "no complete record after ${ATTEMPTS} attempts; last magic seen: ${ULTIMO_MAGIC:-none}" >&2
-if [ "${ULTIMO_MAGIC:-}" = "00000000" ]; then
+echo "no complete record after ${ATTEMPTS} attempts; last magic seen: ${LAST_MAGIC:-none}" >&2
+if [ "${LAST_MAGIC:-}" = "00000000" ]; then
   echo "  magic 0 means a write was in flight on every attempt, or every read landed while the core was asleep" >&2
 fi
 exit 5

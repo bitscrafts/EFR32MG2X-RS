@@ -54,7 +54,7 @@ def passo5_redireccionar(core, hal_src):
 def passo6_dependencia(core, cargo):
     t = cargo.read_text()
     novo = re.sub(r"^efr32mg2x-" + core + r"-core = \{[^}]*\}\n", "", t, flags=re.M)
-    assert novo != t, f"a dependencia de {core}-core nao foi encontrada no Cargo.toml"
+    assert novo != t, f"the {core}-core path dependency was not found in Cargo.toml"
     cargo.write_text(novo)
 
 def main():
@@ -62,26 +62,26 @@ def main():
         sys.exit("usage: python3 scripts/move-core.py <core>")
     core = sys.argv[1]
     fonte = raiz / "libraries" / f"{core}-core" / "src" / "lib.rs"
-    assert fonte.is_file(), f"nao existe: {fonte}"
+    assert fonte.is_file(), f"does not exist: {fonte}"
     hal = raiz / "crates" / "efr32mg2x-hal"
     cores = hal / "src" / "cores"
     destino = cores / f"{core}.rs"
-    assert not destino.exists(), f"{destino} ja existe: este core ja foi movido?"
+    assert not destino.exists(), f"{destino} already exists: was this core moved already?"
 
     atributos = passo1_ler(fonte)
-    print(f"1  atributos de raiz encontrados: {atributos or 'nenhum'}")
+    print(f"1  crate-root attributes found: {atributos or 'none'}")
     n = passo2_copiar(core, fonte, destino)
-    print(f"2  copiado ({n} linha(s) de atributo removida(s))")
+    print(f"2  copied ({n} attribute line(s) removed)")
     passo3_declarar(core, cores / "mod.rs")
-    print("3  declarado em cores/mod.rs")
+    print("3  declared in cores/mod.rs")
     rel = "../../../crates/efr32mg2x-hal/src/cores/" + core + ".rs"
     passo4_shim(core, fonte, rel)
-    print("4  library reduzida a shim")
+    print("4  library reduced to a shim")
     m = passo5_redireccionar(core, hal / "src")
-    print(f"5  {m} ficheiro(s) do HAL redireccionado(s)")
+    print(f"5  {m} HAL file(s) redirected")
     passo6_dependencia(core, hal / "Cargo.toml")
-    print("6  dependencia por path removida")
-    print(f"\nagora: python3 scripts/check-core-split.py && bash scripts/gate.sh")
+    print("6  path dependency removed")
+    print(f"\nnow: python3 scripts/check-core-split.py && bash scripts/gate.sh")
 
 if __name__ == "__main__":
     main()

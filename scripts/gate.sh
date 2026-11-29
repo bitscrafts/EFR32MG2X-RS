@@ -78,8 +78,8 @@ fi
 
 # The module pages are the whole point of the generated docs, and svd2rust writes none of them. A regeneration
 # that drops them must fail here, not on docs.rs where nobody would notice until somebody looked.
-# "No Description" e' o que o SVD do vendor diz 6 859 vezes; o docs.rs mostrava-o em todos os registos. Se uma
-# regeneracao o trouxer de volta, falha aqui.
+# "No Description" is what the vendor SVD says 6 859 times; docs.rs showed it on every register. A
+# regeneration that brings it back fails here.
 if python3 scripts/placeholder-register-docs.py --check >/tmp/gate-pac-regs.log 2>&1; then
     printf '  PASS  pac: no register says "No Description"\n'
 else
@@ -109,8 +109,9 @@ else
     FAILED=1
 fi
 
-# O exemplo que o README manda copiar tem de compilar, como um estranho o leria. Todos os outros checks leem a
-# crate; este le o par (Cargo.toml, programa) que o leitor recebe, e foi o unico que apanhou o panic-halt em falta.
+# The example the README tells the reader to copy has to compile, the way a stranger would read it. Every other check
+# reads the crate; this one reads the pair (Cargo.toml, program) the reader receives, and it was the only one that
+# caught the missing panic-halt.
 if python3 scripts/check-readme-example.py crates/efr32mg2x-pac/README.md /tmp/gate-readme-example --target thumbv8m.main-none-eabihf >/tmp/gate-readme-example.log 2>&1; then
     printf '  PASS  docs: the README example builds in an empty crate\n'
 else

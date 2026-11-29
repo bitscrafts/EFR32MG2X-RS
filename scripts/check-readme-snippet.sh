@@ -19,7 +19,7 @@ TARGET="${TARGET:-thumbv8m.main-none-eabihf}"
 export TMPDIR="${TMPDIR:-/projects/_tmp/tmp}"
 mkdir -p "${TMPDIR}"
 
-bancada() {  # $1 = ficheiro com o snippet; $2 = dir de trabalho
+bancada() {  # $1 = file holding the snippet; $2 = working dir
     local snippet="$1" dir="$2"
     mkdir -p "${dir}/src"
     cat > "${dir}/Cargo.toml" <<EOF

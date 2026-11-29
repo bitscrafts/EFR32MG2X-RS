@@ -134,7 +134,7 @@ mod tests {
         assert_eq!(
             portions(100, 60, 64),
             None,
-            "nao se entrega um frame truncado"
+            "a truncated frame is never delivered"
         );
     }
 

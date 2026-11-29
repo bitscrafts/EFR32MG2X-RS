@@ -144,10 +144,10 @@ fn main() -> ! {
         mag += 1;
     }
 
-    // O prefixo tem 7 bytes ("imu 6a "), nao 8: a versao anterior copiava-o para `buf[..8]`, o
-    // `copy_from_slice` recusava por comprimento e o exemplo entrava em panico ANTES de escrever o registo -- que
-    // e' porque este exemplo aparecia como "nao escreve nada que o harness leia". Um panico silencioso num
-    // instrumento le-se como ausencia de dados.
+    // The prefix is 7 bytes ("imu 6a "), not 8: the previous version copied it into `buf[..8]`, so
+    // `copy_from_slice` refused on length and the example panicked BEFORE it wrote the record -- which
+    // is why this example showed up as "writes nothing the harness reads". A silent panic in an
+    // instrument reads as absent data.
     let mut buf = [0u8; 96];
     let mut at = b"imu 6a x".len();
     buf[..7].copy_from_slice(b"imu 6a ");

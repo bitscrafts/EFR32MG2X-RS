@@ -579,9 +579,9 @@ runs after the account window reopens (`scripts/run-bond-id-review.sh`, brief in
 
 ---
 
-## 2026-11-27 (noite) — duas revisões do Opus, e nove commits a fechá-las
+## 2026-11-27 (night) — two Opus reviews, and nine commits closing them
 
-**Estado:** `master` = `origin/master` = `2aca49a`, árvore limpa, gate PASS.
+**State:** `master` = `origin/master` = `2aca49a`, tree clean, gate PASS.
 
 **What the reviews brought.** Two passes, archived with provenance in `docs/04-reference/OPUS-REVIEW-2026-11-27.md`
 (24 findings, session `f65803bd`) and `docs/04-reference/OPUS-REVIEW-2-2026-11-27.md` (17 new, B1-B17, session

@@ -20,7 +20,7 @@ set -uo pipefail
 
 SHARED=/projects/_cache/targets
 before=$(df --output=used -BG /projects | tail -1 | tr -dc '0-9')
-echo "disco usado antes: ${before}G"
+echo "disk used before: ${before}G"
 echo
 
 for project in /projects/*/; do
@@ -54,5 +54,5 @@ fi
 
 after=$(df --output=used -BG /projects | tail -1 | tr -dc '0-9')
 echo
-echo "disco usado depois: ${after}G   (libertado: $((before - after))G)"
+echo "disk used after: ${after}G   (freed: $((before - after))G)"
 df -h /projects | tail -1

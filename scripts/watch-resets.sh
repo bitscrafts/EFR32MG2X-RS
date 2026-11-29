@@ -1,9 +1,9 @@
 #!/bin/bash
-# A placa reinicia? Amostra o registo cinco vezes e verifica se `seconds` cresce ou recomeca.
+# Does the board reset? Sample the record five times and check whether `seconds` grows or starts over.
 #
-# O sintoma que isto investiga: o operador viu "o LED fica ligado por um tempo e desliga", e o
-# telemóvel não encontra o dispositivo. Uma placa que reinicia explica os dois: deixa de anunciar
-# durante o arranque e volta a contar segundos do zero.
+# The symptom this investigates: the operator saw "the LED stays on for a while and then goes off", and the
+# phone cannot find the device. A board that resets explains both: it stops advertising during boot and
+# starts counting seconds from zero again.
 set -uo pipefail
 ADDR=0x2003F000
 
@@ -19,9 +19,9 @@ for i in 1 2 3 4 5; do
   SEQ=$(printf '%s' "$TEXTO" | awk '{print strtonum("0x"$2)}')
   MSG=$(printf '%s' "$TEXTO" | tr -d '\0' | grep -o "seconds=[0-9]*" | head -1)
   SECS=$(printf '%s' "$MSG" | cut -d= -f2)
-  echo "amostra $i: seq=$SEQ ${MSG:-<registo sem seconds>}"
+  echo "sample $i: seq=$SEQ ${MSG:-<record with no seconds>}"
   if [ -n "$SECS" ] && [ -n "$anterior" ] && [ "$SECS" -lt "$anterior" ]; then
-    echo "  *** seconds DIMINUIU ($anterior -> $SECS): a placa REINICIOU ***"
+    echo "  *** seconds DECREASED ($anterior -> $SECS): the board RESET ***"
   fi
   [ -n "$SECS" ] && anterior="$SECS"
   sleep 25

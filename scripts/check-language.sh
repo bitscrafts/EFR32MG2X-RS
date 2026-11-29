@@ -24,7 +24,11 @@ cd "$ROOT" || exit 1
 # `\<` and `\>` are word boundaries, and they are not decoration: without them `Dtdas`, a generated enum name in the
 # PAC, matched the marker `das ` and put twenty false findings into a count of forty-four. A check that is wrong about
 # one file in five is worse than no check, because it makes the real findings look negotiable.
-MARKERS='\<não\>|\<são\>|\<está\>|\<é\>|\<à\>|\<às\>|\<dos\>|\<das\>|\<uma\>|\<isso\>|\<pelo\>|\<pela\>|\<porque\>|\<quando\>|\<também\>|\<já\>|\<ainda\>|\<só\>|\<ficheiro\>|\<árvore\>|\<página\>|\<próprio\>|\<número\>|\<dúvida\>|\<regra\>|\<parada\>|\<feito\>|\<sessão\>|\<nada\>|\<muito\>|\<cada\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<então\>|\<assim\>|\<falha\>|\<falhou\>|\<marcação\>|\<nenhum\>|\<nenhuma\>|\<reposta\>|\<ficou\>|\<rádio\>|\<memória\>|\<contador\>|\<espera\>|\<tarefa\>|\<trabalho\>|\<bloco\>|\<caminho\>|\<primeiro\>|\<segundo\>|\<coisa\>|\<linha\>|\<valor\>|\<campo\>|\<texto\>|\<parte\>|\<lado\>|\<nome\>|\<estado\>|\<hoje\>|\<lote\>|\<disparo\>|\<parado\>|\<nao\>|\<estao\>|\<nucleo\>|\<funcao\>|\<versao\>|\<codigo\>|\<memoria\>|\<pagina\>|\<quando\>|\<porque\>|\<tambem\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<entao\>|\<assim\>|\<cada\>|\<todo\>|\<toda\>|\<todos\>|\<todas\>|\<isto\>|\<isso\>|\<aquilo\>|\<mais\>|\<menos\>|\<muito\>|\<pouco\>|\<onde\>|\<quem\>|\<qual\>|\<entre\>|\<sobre\>|\<ainda\>|\<numa\>|\<pelo\>|\<pela\>|\<pelo\>|\<foi\>|\<tem\>|\<temos\>|\<deve\>|\<pode\>'
+MARKERS='\<não\>|\<são\>|\<está\>|\<é\>|\<à\>|\<às\>|\<dos\>|\<das\>|\<uma\>|\<isso\>|\<pelo\>|\<pela\>|\<porque\>|\<quando\>|\<também\>|\<já\>|\<ainda\>|\<só\>|\<ficheiro\>|\<árvore\>|\<página\>|\<próprio\>|\<número\>|\<dúvida\>|\<regra\>|\<parada\>|\<feito\>|\<sessão\>|\<nada\>|\<muito\>|\<cada\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<então\>|\<assim\>|\<falha\>|\<falhou\>|\<marcação\>|\<nenhum\>|\<nenhuma\>|\<reposta\>|\<ficou\>|\<rádio\>|\<memória\>|\<contador\>|\<espera\>|\<tarefa\>|\<trabalho\>|\<bloco\>|\<caminho\>|\<primeiro\>|\<segundo\>|\<coisa\>|\<linha\>|\<valor\>|\<campo\>|\<texto\>|\<parte\>|\<lado\>|\<nome\>|\<estado\>|\<hoje\>|\<lote\>|\<disparo\>|\<parado\>|\<nao\>|\<estao\>|\<nucleo\>|\<funcao\>|\<versao\>|\<codigo\>|\<memoria\>|\<pagina\>|\<quando\>|\<porque\>|\<tambem\>|\<depois\>|\<antes\>|\<sempre\>|\<nunca\>|\<agora\>|\<entao\>|\<assim\>|\<cada\>|\<isto\>|\<isso\>|\<aquilo\>|\<mais\>|\<menos\>|\<muito\>|\<pouco\>|\<onde\>|\<quem\>|\<qual\>|\<entre\>|\<sobre\>|\<ainda\>|\<numa\>|\<pelo\>|\<pela\>|\<pelo\>|\<foi\>|\<tem\>|\<temos\>|\<deve\>|\<pode\>'
+# `todo`, `toda`, `todos`, `todas` are Portuguese AND `TODO` is the universal English marker. Counted case-sensitively,
+# separately: with `grep -i` the check certified `// TODO: ...` as Portuguese in a dozen files that carry no Portuguese
+# at all -- found on 2026-11-29 when six agents independently reported the same false positive.
+MARKERS_LOWER='\<todo\>|\<toda\>|\<todos\>|\<todas\>'
 
 hits=0
 files=0
@@ -61,6 +65,7 @@ while IFS= read -r f; do
         clean=$(printf '%s' "$clean" | grep -v 'language-ok: .\{10,\}')
     fi
     n=$(printf '%s' "$clean" | grep -ioE "$MARKERS" | wc -l)
+    n=$((n + $(printf '%s' "$clean" | grep -oE "$MARKERS_LOWER" | wc -l)))
     if [ "$n" -gt 0 ]; then
         hits=$((hits + n))
         files=$((files + 1))

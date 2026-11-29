@@ -21,37 +21,37 @@ import re
 import sys
 
 DIRS = sys.argv[1:] or ["crates/efr32mg2x-hal/src"]
-BLOCO_JANELA = 8
-TRAIT_JANELA = 6
+BLOCK_WINDOW = 8
+TRAIT_WINDOW = 6
 
-bloco = re.compile(r"unsafe\s*\{")
-funcao = re.compile(r"unsafe\s+fn\s")
+unsafe_block = re.compile(r"unsafe\s*\{")
+unsafe_fn = re.compile(r"unsafe\s+fn\s")
 
-falhas = []
+failures = []
 total = 0
 
-for raiz in DIRS:
-    for ficheiro in sorted(pathlib.Path(raiz).rglob("*.rs")):
-        linhas = ficheiro.read_text(errors="ignore").splitlines()
-        for i, linha in enumerate(linhas):
-            if bloco.search(linha):
+for root in DIRS:
+    for path in sorted(pathlib.Path(root).rglob("*.rs")):
+        lines = path.read_text(errors="ignore").splitlines()
+        for i, line in enumerate(lines):
+            if unsafe_block.search(line):
                 total += 1
-                antes = "\n".join(linhas[max(0, i - BLOCO_JANELA) : i])
-                if "SAFETY" not in antes:
-                    falhas.append(f"{ficheiro}:{i + 1}: unsafe block without a SAFETY note")
-            elif funcao.search(linha):
+                above = "\n".join(lines[max(0, i - BLOCK_WINDOW) : i])
+                if "SAFETY" not in above:
+                    failures.append(f"{path}:{i + 1}: unsafe block without a SAFETY note")
+            elif unsafe_fn.search(line):
                 total += 1
-                antes = "\n".join(linhas[max(0, i - TRAIT_JANELA) : i])
+                above = "\n".join(lines[max(0, i - TRAIT_WINDOW) : i])
                 # A `# Safety` section sits above the doc, which can be long; look at everything above the signature.
-                documento = "\n".join(linhas[max(0, i - 30) : i])
-                if "SAFETY" not in antes and "# Safety" not in documento:
-                    falhas.append(f"{ficheiro}:{i + 1}: unsafe fn without a # Safety section")
+                doc = "\n".join(lines[max(0, i - 30) : i])
+                if "SAFETY" not in above and "# Safety" not in doc:
+                    failures.append(f"{path}:{i + 1}: unsafe fn without a # Safety section")
 
-if falhas:
+if failures:
     print("unsafe sites without their reasoning:")
-    for f in falhas:
+    for f in failures:
         print("  " + f)
-    print(f"VERDICT: FAIL ({len(falhas)} of {total} unsafe sites are undocumented)")
+    print(f"VERDICT: FAIL ({len(failures)} of {total} unsafe sites are undocumented)")
     sys.exit(1)
 
 print(f"VERDICT: PASS ({total} unsafe sites, every one with the invariant it relies on)")
