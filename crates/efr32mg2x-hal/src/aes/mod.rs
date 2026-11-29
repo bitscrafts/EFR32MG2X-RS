@@ -128,7 +128,7 @@ impl Aes {
     /// and clearing `CTRL` to zero leaves `SOFTRSTBSY` set as well. 200 000 polls later it was still set, so the flag is
     /// not a completion handshake and waiting on it is a boot that reports nothing. The vendor driver for the BLE stack
     /// never writes `SWRESET` either: its first write is `CTRL = FETCHERSCATTERGATHER | PUSHERSCATTERGATHER`, which is
-    /// what [`Aes::run`] does, and that write drops the reset bit on the way past.
+    /// what `Aes::run` does, and that write drops the reset bit on the way past.
     ///
     /// What this function does check is that the block answered at all: `BA411E_HW_CFG_1` is a constant the core
     /// publishes about itself (measured `0x0503_0127` on this board), and an all-zero or all-ones read is a clock that is

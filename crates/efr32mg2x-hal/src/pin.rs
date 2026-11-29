@@ -506,7 +506,7 @@ impl<'a> EdgeWatch<'a> {
 
     /// Arm or disarm the two edge masks, leaving the channel's binding and its flag alone.
     ///
-    /// [`Self::bind`] picks the edges once and a caller that wants the other polarity builds a second watch. This
+    /// `Self::bind` picks the edges once and a caller that wants the other polarity builds a second watch. This
     /// rewrites the same two bits in place, which is what a measurement needs: with both masks off the detector
     /// produces no flag at all, and the binding is still the one under test.
     pub fn set_edges(&self, rising: bool, falling: bool) {

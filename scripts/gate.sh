@@ -717,6 +717,38 @@ if [ -f crates/efr32mg2x-hal/Cargo.toml ]; then
   fi
 fi
 
+# The documentation, built the way docs.rs builds it, with warnings denied.
+#
+# Until 2026-11-29 no gate step built the docs at all, and the crate's landing page on docs.rs is a product page: it is
+# what `cargo add` shows, and what a stranger reads before the source. `#![deny(missing_docs)]` was in place and passing,
+# which is why the debt was invisible -- that attribute proves an item HAS a doc comment, never that the comment points
+# at something. Measured when this step was added: eight warnings, four of them links to items that had been renamed or
+# made private, and a module list naming two modules that no longer exist (`gpio`, now `pin`, and a `prelude` that never
+# existed) while missing nineteen that do. `-D warnings` is what turns the next one red instead of publishing it.
+#
+# `--cfg docsrs` and the target are the ones `[package.metadata.docs.rs]` declares, so this is the same page docs.rs
+# renders, not a host build that happens to pass. `--no-deps`: a dependency's warnings are not this crate's to fix.
+if [ -f crates/efr32mg2x-hal/Cargo.toml ]; then
+  if RUSTDOCFLAGS="-D warnings --cfg docsrs" \
+     cargo doc --no-deps -p efr32mg2x-hal --target "$TARGET" >/tmp/gate-hal-doc.log 2>&1; then
+    pass "efr32mg2x-hal: rustdoc builds clean, warnings denied (docs.rs target and cfg)"
+  else
+    fail "efr32mg2x-hal: rustdoc, warnings denied"
+    grep -E '^(error|warning)' /tmp/gate-hal-doc.log | head -5
+  fi
+fi
+
+# The other direction, which rustdoc cannot check: a module that exists and is absent from the front page's list. It
+# renders no warning, because there is no broken link -- just a reader who never learns the module is there.
+if [ -f scripts/check-crate-doc-modules.py ]; then
+  if python3 scripts/check-crate-doc-modules.py >/tmp/gate-doc-modules.log 2>&1; then
+    pass "$(tail -1 /tmp/gate-doc-modules.log | sed 's/^  PASS  //')"
+  else
+    fail "crate doc: the front page's module list disagrees with `pub mod`"
+    grep -E 'exists, not in the list|in the list, does not exist' /tmp/gate-doc-modules.log | head -6
+  fi
+fi
+
 echo
 echo "not gated on purpose:"
 echo "  cmsis-stubs              -- a build-support crate: C only, no Rust API, no examples"

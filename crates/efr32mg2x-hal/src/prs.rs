@@ -15,7 +15,7 @@
 //!
 //! ## The clock
 //!
-//! `CMU.CLKEN0.PRS` is a gate: the block's registers are behind a bus clock, and [`Board::prs`] opens it before handing
+//! `CMU.CLKEN0.PRS` is a gate: the block's registers are behind a bus clock, and `Board::prs` opens it before handing
 //! the block out. (The positive direction is measured — every run had the gate open. Nobody has run the negative one.)
 
 use crate::pac;

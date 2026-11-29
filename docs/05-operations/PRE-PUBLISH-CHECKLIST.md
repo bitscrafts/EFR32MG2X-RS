@@ -28,6 +28,8 @@ And checks 1, 6, 7 and 8 also run in `scripts/gate.sh`, therefore **in CI**, on 
 | 12 | the version is not yet on crates.io | a published version is immutable; publishing is irreversible |
 | 13 | commit identity and message name a person, not a tool | 35 commits in one repository went out with `Hermes Agent` as the author |
 | 14 | **express order** | «NÃO HÁ PUBLICAÇÃO SEM ORDEM EXPRESSA» — the script prints `Publishing still needs an express order` and never uploads anything |
+| 15 | `cargo doc` with `-D warnings`, for the target and `--cfg docsrs` that `[package.metadata.docs.rs]` declares | nothing built the documentation, so its landing page — the first thing `cargo add` shows — was never checked. When this step was added it found eight warnings and a module list naming two modules that no longer exist while missing nineteen that do |
+| 16 | `check-crate-doc-modules.py`: the front page's module list equals the crate's `pub mod` set | rustdoc catches a link to a module that is gone; it cannot catch a module that exists and is simply absent from the list, because there is no broken link to warn about |
 
 ## What the script deliberately does not do
 

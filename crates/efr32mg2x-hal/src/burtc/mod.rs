@@ -7,7 +7,7 @@
 //!
 //! # What this driver encodes
 //!
-//! The sequence is the one measured on the part, and each step is a line of [`Burtc::new`]:
+//! The sequence is the one measured on the part, and each step is a line of `Burtc::new`:
 //!
 //! 1. **`LOCK` before `CFG`.** A wrong key leaves the configuration registers writable-or-not without saying so; the
 //!    unlock key is written first so that the `CFG` write that follows is not silently dropped.
@@ -290,7 +290,7 @@ impl Burtc {
         Err(Error::NeverStopped)
     }
 
-    /// Start a counter that was stopped, with the same wait as [`Burtc::new`].
+    /// Start a counter that was stopped, with the same wait as `Burtc::new`.
     pub fn start(&mut self) -> Result<(), Error> {
         self.regs.cmd().write(|w| w.start().set_bit());
         self.wait_started()

@@ -19,11 +19,11 @@
 //! exists, and what number means open-drain -- is pure and tested on the host. Writing those values
 //! into the registers is the driver's job and needs the part.
 
-/// `PORT` occupies bits [1:0] of a route register: PA = 0, PB = 1, PC = 2, PD = 3.
+/// `PORT` occupies bits \[1:0\] of a route register: PA = 0, PB = 1, PC = 2, PD = 3.
 pub const PORT_SHIFT: u32 = 0;
 /// Two bits, so four ports -- and a port number above three must be refused, not masked.
 pub const PORT_MAX: u8 = 3;
-/// `PIN` occupies bits [19:16]: pin 0 to 15 of the chosen port.
+/// `PIN` occupies bits \[19:16\]: pin 0 to 15 of the chosen port.
 pub const PIN_SHIFT: u32 = 16;
 /// Four bits, so pins 0 to 15.
 pub const PIN_MAX: u8 = 15;

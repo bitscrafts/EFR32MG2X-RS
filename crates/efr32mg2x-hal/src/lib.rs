@@ -68,21 +68,41 @@
 //!
 //! # Module Organization
 //!
-//! - [`adc`] - Analog-to-Digital Converter (IADC)
+//! The list is the crate's own `pub mod` set, in the order a reader needs it, and it is checked: a module that exists and
+//! is not here, or a name here that no longer exists, is a documentation defect. Until 2026-11-29 it named two modules
+//! that were gone (`gpio`, which is `pin` now, and a `prelude` that never existed) and missed nineteen that do.
+//!
+//! - [`board`] - the single place where the HAL touches the PAC singleton
+//! - [`pin`] - pin-level primitives, the lowest layer above the registers
+//! - [`route`] - routing a peripheral resource to a physical pin
 //! - [`clock`] - Clock Management Unit (CMU) configuration
-//! - [`delay`] - Blocking delays using SysTick
-//! - [`dma`] - Direct Memory Access (LDMA) controller
-//! - [`emu`] - Energy Management Unit (power modes)
-//! - [`extint`] - GPIO external interrupts, delivered to the core
-//! - [`gpio`] - General Purpose I/O
+//! - [`delay`] - blocking delays using SysTick
+//! - [`dwt`] - the cycle counter, as a time base that says when it cannot count
+//! - [`alias`] - the clear-alias window of a register block
+//! - [`bus`] - transport-agnostic I2C master
 //! - [`i2c`] - I2C master mode
-//! - [`letimer`] - Low-energy timer that keeps counting in EM2 (LETIMER0)
+//! - [`spi`] - SPI master mode
+//! - [`usart`] - USART (Universal Synchronous/Asynchronous Receiver/Transmitter)
+//! - [`eusart`] - EUSART0 in asynchronous (UART) mode
+//! - [`adc`] - Analog-to-Digital Converter (IADC)
+//! - [`acmp`] - `ACMP0`, the analogue comparator
+//! - [`dma`] - Direct Memory Access (LDMA) controller
+//! - [`timer`] - timer and PWM (TIMER0-4)
+//! - [`pwm`] - TIMER0 as a PWM source on any pin
+//! - [`letimer`] - `LETIMER0`, the timer that keeps counting while the core is asleep
 //! - [`rtc`] - Real-Time Clock (SYSRTC0)
-//! - [`spi`] - SPI master mode (USART in SPI mode)
-//! - [`timer`] - Timer and PWM functionality (TIMER0-4)
-//! - [`usart`] - USART/UART serial communication
-//! - [`wdog`] - Watchdog Timer (WDOG0)
-//! - [`prelude`] - Common imports for convenience
+//! - [`sysrtc`] - a tick timer over SYSRTC
+//! - [`burtc`] - `BURTC`, the backup counter that keeps time with the rest of the part off
+//! - [`sleep`] - entering EM2, and leaving it
+//! - [`emu`] - Energy Management Unit (power modes)
+//! - [`wdog`] - Watchdog Timer (WDOG0/WDOG1)
+//! - [`extint`] - GPIO external interrupts, delivered to the core
+//! - [`prs`] - the peripheral reflex system
+//! - [`pcnt`] - `PCNT0`, pulses counted by a peripheral
+//! - [`gpcrc`] - the general-purpose CRC accelerator
+//! - [`aes`] - `RADIOAES`, the on-chip AES engine
+//! - [`mvp`] - the on-chip matrix/vector processor
+//! - [`record`] - a record in RAM, written the same way by every instrument
 //!
 //! # Radio/Wireless Features
 //!
