@@ -1,4 +1,16 @@
-//! SPI Types and Configuration
+//! spi: the bus settings, the four modes and the failures of the SPI driver.
+//!
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Config`, `Mode`, `Polarity`, `Phase`, `BitOrder` and `Error`. The driver for each instance is in `mod.rs`; these are the same for all of them.
+//!
+//! ## What the types mean
+//!
+//! `Mode0` to `Mode3` are the usual CPOL/CPHA pairs, and `Mode::polarity` and `Mode::phase` split one into its two parts. `Config::default()` is `Mode0`, most significant bit first, 1 MHz; `Config::new` takes a mode and a frequency. `Error` is `Overrun`, `FrameError`, `InvalidConfig` and `Timeout`, where `Timeout` means a handshake did not finish within the driver's poll budget.
+//!
+//! ## What a caller may assume
+//!
+//! `Error` implements the `embedded-hal` SPI error trait, so generic code sees `Overrun` and `FrameFormat`; `InvalidConfig` and `Timeout` map to `Other`.
 
 /// SPI configuration
 #[derive(Debug, Clone, Copy)]

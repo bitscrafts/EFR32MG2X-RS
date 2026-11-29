@@ -1,7 +1,16 @@
-//! Timer and PWM Types
+//! timer: the timer and PWM settings and the failures of the TIMER driver.
 //!
-//! This module defines configuration types, modes, and error handling for
-//! the EFR32MG24 TIMER peripherals.
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Config`, `PwmMode`, `PwmChannel` and `Error`.
+//!
+//! ## What the types mean
+//!
+//! `Config::new(frequency)` is a plain timer and `with_pwm` adds a `PwmMode`, `EdgeAligned` or `CenterAligned`. `PwmChannel` is `Channel0` to `Channel2`, and `index` gives 0, 1 or 2. `Error` is `InvalidFrequency`, `InvalidDutyCycle`, `Locked` and `InvalidChannel`.
+//!
+//! ## What a caller may assume
+//!
+//! A configuration is a request; the driver is what rejects a frequency or a duty it cannot produce. Only three PWM channels are nameable, so a fourth cannot be asked for.
 
 /// Timer configuration
 #[derive(Debug, Clone, Copy)]

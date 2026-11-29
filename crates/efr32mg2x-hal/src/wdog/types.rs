@@ -1,6 +1,16 @@
-//! WDOG Type Definitions
+//! wdog: the watchdog period, its configuration, a register snapshot and its failures.
 //!
-//! This module defines types used by the WDOG (Watchdog Timer) module.
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Error`, `State`, `TimeoutPeriod` and `WdogConfig`. `State` exists because an example that must say what the block was doing when it refused a write has no other way to read the registers.
+//!
+//! ## What the types mean
+//!
+//! `TimeoutPeriod` has sixteen steps, `Cycles9` (0) to `Cycles256k` (15), and `timeout_ms` converts one to milliseconds on the assumption of a 1 kHz watchdog clock. `WdogConfig::default()` is `Cycles2k`, running in EM0 only, stopped in debug, and resetting on timeout. `Error` is `Locked`, `InvalidPeriod`, `AlreadyEnabled` and `SyncTimeout`; the last means a write never crossed into the watchdog's clock domain, which is not the same as a lock. `State::is_locked` reads bit 31 of `STATUS`.
+//!
+//! ## What a caller may assume
+//!
+//! The millisecond figures are only as good as the 1 kHz assumption, and the names are cycle counts, so `Cycles1k` is 1024 cycles. A configured watchdog is expected to be locked.
 
 /// WDOG Error Types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

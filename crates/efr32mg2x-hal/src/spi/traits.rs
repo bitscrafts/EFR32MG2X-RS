@@ -1,4 +1,16 @@
-//! embedded-hal v1.0 SPI trait implementations
+//! spi: `SpiBus` of `embedded-hal` 1.0 for the three SPI instances.
+//!
+//! ## What this file is for
+//!
+//! `ErrorType` and `SpiBus` for `Spi0`, `Spi1` and `Spi2`, each forwarding `read`, `write` and `transfer` to the driver's own method. `Spi0` sits on a USART and `Spi1` and `Spi2` on an EUSART, which is why `flush` differs and the three impls are written out and not shared.
+//!
+//! ## Why the error type is what it is
+//!
+//! All three use the driver's `Error`, so a generic caller handles one type. `flush` returns `Error::Timeout` when the shifter does not go idle within its budget, so a stuck bus is an error and not a hang.
+//!
+//! ## What the implementation does not do
+//!
+//! `flush` waits on `TXIDLE` for the EUSART and on `TXC` for the USART, never on `TXFL`, which reads 1 when the FIFO has room and so returns while bytes are still leaving. With nothing pending it returns at once, because `TXC` is clear after reset and a bare wait on it would hang a bus that never transferred. There is no chip-select handling: that belongs to an `SpiDevice` built on top.
 
 use super::{Error, Spi0, Spi1, Spi2};
 use embedded_hal::spi::{ErrorType, SpiBus};

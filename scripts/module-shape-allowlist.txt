@@ -7,12 +7,6 @@ crates/efr32mg2x-hal/src/emu/mod.rs
 crates/efr32mg2x-hal/src/extint/mod.rs
 crates/efr32mg2x-hal/src/mvp/mod.rs
 crates/efr32mg2x-hal/src/pin/mod.rs
-crates/efr32mg2x-hal/src/pin/types.rs
 crates/efr32mg2x-hal/src/record/mod.rs
 crates/efr32mg2x-hal/src/route/mod.rs
-crates/efr32mg2x-hal/src/rtc/types.rs
 crates/efr32mg2x-hal/src/sleep/mod.rs
-crates/efr32mg2x-hal/src/spi/traits.rs
-crates/efr32mg2x-hal/src/spi/types.rs
-crates/efr32mg2x-hal/src/timer/types.rs
-crates/efr32mg2x-hal/src/wdog/types.rs

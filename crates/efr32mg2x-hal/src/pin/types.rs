@@ -1,5 +1,16 @@
-//! The module's public types, moved out of `mod.rs` by the rule in `src/README.md`: four or more public
-//! structs or enums get their own page, and `mod.rs` stays the driver.
+//! pin: the pin, port and interrupt-channel types, and the refusal of a pin that does not exist.
+//!
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Port`, `Output`, `Input`, `EdgeWatch` and `PinError`. That is five public types, which the rule in `src/README.md` sends to their own page; the register-level story of `EdgeWatch` stays on its own doc comment, where it is read next to the type.
+//!
+//! ## What the types mean
+//!
+//! `Port` is `A` to `D`. `Output` carries an `active_low` flag so polarity is stated once and not rediscovered by each caller. `Input` has the internal pull-up on. `EdgeWatch` is one external-interrupt channel bound to the pin it watches. `PinError(u8)` is a pin index the port does not have.
+//!
+//! ## What a caller may assume
+//!
+//! A pin index is checked before it reaches a register: the registers hold four bits per pin, so an index outside `0..=15` would shift out of its field and rewrite a neighbouring channel, and `PinError` is the refusal. The fields are `pub(crate)`, so only this crate builds these values.
 
 use crate::pac;
 

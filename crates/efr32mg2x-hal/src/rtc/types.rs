@@ -1,6 +1,16 @@
-//! RTC Configuration Types
+//! rtc: the clock source, the counter unit and the failures of the real-time clock (SYSRTC0).
 //!
-//! This module defines types for configuring the Real-Time Clock (SYSRTC0).
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Error`, `ClockSource` and the `Seconds` alias. They are choices and a unit, with no register access.
+//!
+//! ## What the types mean
+//!
+//! `ClockSource` is `Lfxo` or `Lfrco`. `Seconds` is a plain `u32`, and the file says calendar handling belongs to the application. `Error` is `Overflow`, `Locked` and `Timeout`, and prints as `rtc: overflow`, `rtc: locked` and `rtc: timeout`.
+//!
+//! ## What a caller may assume
+//!
+//! Nothing here makes a time a date: a `Seconds` is a count and carries no epoch.
 
 /// RTC Error Types
 ///
