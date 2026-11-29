@@ -1,0 +1,90 @@
+<!--
+Module README template. Fill every REQUIRED section; the optional ones are for a module that needs them.
+
+The six REQUIRED headings are the ones 30 of the 31 modules already carried on 2026-11-29, so this standard was read out of
+the crate rather than imposed on it. `scripts/check-module-readme.py` verifies exactly one `#` title, and the six REQUIRED
+headings present, spelled the same, in this order. Extra sections belong after them.
+
+Keep the page under 120 lines: a module page that never ends is a module page nobody reads.
+-->
+
+# {{module}}
+
+<!-- One sentence, no preamble: the peripheral and the one thing it does. A caller who reads only this line should know
+     whether to keep reading. -->
+{{the peripheral and the one thing it does}}
+
+<!-- OPTIONAL. A single line of state, honest by construction. Delete it rather than let it go stale. -->
+> **State**: {{n}} measurement(s) on the part, {{m}} path(s) exercised only on the host, {{k}} not proven (listed below).
+
+## What it is
+
+<!-- REQUIRED. One paragraph, five sentences at most: the peripheral, what the driver owns, the shape of the API, and the
+     one decision a caller has to make. No history -- history belongs in the commit that made it. -->
+{{paragraph}}
+
+<!-- OPTIONAL, and worth it when the boundary is one people get wrong: what this module does not own. -->
+### What it does not own
+
+- {{the clock, the pin, the power state -- whichever of these belongs to a parent module}}
+
+## API at a glance
+
+<!-- REQUIRED. One row per public item a caller needs. `kind` is fn / type / trait / const. The third column says what it
+     does for the caller, not what it does to the register. -->
+| item | kind | what it does |
+|---|---|---|
+| `{{Type}}` | type | {{what a caller does with it}} |
+| `{{method}}` | fn | {{the effect a caller sees}} |
+
+## Registers it touches
+
+<!-- REQUIRED. Every register this driver writes, and the window each write goes through. The window column is the one
+     that matters: a write to a plain `IF` sets a flag, a write to `_CLR` clears it, and nine sites in this crate learned
+     that the hard way. Name the file that holds the write, so the claim can be checked. -->
+| register | window | why |
+|---|---|---|
+| `{{REG}}` | plain / `_SET` (+0x1000) / `_CLR` (+0x2000) | {{what the write does}} |
+
+<!-- OPTIONAL, and required in practice for anything with an interrupt: who arms it, who clears it, in what order. -->
+### Interrupts and flags
+
+- **arms**: {{which method sets `IEN`, and when}}
+- **clears**: {{which method clears `IF`, and the order it is cleared in}}
+- **vector**: {{which handler the application must install, if any}}
+
+## What was measured
+
+<!-- REQUIRED. One row per measurement, with the numbers the instrument printed, and where that instrument lives. A
+     measurement whose instrument is not in the tree is a claim, and this table is where claims are not allowed. -->
+| measurement | result | instrument |
+|---|---|---|
+| {{what was driven}} | {{the numbers, exactly as recorded}} | `examples/{{file}}.rs` |
+
+## What is not proven
+
+<!-- REQUIRED, and never empty unless the answer is genuinely "nothing". Name the path no instrument has exercised: the
+     refusal that cannot be made to happen on this bench, the second clock branch, the behaviour under RTIC. A module with
+     this section empty is a module that has not been looked at. -->
+- {{the path nobody has driven, and why}}
+
+## Failure modes
+
+<!-- OPTIONAL. What a caller must not do, and what the driver does when it happens anyway. This is where an `Err` variant
+     earns its keep: name it, and say whether a bench run has produced it. -->
+- {{misuse}} -> {{what happens: an error, a fault, silently wrong data}}
+
+## Using it
+
+<!-- REQUIRED. The shortest program that works, in a fenced rust block. It is compiled: `scripts/check-readme-snippet.sh`
+     builds it in the gate, so a snippet that drifts from the API fails the commit rather than the reader. -->
+```rust
+{{the shortest program that works}}
+```
+
+## See also
+
+<!-- OPTIONAL. Where the neighbouring facts live, so this page does not grow them itself. -->
+- {{sibling module}}: {{why it is relevant}}
+- {{docs path}}: {{what is documented there}}
+- {{example}}: {{what it demonstrates}}

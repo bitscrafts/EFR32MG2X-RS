@@ -10,7 +10,7 @@ This module provides a Hardware Abstraction Layer (HAL) for the EFR32MG24's
 Energy Management Unit (EMU), enabling efficient power management through
 energy mode transitions and voltage scaling.
 
-# Features
+## Features
 
 - **Energy Mode Transitions**: EM0 → EM1 → EM2 → EM3 → EM4
 - **Voltage Scaling**: 0.9V, 1.0V, 1.1V for power optimization
@@ -18,7 +18,7 @@ energy mode transitions and voltage scaling.
 - **EM4 IO Retention**: Preserve GPIO states through hibernate
 - **Thread-Safe**: Critical sections for RTOS environments
 
-# Current implementation (C3-EMU Stage 1)
+## Current implementation (C3-EMU Stage 1)
 
 - EM1 (sleep): `enter_em1`.
 - EM2 (deep sleep): `enter_em2` with an `Em2Config`, and `em2_entered` to read back where the part actually is.
@@ -27,7 +27,7 @@ energy mode transitions and voltage scaling.
 register work for them exists in the PAC; the sequence that returns from each without losing the debug session is
 what is missing, and until it is measured a method that claims it would be a claim.
 
-# Energy Modes
+## Energy Modes
 
 ```text
 ┌─────────────────────────────────────────────────────────┐
@@ -41,7 +41,7 @@ what is missing, and until it is measured a method that claims it would be a cla
 └─────────────────────────────────────────────────────────┘
 ```
 
-# Usage
+## Usage
 
 ```rust,no_run
 use efr32mg2x_hal::{emu::{Emu, Em2Config, VoltageScale}, pac};
@@ -62,7 +62,7 @@ debug_enable: false,  // Disable debug in production
 emu.enter_em2(config).expect("Failed to enter EM2");
 ```
 
-# Safety
+## Safety
 
 This module uses `unsafe` for direct hardware register access. All unsafe
 operations are documented with SAFETY comments.

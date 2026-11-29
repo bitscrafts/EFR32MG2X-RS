@@ -800,6 +800,23 @@ if [ -f scripts/gen-library-readme.py ]; then
   fi
 fi
 
+# Every module README has the same shape: one `#` title, and the six sections in order, spelled the same. The standard
+# was read out of 30 of the 31 READMEs; what was missing was the form, not the content -- fourteen files used `#` for
+# their section headings, so the same page rendered as six top-level titles in one module and six second-level in the next.
+if [ -f scripts/check-module-readme.py ]; then
+  if python3 scripts/check-module-readme.py --self-test >/tmp/gate-module-readme.log 2>&1; then
+    if python3 scripts/check-module-readme.py >>/tmp/gate-module-readme.log 2>&1; then
+      pass "$(tail -1 /tmp/gate-module-readme.log | sed 's/^PASS  //')"
+    else
+      fail "module READMEs that deviate from the template"
+      grep -E '^  FAIL' /tmp/gate-module-readme.log | head -6
+    fi
+  else
+    fail "check-module-readme self-test"
+    tail -3 /tmp/gate-module-readme.log
+  fi
+fi
+
 if [ -f scripts/check-crate-doc-modules.py ]; then
   if python3 scripts/check-crate-doc-modules.py >/tmp/gate-doc-modules.log 2>&1; then
     pass "$(tail -1 /tmp/gate-doc-modules.log | sed 's/^  PASS  //')"

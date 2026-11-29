@@ -11,7 +11,7 @@ controller works. This module adds the other way to end a transfer -- the contro
 descriptor's count runs out, the handler acknowledges the flag and records the channel, and the caller sleeps in
 `WFI` until the record appears. Between arming and completion the core executes no loop at all.
 
-# Three bits, and which one this item measures
+## Three bits, and which one this item measures
 
 A done interrupt reaches the core only if three things line up:
 
@@ -26,7 +26,7 @@ cleared. If the flag still latches and nothing wakes, the wake came from the gat
 finishing. If instead the deadline is what ends the wait, the wait cannot be completed by polling either --
 it has no poll path.
 
-# Who installs the handler
+## Who installs the handler
 
 This HAL does not define `LDMA_IRQHandler`, for the same reason it does not define the two GPIO vectors
 ([`crate::extint`]): a library that takes a vector from every application is a library the application cannot

@@ -9,7 +9,7 @@ Real-Time Clock (SYSRTC0) Module
 This module provides a Hardware Abstraction Layer (HAL) for the EFR32MG24's
 System Real-Time Clock (SYSRTC0), a 32-bit counter for timekeeping and alarms.
 
-# Features
+## Features
 
 - **32-bit Counter**: Up to 136 years at 32.768 kHz
 - **Low Power**: Runs in EM0-EM3 energy modes
@@ -17,7 +17,7 @@ System Real-Time Clock (SYSRTC0), a 32-bit counter for timekeeping and alarms.
 - **LFXO/LFRCO Clock**: High-accuracy crystal or RC oscillator
 - **Simple API**: Counter-based timekeeping (not full calendar)
 
-# Current Implementation (C4-RTC Stage 1)
+## Current Implementation (C4-RTC Stage 1)
 
 - ✅ Counter read/write
 - ✅ Single compare match (alarm)
@@ -25,14 +25,14 @@ System Real-Time Clock (SYSRTC0), a 32-bit counter for timekeeping and alarms.
 - ✅ LFXO clock source
 - ✅ Helper functions (counter ↔ seconds)
 
-# Not Implemented (Future)
+## Not Implemented (Future)
 
 - ⏳ Full calendar mode (date/time structures)
 - ⏳ Multiple alarms (CMP1)
 - ⏳ Capture mode
 - ⏳ Output actions
 
-# Usage
+## Usage
 
 ```rust,no_run
 use efr32mg2x_hal::{rtc::Rtc, pac};
@@ -58,7 +58,7 @@ while !rtc.alarm_flag() {
 rtc.clear_alarm_flag();
 ```
 
-# Clock Source
+## Clock Source
 
 The RTC requires a low-frequency clock (LFCLK) to be configured in the CMU.
 Typically this is LFXO (32.768 kHz crystal) for accuracy.

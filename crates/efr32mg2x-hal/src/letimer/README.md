@@ -10,7 +10,7 @@ Every other timer in this crate needs the bus clock, which means the core is awa
 from the low-frequency domain and keeps counting in EM2 and EM3, so it is the thing a low-power design wakes on: a
 compare match every second, every minute, or once an hour, with the core asleep in between.
 
-# What this driver encodes, and why
+## What this driver encodes, and why
 
 Eight facts were measured on the part (2026-11-26, records in `../../../../docs/../../../../docs/04-reference/LETIMER-TOP-2026-11-26.md` and
 `../../../../docs/../../../../docs/04-reference/LETIMER-COMPARE-2026-11-26.md`) and each one is a line of the code below:
@@ -38,7 +38,7 @@ to see a clear takes it after the wrap.
 had been written as 1000 and settled; the same register read once the counter was running returned 1000 every
 time. That is why the compare validation uses [`Letimer::programmed_top`] and the register is reported separately.
 
-# What is deliberately absent
+## What is deliberately absent
 
 The prescaler stays at its reset value (divide by one) and only the free-running count and the two compare channels
 are exposed. Repetition (`REP0`/`REP1`), the PWM outputs and the PRS trigger are in the PAC and are not driven here

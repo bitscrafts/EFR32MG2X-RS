@@ -8,7 +8,7 @@ Delay implementation using SysTick
 
 This module provides blocking delay functions using the ARM Cortex-M SysTick timer.
 
-# Examples
+## Examples
 
 ```no_run
 use efr32mg2x_hal::{clock::Clocks, delay::Delay, pac};

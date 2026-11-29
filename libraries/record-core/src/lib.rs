@@ -32,7 +32,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-#[path = "../../../crates/efr32mg2x-hal/src/record.rs"]
+#[path = "../../../crates/efr32mg2x-hal/src/record/mod.rs"]
 mod record;
 
 pub use record::Record;

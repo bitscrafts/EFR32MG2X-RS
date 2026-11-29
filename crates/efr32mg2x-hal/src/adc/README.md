@@ -9,7 +9,7 @@ Analog-to-Digital Converter (IADC) Driver
 This module provides ADC functionality using the IADC0 peripheral
 for the EFR32MG24 microcontroller.
 
-# Hardware Registers
+## Hardware Registers
 
 - **EN**: Enable register
 - **CTRL**: Control register
@@ -20,7 +20,7 @@ for the EFR32MG24 microcontroller.
 - **SINGLEFIFODATA**: Single conversion result
 - **IF/IEN**: Interrupt flags and enable
 
-# Features
+## Features
 
 - Single-shot ADC conversion
 - Configurable resolution (12-bit)
@@ -28,7 +28,7 @@ for the EFR32MG24 microcontroller.
 - Timeout-protected conversion
 - Critical section protection for RTOS safety
 
-# Example
+## Example
 
 ```no_run
 use efr32mg2x_hal::{

@@ -6,7 +6,7 @@
 
 `ACMP0`: the analogue comparator, used here as a ladder that measures a voltage instead of a pin that compares one.
 
-# What this driver encodes, and which line of it was paid for with a fault
+## What this driver encodes, and which line of it was paid for with a fault
 
 1. **The bus gate is `CMU_CLKEN1.ACMP0`, not `CLKEN0`.** Unlike `IADC0`, `LDMA` or `TIMER0`, the comparator's gate
 lives in the second bank. With the gate clear the block does not answer at all: the first register read faults
@@ -27,7 +27,7 @@ not have to trust the driver's own mental arithmetic.
 a disabled comparator is not "a comparator that says low", and an instrument that never checks
 [`Acmp0::is_ready`] cannot tell a measurement from a configured default.
 
-# What this driver does not do
+## What this driver does not do
 
 The interrupt path (`IF`/`IEN`, rise/fall), the capacitive-sense resistor bank, hibernate mode, the GPIO output
 route, `ACMP1`, and any input on a pin are not exposed: no instrument for them exists in this crate, and a driver

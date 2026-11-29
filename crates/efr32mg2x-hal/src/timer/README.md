@@ -9,7 +9,7 @@ Timer and PWM Driver
 This module provides Timer and PWM functionality using TIMER0-4 peripherals
 for the EFR32MG24 microcontroller.
 
-# Hardware Registers
+## Hardware Registers
 
 - **EN**: Enable register
 - **CTRL**: Control register (mode, counting direction)
@@ -21,7 +21,7 @@ for the EFR32MG24 microcontroller.
 - **CC0/CC1/CC2_CTRL**: Channel control registers
 - **STATUS**: Status flags
 
-# Features
+## Features
 
 - 5 Timer instances (Timer0-4)
 - Each timer has 3 PWM channels
@@ -30,7 +30,7 @@ for the EFR32MG24 microcontroller.
 - 16-bit or 32-bit resolution
 - Hardware register access
 
-# Example
+## Example
 
 ```no_run
 use efr32mg2x_hal::{

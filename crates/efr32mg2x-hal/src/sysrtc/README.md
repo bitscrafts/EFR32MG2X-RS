@@ -9,7 +9,7 @@ A tick timer over SYSRTC.
 A HAL service, not a vendor glue layer: one peripheral, three protocols (Bluetooth, Zigbee, Thread), one
 driver. The vendor stack's entry point is a thin adapter over this.
 
-# The two offsets that cost forty flash cycles
+## The two offsets that cost forty flash cycles
 
 Measured 2026-11-13 with the vendor headers themselves (`offsetof` against efr32mg24_cmu.h and
 efr32mg24_sysrtc.h), because both were wrong in the code paths this module first used:
@@ -28,7 +28,7 @@ cannot accept a synchronised write, and `CMD = START` came back as `CFSR = PRECI
 Both are reached here through raw pointers with the address written next to the write, because the PAC
 cannot be trusted for these two registers and a comment is cheaper than another forty cycles.
 
-# Order
+## Order
 
 The vendor's (`sl_hal_sysrtc_init` + `sleeptimer_hal_init_timer`, Gecko SDK v4.4.5):
 bus clocks, clock select, wait, `CFG`, group config, interrupts off and cleared, `EN_SET`, `CMD = START`.

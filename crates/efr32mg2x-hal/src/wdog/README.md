@@ -10,7 +10,7 @@ This module provides a Hardware Abstraction Layer (HAL) for the EFR32MG24's
 Watchdog Timer peripheral, which monitors system operation and resets the device
 if software fails to periodically "feed" (clear) the watchdog.
 
-# Features
+## Features
 
 - **Configurable Timeout**: 16 timeout periods from 9ms to 4.3 minutes
 - **Energy Mode Support**: Can run in EM0-EM3 (configurable)
@@ -18,7 +18,7 @@ if software fails to periodically "feed" (clear) the watchdog.
 - **Debug Mode**: Can be frozen during debugging (development-friendly)
 - **Warning Mode**: Can generate interrupts without reset (for testing)
 
-# Current Implementation (C5-WDOG Stage 1)
+## Current Implementation (C5-WDOG Stage 1)
 
 - ✅ Watchdog enable with configuration
 - ✅ Feed (clear) operation
@@ -28,13 +28,13 @@ if software fails to periodically "feed" (clear) the watchdog.
 - ✅ Debug mode control
 - ✅ Status queries (enabled, locked)
 
-# Not Implemented (Future)
+## Not Implemented (Future)
 
 - ⏳ Interrupt handling
 - ⏳ PRS (Peripheral Reflex System) integration
 - ⏳ Window mode (minimum feed interval)
 
-# Usage
+## Usage
 
 ```rust,no_run
 use efr32mg2x_hal::{wdog::{Wdog, WdogConfig, TimeoutPeriod}, pac};
@@ -60,7 +60,7 @@ wdog.feed();
 }
 ```
 
-# Safety Considerations
+## Safety Considerations
 
 **Critical for Production**:
 - Once locked, watchdog configuration CANNOT be changed without reset

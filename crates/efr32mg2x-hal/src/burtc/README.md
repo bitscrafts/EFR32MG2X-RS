@@ -11,7 +11,7 @@ domain, runs from the low-frequency branch, and is the counter a product reads a
 the part was asleep. It is a separate block with its own clock mux (`CMU_EM4GRPACLKCTRL`), its own bus gate
 (`CMU_CLKEN0.BURTC`) and its own enable/start sequence -- a driver copied from `sysrtc` compiles and counts nothing.
 
-# What this driver encodes
+## What this driver encodes
 
 The sequence is the one measured on the part, and each step is a line of [`Burtc::new`]:
 
@@ -32,7 +32,7 @@ fault at `BURTC_NS + 0x08` (`CFSR=0x8200`, `BFAR=0x50064008`). `new` and [`Burtc
 6. **`COMPTOP` is left clear**, so the top is the whole 32-bit counter and nothing wraps early. The compare channel
 is not driven here: there is no instrument for its interrupt in this crate, and a driver without one is a claim.
 
-# What this driver does not do
+## What this driver does not do
 
 EM4 entry and the retention of the counter across it belong to `emu`; the counter is only read here. The overflow
 interrupt is not exposed for the same reason the compare channel is not.

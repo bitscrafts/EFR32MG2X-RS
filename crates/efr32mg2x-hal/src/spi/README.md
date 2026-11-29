@@ -9,7 +9,7 @@ SPI Master Mode Driver
 This module provides SPI (Serial Peripheral Interface) master mode functionality using
 USART peripherals in SPI mode for the EFR32MG24 microcontroller.
 
-# Hardware Registers
+## Hardware Registers
 
 - **EN**: Enable register
 - **CTRL**: Control register (sync mode enable, master/slave)
@@ -20,7 +20,7 @@ USART peripherals in SPI mode for the EFR32MG24 microcontroller.
 - **TXDATA**: Transmit data register
 - **RXDATA**: Receive data register
 
-# Features
+## Features
 
 - SPI master mode using USART peripherals
 - Configurable clock frequency
@@ -29,7 +29,7 @@ USART peripherals in SPI mode for the EFR32MG24 microcontroller.
 - Blocking transfer operations
 - embedded-hal v1.0 SPI traits
 
-# Example
+## Example
 
 ```no_run
 use efr32mg2x_hal::{
