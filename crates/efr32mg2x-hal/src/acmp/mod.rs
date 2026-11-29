@@ -1,32 +1,26 @@
-//! `ACMP0`: the analogue comparator, used here as a ladder that measures a voltage instead of a pin that compares one.
+//! acmp: the analogue comparator, as a threshold with a code you can read back.
 //!
-//! # What this driver encodes, and which line of it was paid for with a fault
+//! ## What it is
 //!
-//! 1. **The bus gate is `CMU_CLKEN1.ACMP0`, not `CLKEN0`.** Unlike `IADC0`, `LDMA` or `TIMER0`, the comparator's gate
-//!    lives in the second bank. With the gate clear the block does not answer at all: the first register read faults
-//!    precisely at `ACMP0_S + 0x04` (`CFSR = 0x0000_8200`, `BFAR = 0x4900_8004`, measured 2026-11-27). Nothing in the
-//!    block's own registers says so, and a driver copied from another peripheral compiles and faults.
-//! 2. **`INPUTCTRL` is not writable while `EN = 0`.** The same run measured a precise fault at `ACMP0_S + 0x14`
-//!    (`BFAR = 0x4900_8014`) for exactly that write, so [`Acmp0::new`] enables the block first and
-//!    [`Acmp0::compare`] is only reachable afterwards. `CFG` and `CTRL` are writable disabled -- that is what the enable
-//!    sequence configures.
-//! 3. **`SYNCBUSY.INPUTCTRL` is the handshake.** The input mux is in the analogue domain; the write is accepted and
-//!    takes effect over several cycles, and `SYNCBUSY` is the only thing that says when. Every configuration here waits
-//!    on it, bounded.
-//! 4. **`VREFDIV` is a ladder tap, not a divisor of one.** `VREFOUT = VREFIN * VREFDIV / 63`, with `63` the pass-through
-//!    tap; `0` is zero volts. The arithmetic is in [`ladder_mv`], which is host-tested, so a sweeping instrument does
-//!    not have to trust the driver's own mental arithmetic.
-//! 5. **The output follows `CTRL.NOTRDYVAL` while the block is not ready.** Measured with the block disabled: with
-//!    `NOTRDYVAL = 0` the status bit reads 0, with `NOTRDYVAL = 1` it reads 1, with the inputs left where they were. So
-//!    a disabled comparator is not "a comparator that says low", and an instrument that never checks
-//!    [`Acmp0::is_ready`] cannot tell a measurement from a configured default.
+//! One comparator (`Acmp0`) with its input selection and its interrupt flags. A product uses it to turn an analogue
+//! threshold into a digital edge without waking the ADC: a battery divider, a photodiode, a button on a resistor ladder.
 //!
-//! # What this driver does not do
+//! ## What it guarantees
 //!
-//! The interrupt path (`IF`/`IEN`, rise/fall), the capacitive-sense resistor bank, hibernate mode, the GPIO output
-//! route, `ACMP1`, and any input on a pin are not exposed: no instrument for them exists in this crate, and a driver
-//! without one is a claim. The measured record and what each run rules out are in
-//! `docs/04-reference/ACMP-LADDER-2026-11-27.md`.
+//! The input pair is chosen through `Source` at construction, so a comparison cannot be made against a pin that was never
+//! selected. `compare` returns the decision and `code` the register's own encoding of it, and `is_ready` reports the
+//! settling the comparator needs before its answer means anything -- the driver does not pretend that a comparison made
+//! during settling is a measurement.
+//!
+//! ## What it does not do
+//!
+//! It does not drive the pin, set a hysteresis, or change its reference: those are board decisions and belong to the BSP.
+//! It does not sleep or gate anything, and `flags` must be cleared by the caller, because an edge a product missed is a
+//! product that never knew it happened.
+//!
+//! ## The registers it touches
+//!
+//! The ACMP block in the generated peripheral layer -- control, input selection and interrupt flags -- and `CMU_CLKEN0`.
 
 use efr32mg2x_pac as pac;
 

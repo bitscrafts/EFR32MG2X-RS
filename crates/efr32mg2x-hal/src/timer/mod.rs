@@ -1,57 +1,26 @@
-//! Timer and PWM Driver
+//! timer: the general-purpose TIMER, and the PWM it carries when a product needs one.
 //!
-//! This module provides Timer and PWM functionality using TIMER0-4 peripherals
-//! for the EFR32MG24 microcontroller.
+//! ## What it is
 //!
-//! # Hardware Registers
+//! A counter with a configurable period, one compare per channel, and -- when the channels are driven together -- a PWM
+//! output. It is the peripheral behind a beep, a dimmed backlight and a periodic tick, and `Config`, `PwmMode` and
+//! `PwmChannel` are the vocabulary a caller uses to ask for one of those three.
 //!
-//! - **EN**: Enable register
-//! - **CTRL**: Control register (mode, counting direction)
-//! - **CFG**: Configuration register
-//! - **CMD**: Command register (start, stop)
-//! - **CNT**: Counter value
-//! - **TOP**: Top value (period for PWM)
-//! - **CC0/CC1/CC2_OC**: Output Compare registers (duty cycle)
-//! - **CC0/CC1/CC2_CTRL**: Channel control registers
-//! - **STATUS**: Status flags
+//! ## What it guarantees
 //!
-//! # Features
+//! The compare value is written against the period the driver programmed, so a duty cycle cannot exceed the top it is a
+//! fraction of. `PwmMode` decides whether the channels move together or independently, and the mode is set before the
+//! counter is started, not after: a mode change under a running counter is the classic source of a glitch on the pin.
 //!
-//! - 5 Timer instances (Timer0-4)
-//! - Each timer has 3 PWM channels
-//! - Edge-aligned and center-aligned PWM modes
-//! - Configurable frequency and duty cycle
-//! - 16-bit or 32-bit resolution
-//! - Hardware register access
+//! ## What it does not do
 //!
-//! # Example
+//! It does not route its own output to a pin -- the pad belongs to the BSP -- and it does not pick a clock for you: the
+//! frequency a product asks for is turned into ticks against the clock it was given. It does not stop the counter when the
+//! compare is reached, and it does not report a missed compare as an error.
 //!
-//! ```no_run
-//! use efr32mg2x_hal::{
-//!     clock::{Clocks, ClockConfig, HfxoConfig},
-//!     timer::{Timer0, Config, PwmMode, PwmChannel},
-//!     pac,
-//! };
+//! ## The registers it touches
 //!
-//! let dp = pac::Peripherals::take().unwrap();
-//!
-//! // Configure clocks
-//! let clocks = Clocks::new(dp.cmu_s, ClockConfig {
-//!     hfxo: None,
-//!     lfxo: None,
-//! }).freeze();
-//!
-//! // Create Timer0 with PWM at 10 kHz
-//! let mut timer = Timer0::new(
-//!     dp.timer0_s,
-//!     Config::new(10_000).with_pwm(PwmMode::EdgeAligned),
-//!     &clocks
-//! );
-//!
-//! // Set 50% duty cycle on channel 0
-//! timer.set_duty_cycle(PwmChannel::Channel0, 50).unwrap();
-//! timer.enable_channel(PwmChannel::Channel0);
-//! ```
+//! The TIMER block in the generated peripheral layer -- control, top, compare and status -- plus `CMU_CLKEN0`.
 
 mod traits;
 mod types;

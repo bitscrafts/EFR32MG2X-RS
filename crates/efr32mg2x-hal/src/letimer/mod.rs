@@ -1,42 +1,27 @@
-//! `LETIMER0`: the timer that keeps counting while the core is asleep.
+//! letimer: the low-energy timer, which keeps counting where the core cannot.
 //!
-//! Every other timer in this crate needs the bus clock, which means the core is awake or the count stops. `LETIMER0` runs
-//! from the low-frequency domain and keeps counting in EM2 and EM3, so it is the thing a low-power design wakes on: a
-//! compare match every second, every minute, or once an hour, with the core asleep in between.
+//! ## What it is
 //!
-//! # What this driver encodes, and why
+//! A timer clocked from the low-frequency domain, able to run through the low-power modes a product spends most of its
+//! life in. `Letimer` owns the block, `Channel` names a compare, and `clock_readback` says which clock the part actually
+//! selected rather than which one was asked for.
 //!
-//! Eight facts were measured on the part (2026-11-26, records in `docs/04-reference/LETIMER-TOP-2026-11-26.md` and
-//! `docs/04-reference/LETIMER-COMPARE-2026-11-26.md`) and each one is a line of the code below:
+//! ## What it guarantees
 //!
-//! 1. **`EN` is the gate.** `CLKEN0` alone leaves the module answering on the bus and never counting.
-//! 2. **`CTRL.CNTTOPEN` is the switch that makes `TOP` mean anything.** At its reset value the top is the whole 24-bit
-//!    counter (`0xFFFFFF`, not the 65535 the manual's bit table claims) and `TOP` is ignored; set, the period is
-//!    `TOP`+1 ticks and `TOP` is the top. This driver sets it, always, before returning.
-//! 3. **The counter is 24 bits.** It is exposed here as [`Letimer::counter`] returning `u32`; the `u16` this crate used
-//!    before truncated it and made a real top of `0xFFFFFF` look like a top of 65535 -- the whole defect that hid the
-//!    switch in the first place.
-//! 4. **A compare at or above `TOP` never fires.** Both `set_top` and `set_compare` refuse that combination instead of
-//!    programming a flag that cannot be reached.
-//! 5. **`SYNCBUSY` is never polled.** Reading it on this peripheral stalls the bus -- measured three times, with the
-//!    branch on LFXO, on LFRCO, and before a branch was selected at all. The registers still cross into the low-frequency
-//!    domain, so the caller settles with its own clock: [`SETTLE_US`] is how long that takes.
-//! 6. **Writing to `IF` sets a flag; clearing goes through `IF + 0x2000`.** A write of `COMP0|COMP1|UF` to `IF` left
-//!    `0x7` behind, and the run's flags never cleared until the write went to the alias. [`Letimer::clear_compares`] and
-//!    [`Letimer::clear_flags`] use the alias.
-//! 7. **The counter counts down, so `COMP1` fires after `COMP0`** when its value is lower. Measured: `COMP0` = 500 fired
-//!    501 ticks after the reload and `COMP1` = 250 fired 250 ticks after that. And a compare flag set while the counter
-//!    is still below the compare value cannot be cleared -- it is the comparison, not a latch -- so a caller that wants
-//!    to see a clear takes it after the wrap.
-//! 8. **`TOP` read back is not trustworthy while the timer is stopped.** Two of four runs returned `0` for a `TOP` that
-//!    had been written as 1000 and settled; the same register read once the counter was running returned 1000 every
-//!    time. That is why the compare validation uses [`Letimer::programmed_top`] and the register is reported separately.
+//! `set_top` fixes the period before `set_compare` is meaningful, `programmed_top` reads back what the hardware holds, and
+//! `compare_fired` reports the flag rather than assuming the interrupt ran. `sync_timeouts` and the readbacks exist because
+//! this block crosses clock domains: the driver does not block for ever on a register that may never settle.
 //!
-//! # What is deliberately absent
+//! ## What it does not do
 //!
-//! The prescaler stays at its reset value (divide by one) and only the free-running count and the two compare channels
-//! are exposed. Repetition (`REP0`/`REP1`), the PWM outputs and the PRS trigger are in the PAC and are not driven here
-//! yet: none of them has an instrument in this crate, and a driver written without one is a claim.
+//! It does not poll `SYNCBUSY` unbounded -- that read never returned with LFXO or LFRCO selected, measured three times, and
+//! is recorded in the `sysrtc` header as the failure it was. It does not own `PRS`: a product that wants the compare to
+//! trigger another peripheral connects it through `prs`.
+//!
+//! ## The registers it touches
+//!
+//! The LETIMER block in the generated peripheral layer -- control, top, compare and interrupt flags -- and the CMU clock
+//! selection for its domain.
 
 use efr32mg2x_pac as pac;
 

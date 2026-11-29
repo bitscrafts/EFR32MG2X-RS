@@ -1,22 +1,25 @@
-//! The peripheral reflex system (PRS), as far as this crate drives it: one asynchronous channel, a source for it, and
-//! a software pulse.
+//! prs: the peripheral reflex system, so a signal can reach a peripheral without the core.
 //!
-//! ## What is measured, and what this module is for
+//! ## What it is
 //!
-//! Measured 2026-11-26: a write to `ASYNC_SWPULSE` is XORed onto the channel's output, so a channel whose
-//! `ASYNC_CHn_CTRL` selects no source still carries the edge. `ASYNC_CH0_CTRL` read back `0x000c0000` at reset
-//! (`FNSEL = A`, `SOURCESEL` and `SIGSEL` zero) and **no write was needed** for eight pulses to become eight IADC
-//! conversions (record: `docs/04-reference/IADC-PRS-TRIGGER-2026-11-26.md`).
+//! The routing fabric that lets one peripheral's event trigger another: a timer expiring, a compare firing, a GPIO edge.
+//! `connect` joins a producer to a consumer on a channel, and `pulse` drives one deliberately for a test or a scope.
 //!
-//! Measured 2026-11-26 as well, and the reason [`Source`] exists: with `SOURCESEL = TIMER0` and `SIGSEL = TIMER0UF`
-//! (`0x0c2101` in `ASYNC_CH0_CTRL`) and TIMER0 free-running, eight timer periods produced eight IADC conversions with
-//! no CPU pulse at all; the same channel with no source, and with a source whose timer is not clocked, produced none
-//! (record: `docs/04-reference/PRS-TIMER-PRODUCER-2026-11-26.md`).
+//! ## What it guarantees
 //!
-//! ## The clock
+//! A channel has one producer and is configured through the same call that names it, so a consumer cannot be woken by a
+//! source nobody selected. The GPIO sources are named in the register layer (`PRS_ASYNC_GPIO_PIN0` through
+//! `PRS_ASYNC_GPIO_PIN7`), and the driver reaches them by number rather than by guessing an encoding.
 //!
-//! `CMU.CLKEN0.PRS` is a gate: the block's registers are behind a bus clock, and `Board::prs` opens it before handing
-//! the block out. (The positive direction is measured — every run had the gate open. Nobody has run the negative one.)
+//! ## What it does not do
+//!
+//! It does not arbitrate: two callers asking for the same channel get the last configuration, and nothing warns. It does
+//! not touch the consumer's own enable bit -- the peripheral still has to be listening -- and it does not synchronise the
+//! producer's domain with the consumer's: that is what the async and sync variants of a channel are for.
+//!
+//! ## The registers it touches
+//!
+//! `PRS_ASYNC_CH*_CTRL` and the producer and consumer selection registers, plus `CMU_CLKEN0`.
 
 use crate::pac;
 

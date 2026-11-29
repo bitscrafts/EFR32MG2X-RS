@@ -1,25 +1,26 @@
-//! The cycle counter, as a time base that cannot lie — and that says so when it cannot count.
+//! dwt: the cycle counter, for the measurements a duration cannot make.
 //!
-//! Every timing defect in this project was a *declared* interval that nobody measured: a loop that said 400 Hz and ran
-//! at 158, an `asm::delay(1_000_000)` that was not a million cycles, a millisecond counter built by dividing
-//! microseconds by 1000 and losing the remainder. The DWT cycle counter is the antidote: it counts CPU cycles, so the
-//! interval between two samples can be *measured* rather than assumed.
+//! ## What it is
 //!
-//! ## The counter only runs while a debug session is attached
+//! The Data Watchpoint and Trace cycle counter of the Cortex-M33, exposed as `cycles` and `since`, with
+//! `cycles_to_us` to turn a count into a duration at a known core frequency. It is the instrument behind every number in
+//! this repository that says how long a call takes.
 //!
-//! Measured 2026-11-24, twice, with the host's clock as the referee: with the probe detached, two readings 10.8 s apart
-//! returned the same value while the SYSRTC advanced 346 091 ticks; under `probe-rs run` the same firmware gave a
-//! DWT/SYSRTC ratio of 578.4 against the 579.8 that 19 MHz / 32.768 kHz predicts. `DEMCR.TRCENA` and `CYCCNTENA` read
-//! back set while the counter stands still: the writes land, and the counter is simply not clocked once the debug
-//! domain powers down. Record: `docs/04-reference/DWT-NEEDS-A-DEBUG-SESSION.md`.
+//! ## What it guarantees
 //!
-//! That makes a bare reading a trap — it returns a frozen number, which reads as "the interval was zero" and looks like
-//! a very fast loop. So the entry point is [`start`], which **proves the counter moves** before handing anything back,
-//! and returns [`DwtError::NotRunning`] when it does not. A program that has to measure itself without a probe should
-//! use SysTick or a peripheral counter instead; this module is an instrument, not a time source.
+//! A count is a count: `since` subtracts two readings and returns the difference, and `cycles_to_us` does the division
+//! against the frequency it was given, so a wrong answer traces to a wrong frequency rather than to the conversion.
 //!
-//! Only the board knows when this is safe: enabling the counter costs one write and nothing else in this crate touches
-//! DWT.
+//! ## What it does not do
+//!
+//! It does not enable itself, and it does not pretend to be portable across a sleep: the counter keeps counting in the
+//! low-power modes this part allows, but a product that stops the core clock must not read a duration across the gap as
+//! if the core had been running. It measures; it does not decide.
+//!
+//! ## The registers it touches
+//!
+//! The core's `DWT` block, through the generated access layer -- control, cycle count and the comparator registers it
+//! leaves alone.
 
 use cortex_m::peripheral::DWT;
 

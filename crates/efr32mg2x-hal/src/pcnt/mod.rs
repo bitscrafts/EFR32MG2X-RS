@@ -1,43 +1,27 @@
-//! `PCNT0`: pulses counted by a peripheral, with the core doing nothing per event.
+//! pcnt: the pulse counter, which counts edges in hardware while the core does something else.
 //!
-//! ## Why this module exists
+//! ## What it is
 //!
-//! The PRS producer measured on 2026-11-26 carries a pad's level, and an IADC converts once per rising edge of it
-//! (`docs/04-reference/PRS-GPIO-PRODUCER-2026-11-26.md`). That proves the signal reaches a consumer; it does not prove
-//! anything **counts** it, and the converter is a poor counter: each conversion costs a FIFO slot, a pop and a
-//! microsecond of settling. `PCNT0` is the block built for it — a pulse counter whose S0IN is one of the PRS consumers
-//! (`CONSUMER_PCNT0_S0IN`), so the same edge that converted a sample also increments a register.
+//! A counter driven by external edges -- or by a PRS producer -- with a top value, an overflow flag and the option to
+//! count single or double edges. A flow meter, a rotary encoder and a tachometer are the same problem, and this is the
+//! peripheral that solves it without an interrupt per pulse.
 //!
-//! ## What was measured, and what follows from it
+//! ## What it guarantees
 //!
-//! - **The PRS path counts.** Eight pull moves of a pad (four rising edges) gave four, an odd number of moves split
-//!   between the two polarities gave the split exactly, and the four controls gave zero
-//!   (`docs/04-reference/PCNT-GPIO-2026-11-26.md`).
-//! - **The ceiling is a pulse-width limit, not a bandwidth.** `EM23GRPACLK` has only LFRCO, LFXO and ULFRCO in this
-//!   part, so the sampler cannot be moved faster than 32.768 kHz: a pulse narrower than 30.5 us is seen with probability
-//!   `width / 30.5 us` and usually not at all. A timer's overflow event is one clock wide (53 ns at 19 MHz) and gave
-//!   **zero** counts at 1 kHz, where 13 edges were produced -- measured twice, with two producers
-//!   (`docs/04-reference/PCNT-CEILING-2026-11-26.md`).
-//! - **The GPIO producer is the pad's input.** A pad the timer drives as an output is not on the path: driving PA0 at
-//!   50 % duty and reading `GpioPin(0)` back gave zero at every rate from 1 kHz to 25 kHz, with a high time seventeen
-//!   sampling periods long. A producer has to be a signal presented *to* the pin.
-//! - **It is sampled, so it has a ceiling.** `CFG.MODE = OVSSINGLE` samples S0IN with the `EM23GRPACLK` branch, which
-//!   this board runs at 32.768 kHz. The ladder in the example finds the rate at which edges start being lost.
-//! - **`CFG` is write-protected while `EN` is set**: writing it there raises a precise bus error at `PCNT0 + 0x0C`
-//!   (`CFSR = 0x00008200`, `BFAR = 0x5903_000C`) and halts the core. Every configuration write below therefore happens
-//!   with `EN` low, and the module waits for `EN.DISABLING` to clear both before and after.
-//! - **`CMD` is synchronised and needs the wait too**: a second command inside one synchroniser period faults at
-//!   `PCNT0 + 0x14`. `SYNCBUSY.CMD` is the handshake.
-//! - **`CFG.MODE = EXTCLKSINGLE` with `CLKSEL = 1` does not count S0IN**: it counts the `EM23GRPACLK` branch itself
-//!   (measured: 88 and 139 counts in windows sized at 2.6 and 4 ms, both ≈ 33 kHz, whatever the pad did). The
-//!   external-clock mode needs the dedicated `PCNT_S0` pin as the block's clock (`CLKSEL = 2`), and pointing that at a
-//!   routed GPIO left the block with no clock at all: `EN.DISABLING` stayed set and the next `CFG` write faulted. That
-//!   path is not offered here, because this crate only ships what the board demonstrated.
-//! - **There is no capture command.** The plan for this item said `CNT` is read through `CMD.CAPTURE`; `CMD` has reset,
-//!   load, start and stop bits only and `CNT` has no writer. A running read returned the same value as the read after
-//!   `CMD.STOPCNT`, so the read is live.
-//! - **`TOP` resets to `0x00FF`, not `0xFFFF`**: a counter left at reset wraps after 255 events, which on a fast
-//!   producer looks like a counter that cannot keep up. [`Pcnt::set_top`] is called before any count is believed.
+//! `set_top` fixes the modulus before the counter runs, so `overflowed` means something. `count` reads the value and
+//! `count_edges` folds a number of them in arithmetic the driver owns, `running` reports the state rather than assuming
+//! it, and `sync_timeouts` exposes the bounded waits so that a counter that does not settle is visible instead of hanging.
+//!
+//! ## What it does not do
+//!
+//! It does not debounce a mechanical contact: a bouncing switch is a hundred edges and this counts them all. It does not
+//! own the pin -- the edge source is configured by whoever set the pad up -- and it does not stop counting when the top
+//! is reached, it overflows and says so.
+//!
+//! ## The registers it touches
+//!
+//! The PCNT block (`PCNT_S0`, its control and status) and the PRS consumer registers when an internal producer drives it,
+//! plus `CMU_CLKEN0`.
 
 static SYNC_TIMEOUTS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 

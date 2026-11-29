@@ -1,31 +1,26 @@
-//! The general-purpose CRC accelerator, driven so that its answer can be compared with an independent one.
+//! gpcrc: the general-purpose CRC, used where a checksum has to be the same on both ends.
 //!
-//! ## What this is for
+//! ## What it is
 //!
-//! A CRC is the cheapest way for firmware to notice that an image, a configuration blob or an over-the-air frame arrived
-//! corrupted, and this device has an accelerator for it: `GPCRC`.
+//! A running CRC over bytes, with the polynomial and the seed chosen by the caller. It is what makes a record on flash
+//! verifiable after a power cut, and what lets a receiver decide that a frame arrived intact.
 //!
-//! ## Which CRC-32 this actually is — measured, not read
+//! ## What it guarantees
 //!
-//! The reference manual describes the accelerator as MSB-first with polynomial `0x04C11DB7`, and this module's first draft
-//! said so. The part disagreed: `hal_gpcrc` read `0x340BC6D9` for `b"123456789"` with seed `0xFFFFFFFF`, and
-//! `!0x340BC6D9` is exactly `0xCBF43926` — the published check value of the **reflected** CRC-32, the one `zlib`, PNG and
-//! Ethernet use. So the engine computes the reflected convention and stops one step short: the final exclusive-or is the
-//! caller's.
-//!
-//! Recorded in the README as `PASS gpcrc: poly=crc32 raw=340bc6d9 zlib=cbf43926 want=cbf43926 diff=1 seed=1`.
-//!
-//! ## The order the part expects
-//!
-//! Measured 2026-11-25 on the XIAO MG24 (`hal_gpcrc`, record in the README): enable, then the polynomial and byte mode,
-//! then the seed through `INIT` followed by `CMD.INIT` — the write to `INIT` alone does not load the engine, and a CRC
-//! seeded with the previous seed is a CRC of the wrong message. Bytes then go to `INPUTDATABYTE`, one per call, and the
-//! result is read from `DATA`.
+//! `poly` and `seed` set the two parameters that decide the result, and `update` folds bytes into the running value
+//! without resetting it, so a stream can be checksummed in pieces. `reset` returns to the seed, and `result` is the value
+//! the hardware holds -- there is one implementation of the arithmetic and it is the silicon's, not a Rust copy that
+//! could disagree.
 //!
 //! ## What it does not do
 //!
-//! No DMA, no interrupt, no 16-bit polynomial. Those are in the PAC and in the reference manual; adding them here without
-//! an instrument that measures them would be the kind of code this crate's README calls "compiled and unmeasured".
+//! It does not choose a polynomial for you, and it does not say which one an outside tool expects: a CRC that matches
+//! nobody is a checksum that rejects every frame, and the parameters are the interface.
+//!
+//! ## The registers it touches
+//!
+//! The GPCRC block in the generated peripheral layer -- control, polynomial, init, input data and data -- plus
+//! `CMU_CLKEN0`.
 
 use efr32mg2x_pac as pac;
 

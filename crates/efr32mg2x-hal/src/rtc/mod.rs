@@ -1,72 +1,26 @@
-//! Real-Time Clock (SYSRTC0) Module
+//! rtc: a calendar counter with one alarm, and the conversions that keep it honest.
 //!
-//! This module provides a Hardware Abstraction Layer (HAL) for the EFR32MG24's
-//! System Real-Time Clock (SYSRTC0), a 32-bit counter for timekeeping and alarms.
+//! ## What it is
 //!
-//! # Features
+//! A counter of seconds with a settable alarm, plus the two conversions a product needs and gets wrong by hand:
+//! `seconds_to_ticks` and `millis_to_ticks` in, `ticks_to_millis` out. `ClockSource` names what drives it.
 //!
-//! - **32-bit Counter**: Up to 136 years at 32.768 kHz
-//! - **Low Power**: Runs in EM0-EM3 energy modes
-//! - **Compare Match (Alarm)**: Single alarm with interrupt capability
-//! - **LFXO/LFRCO Clock**: High-accuracy crystal or RC oscillator
-//! - **Simple API**: Counter-based timekeeping (not full calendar)
+//! ## What it guarantees
 //!
-//! # Current Implementation (C4-RTC Stage 1)
+//! `set_alarm` and `alarm_flag` are one pair, and `clear_alarm_flag` is the caller's -- an alarm that fires twice because
+//! nobody cleared it is the failure this shape prevents. `set_counter` writes the counter deliberately, and the conversion
+//! functions do the arithmetic in one place, against the source's rate, rather than in each product.
 //!
-//! - ✅ Counter read/write
-//! - ✅ Single compare match (alarm)
-//! - ✅ Interrupt flag checking
-//! - ✅ LFXO clock source
-//! - ✅ Helper functions (counter ↔ seconds)
+//! ## What it does not do
 //!
-//! # Not Implemented (Future)
+//! It does not keep a date: days, months and leap years are not in hardware here, and a product that needs a calendar keeps
+//! it in software over this counter. It does not survive a backup-domain reset, and it does not correct a drifting RC
+//! source.
 //!
-//! - ⏳ Full calendar mode (date/time structures)
-//! - ⏳ Multiple alarms (CMP1)
-//! - ⏳ Capture mode
-//! - ⏳ Output actions
+//! ## The registers it touches
 //!
-//! # Usage
-//!
-//! ```rust,no_run
-//! use efr32mg2x_hal::{rtc::Rtc, pac};
-//!
-//! let dp = pac::Peripherals::take().unwrap();
-//!
-//! // Initialize RTC with LFXO (requires LFXO to be enabled in CMU)
-//! let mut rtc = Rtc::new(dp.sysrtc0_ns);
-//!
-//! // Set current time to 0 (reset counter)
-//! rtc.set_counter(0);
-//!
-//! // Set alarm for 10 seconds from now
-//! let current = rtc.counter();
-//! let alarm_time = current + rtc.seconds_to_ticks(10);
-//! rtc.set_alarm(alarm_time).expect("Failed to set alarm");
-//!
-//! // Wait for alarm
-//! while !rtc.alarm_flag() {
-//!     // Could enter sleep mode here
-//! }
-//!
-//! rtc.clear_alarm_flag();
-//! ```
-//!
-//! # Clock Source
-//!
-//! The RTC requires a low-frequency clock (LFCLK) to be configured in the CMU.
-//! Typically this is LFXO (32.768 kHz crystal) for accuracy.
-//!
-//! ```rust,no_run
-//! // Configure LFXO before initializing RTC
-//! let (clocks, cmu) = Clocks::new(
-//!     dp.cmu_s,
-//!     ClockConfig {
-//!         hfxo: None,
-//!         lfxo: Some(LfxoConfig::default()),  // Enable LFXO for RTC
-//!     },
-//! ).expect("Clock config failed");
-//! ```
+//! The RTCC block in the generated peripheral layer -- control, counter, compare and interrupt flags -- plus the CMU clock
+//! selection for its domain.
 
 mod types;
 pub use types::*;

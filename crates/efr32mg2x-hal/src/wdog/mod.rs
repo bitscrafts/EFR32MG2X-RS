@@ -1,68 +1,26 @@
-//! Watchdog Timer (WDOG0/WDOG1) Module
+//! wdog: the watchdog, and the one driver in this crate that must never be convenient.
 //!
-//! This module provides a Hardware Abstraction Layer (HAL) for the EFR32MG24's
-//! Watchdog Timer peripheral, which monitors system operation and resets the device
-//! if software fails to periodically "feed" (clear) the watchdog.
+//! ## What it is
 //!
-//! # Features
+//! The watchdog timer: a counter a product must `feed` before it expires, with `WdogConfig`, `TimeoutPeriod` and the
+//! `State` it reports. It exists to turn a firmware that hung into a firmware that restarts, which is the difference
+//! between a device in a field and a device on a bench.
 //!
-//! - **Configurable Timeout**: 16 timeout periods from 9ms to 4.3 minutes
-//! - **Energy Mode Support**: Can run in EM0-EM3 (configurable)
-//! - **Lock Mechanism**: Configuration can be locked to prevent malicious changes
-//! - **Debug Mode**: Can be frozen during debugging (development-friendly)
-//! - **Warning Mode**: Can generate interrupts without reset (for testing)
+//! ## What it guarantees
 //!
-//! # Current Implementation (C5-WDOG Stage 1)
+//! `is_enabled`, `is_locked` and `state` read the hardware rather than a flag the driver keeps, and `cmd_sync_busy` exposes
+//! the domain-crossing wait. The period is set before the watchdog runs, because it cannot be changed after. `lock` is
+//! irreversible until reset, and the driver does not pretend otherwise.
 //!
-//! - ✅ Watchdog enable with configuration
-//! - ✅ Feed (clear) operation
-//! - ✅ Lock/unlock configuration
-//! - ✅ Timeout period selection (16 options)
-//! - ✅ Energy mode support (EM1/EM2/EM3)
-//! - ✅ Debug mode control
-//! - ✅ Status queries (enabled, locked)
+//! ## What it does not do
 //!
-//! # Not Implemented (Future)
+//! It does not feed itself, and nothing in this crate feeds it behind the product's back: a watchdog fed by its framework
+//! measures the framework, not the firmware. It does not run in the low-power modes unless the configuration says so, and
+//! that choice is a product decision with a current cost.
 //!
-//! - ⏳ Interrupt handling
-//! - ⏳ PRS (Peripheral Reflex System) integration
-//! - ⏳ Window mode (minimum feed interval)
+//! ## The registers it touches
 //!
-//! # Usage
-//!
-//! ```rust,no_run
-//! use efr32mg2x_hal::{wdog::{Wdog, WdogConfig, TimeoutPeriod}, pac};
-//!
-//! let dp = pac::Peripherals::take().unwrap();
-//!
-//! // Create configuration: 2 second timeout, runs in all modes
-//! let config = WdogConfig::new(TimeoutPeriod::Cycles2k)
-//!     .run_in_all_modes();
-//!
-//! // Enable watchdog
-//! let mut wdog = Wdog::new(dp.wdog0_s, config)
-//!     .expect("Failed to enable watchdog");
-//!
-//! loop {
-//!     // Do work
-//!     perform_task();
-//!
-//!     // Feed watchdog to prevent reset
-//!     wdog.feed();
-//!
-//!     // If we don't feed within 2 seconds, device will reset
-//! }
-//! ```
-//!
-//! # Safety Considerations
-//!
-//! **Critical for Production**:
-//! - Once locked, watchdog configuration CANNOT be changed without reset
-//! - Ensure feed interval is shorter than timeout period
-//! - Test thoroughly before locking in production
-//! - Consider using warning mode first for validation
-//!
-//! **Lock Key**: 0xABE8 (44008) - required to unlock configuration
+//! `WDOG_CFG`, `WDOG_EN`, `WDOG_STATUS`, `WDOG_SYNCBUSY`, `WDOG_LOCK_UNLOCK` and `WDOG_IPVERSION`, and nothing else.
 
 mod types;
 pub use types::*;

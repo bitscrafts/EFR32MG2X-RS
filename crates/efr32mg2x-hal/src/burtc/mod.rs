@@ -1,37 +1,26 @@
-//! `BURTC`: the backup counter, the one that keeps time when the rest of the part is off.
+//! burtc: the backup real-time counter, the only thing still counting when the domain loses power.
 //!
-//! `SYSRTC` is the counter this crate uses for ordinary timekeeping, and it stops in EM4. `BURTC` lives in the backup
-//! domain, runs from the low-frequency branch, and is the counter a product reads after a hibernate to learn how long
-//! the part was asleep. It is a separate block with its own clock mux (`CMU_EM4GRPACLKCTRL`), its own bus gate
-//! (`CMU_CLKEN0.BURTC`) and its own enable/start sequence -- a driver copied from `sysrtc` compiles and counts nothing.
+//! ## What it is
 //!
-//! # What this driver encodes
+//! A counter in the backup domain, fed by a low-frequency oscillator that keeps running through EM4. It is what lets a
+//! product say how long it was asleep, and `select_lfrco`/`select_ulfrco` name the two sources it can run from, with
+//! `clock_readback` reporting the one actually in use.
 //!
-//! The sequence is the one measured on the part, and each step is a line of `Burtc::new`:
+//! ## What it guarantees
 //!
-//! 1. **`LOCK` before `CFG`.** A wrong key leaves the configuration registers writable-or-not without saying so; the
-//!    unlock key is written first so that the `CFG` write that follows is not silently dropped.
-//! 2. **The bus gate is not the clock.** `CMU_CLKEN0.BURTC` lets the module answer on the bus; the counting clock is
-//!    `EM4GRPACLK`, selected separately. With the gate set and no source, the registers read back and the counter never
-//!    moves -- exactly the state [`remove_source`] puts the block in, and the control the instrument uses.
-//! 3. **`EN`, then `CMD.START`.** `CMD.START` is a command that crosses into the counter's clock domain, and
-//!    `SYNCBUSY.START` is the part of the crossing that can be seen. The driver waits for it, bounded, and then for
-//!    `STATUS.RUNNING`.
-//! 4. **The backup domain outlives a core reset.** The block can arrive already enabled and running from the firmware
-//!    that ran before, and `CFG` is not writable in that state -- the first boot of this driver died on a precise bus
-//!    fault at `BURTC_NS + 0x08` (`CFSR=0x8200`, `BFAR=0x50064008`). `new` and [`Burtc::set_prescaler`] therefore drop
-//!    `EN`, wait out `EN.DISABLING`, write `CFG`, and enable again.
-//! 5. **`CNTPRESC` is a power of two**, `0` = divide by 1 through `15` = divide by 32768. Written and read back:
-//!    [`Burtc::set_prescaler`] refuses rather than returning with a field that did not take.
-//! 6. **`COMPTOP` is left clear**, so the top is the whole 32-bit counter and nothing wraps early. The compare channel
-//!    is not driven here: there is no instrument for its interrupt in this crate, and a driver without one is a claim.
+//! `start` and `stop` are explicit, `is_running` reads the state rather than assuming it, and `syncbusy` exposes the
+//! domain-crossing wait so a caller can bound it. `prescaler` is settable before the counter runs, and `tick_hz` reports
+//! the rate the configured source gives, so a duration is arithmetic on a number the driver read.
 //!
-//! # What this driver does not do
+//! ## What it does not do
 //!
-//! EM4 entry and the retention of the counter across it belong to `emu`; the counter is only read here. The overflow
-//! interrupt is not exposed for the same reason the compare channel is not.
+//! It does not calibrate the RC source against the crystal -- `select_ulfrco` is the accurate choice and the driver says so
+//! rather than compensating. It does not remove a source it did not add: `remove_source` exists precisely because the
+//! backup domain is shared with whatever ran before, and it undoes one named source.
 //!
-//! The measured record, the control and what each run rules out are in `docs/04-reference/BURTC-2026-11-27.md`.
+//! ## The registers it touches
+//!
+//! The `BURTC_NS` block -- control, counter, prescaler and status -- and the oscillator selection in the backup domain.
 
 use efr32mg2x_pac as pac;
 

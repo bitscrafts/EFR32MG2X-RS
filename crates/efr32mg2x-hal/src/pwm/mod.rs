@@ -1,31 +1,25 @@
-//! TIMER0 as a PWM source on any pin.
+//! pwm: a TIMER turned into a duty cycle, with the arithmetic that a product would otherwise repeat.
 //!
-//! This is the module behind "the louder you shout, the brighter the light" — the demo Seeed
-//! ships in the flash of every XIAO MG24 **Sense**. In Arduino that is `analogWrite(pin, 0..255)`;
-//! here it is a compare channel with a duty cycle, because a GPIO has exactly two brightnesses
-//! and a PWM has 1024.
+//! ## What it is
 //!
-//! ## What this module owns, and what it does not
+//! A PWM output built on `Timer0`: a frequency, a period in ticks, and a per-channel duty. `sound` and `silence` name the
+//! use that made it exist -- a buzzer -- and `free` gives the timer back for something else.
 //!
-//! It owns the timer: the clock gate, the oscillator choice, the route to one pin, and the
-//! calibration of the tick rate against the CPU cycle counter. It does **not** know which pin
-//! the caller wants, nor what is attached to it — an LED and a piezo are the same waveform at
-//! different frequencies.
+//! ## What it guarantees
 //!
-//! ## The two facts that cost time here
+//! `set_frequency` recomputes the period from the clock it was given, and `period_ticks` reports the value the hardware
+//! holds, so a duty can be expressed against a real number. `set_duty` and `set_sysclk_hz` keep the two in step, and `off`
+//! leaves the pin in the state the board declared rather than floating.
 //!
-//! - **HFRCOEM23, not FSRCO.** The IADC and TIMER0 share the requirement; the oscillator is
-//!   forced on and waited for, because a timer clocked by a stopped source reports a running
-//!   counter and counts nothing.
-//! - **`asm::delay(n)` is not `n` cycles.** It is ~3 cycles per iteration on this part, which
-//!   turned a 19 MHz measurement into 57 MHz and a 2.7 kHz tone into something else entirely.
-//!   The rate below is measured with `DWT->CYCCNT`, and the tick/cycle ratio is what is stored.
+//! ## What it does not do
 //!
-//! ## One owner per timer
+//! It does not route the output to a pad, and it does not dither: a frequency that does not divide the clock exactly is
+//! rounded to a period, and the error is in the reported period, not hidden. `free` exists because the timer is a shared
+//! resource and a product that needs it for a capture must be able to take it back.
 //!
-//! `TIMER0` has one counter and one route per channel, so a Pwm and a Buzzer cannot be alive at
-//! the same time. [`Timer0::take`] returns `None` the second time, which makes that a compile-time
-//! discipline rather than a runtime surprise.
+//! ## The registers it touches
+//!
+//! `Timer0`'s control, top and compare registers, through the `timer` module rather than directly.
 
 use efr32mg2x_pac as pac;
 
