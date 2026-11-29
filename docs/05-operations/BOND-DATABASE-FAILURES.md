@@ -1,71 +1,72 @@
-# A base de bonds — o estado que tranca o aparelho
+# The bond database — the state that locks the device
 
-Duas ocorrências, duas sessões perdidas. É o único estado do aparelho que sobrevive a um
-reset e que o deixa num sítio de onde ele não sai sozinho.
+Two incidents, two lost sessions. It is the only state of the device that survives a
+reset and that leaves it somewhere it does not get out of on its own.
 
-## O sintoma, igual nas duas vezes
+## The symptom, the same both times
 
 ```
-a placa esta' alimentada, o LED diz que esta' a anunciar
-a app nao encontra nada
-um scanner BLE tambem nao encontra nada
-nao ha' erro em lado nenhum -- nem no telefone, nem no LED, nem no firmware
+    the board is powered, the LED says it is advertising
+    the app finds nothing
+    a BLE scanner finds nothing either
+    there is no error anywhere -- not on the phone, not on the LED, not in the firmware
 ```
 
-É o pior tipo de falha: **o aparelho parece saudável.** O LED vermelho do XIAO significa
-"pronto a emparelhar", portanto a indicação que temos diz o contrário do que se passa.
+It is the worst kind of failure: **the device looks healthy.** The red LED on the XIAO means
+"ready to pair", so the indication we have says the opposite of what is going on.
 
-## O que foi medido, e o que não foi
+## What was measured, and what was not
 
-**2026-11-17** — a placa deixou de arrancar depois de uma sequência de tentativas de
-emparelhamento. `RAILCb_AssertFailed`. O `module_nvm3_wipe` nasceu deste incidente.
+**2026-11-17** — the board stopped booting after a sequence of pairing attempts.
+`RAILCb_AssertFailed`. The `module_nvm3_wipe` was born from this incident.
 
-**2026-11-21, na apresentação** — a placa anunciava (LED aceso), a app não ligava, o Mac
-também não a via. Recuperada no lnx com `scripts/recover-bonds.sh`: wipe do NVM3 e reflash.
-Ligou à primeira.
+**2026-11-21, at the presentation** — the board was advertising (LED on), the app would not
+connect, the Mac did not see it either. Recovered on lnx with `scripts/recover-bonds.sh`: NVM3
+wipe and reflash. It connected first time.
 
-**O que NÃO foi isolado:** a causa. O wipe, o reflash e o reset foram feitos **juntos** —
-três variáveis de uma vez. Qualquer uma delas pode ter sido a que resolveu:
+**What was NOT isolated:** the cause. The wipe, the reflash and the reset were done
+**together** — three variables at once. Any one of them may have been the one that fixed it:
 
-| hipótese | como se distinguiria |
+| hypothesis | how it would have been told apart |
 |---|---|
-| base de bonds inconsistente | apagar só o NVM3 e reiniciar, sem reflashar |
-| firmware diferente do que corria | reflashar sem apagar o NVM3 |
-| stack preso em RAM | um reset simples, sem tocar em nada |
-| bond órfão do lado do telefone | esquecer o dispositivo no telefone apenas |
+| inconsistent bond database | erase only the NVM3 and restart, without reflashing |
+| firmware different from the one running | reflash without erasing the NVM3 |
+| stack stuck in RAM | a plain reset, touching nothing |
+| orphan bond on the phone side | forget the device on the phone only |
 
-**Nenhuma destas foi feita.** O registo fica com a hipótese principal identificada e com a
-confissão de que não foi provada. Não repetir a frase "era a base de bonds" como se fosse
-medição.
+**None of these was done.** The record keeps the main hypothesis identified and the
+admission that it was not proven. Do not repeat the sentence "it was the bond database" as
+if it were a measurement.
 
-## O que mudou por causa disto (2026-11-21)
+## What changed because of this (2026-11-21)
 
-O firmware apaga os bonds **em cada arranque**, antes de anunciar. Com
-`SECURITY_REQUIRED = false` a ligação não é encriptada, portanto os bonds não davam nada em
-troca — eram estado a arder sem contrapartida, e o único sítio onde o aparelho se podia
-trancar.
+The firmware erases the bonds **on every boot**, before advertising. With
+`SECURITY_REQUIRED = false` the connection is not encrypted, so the bonds bought nothing in
+exchange — they were state burning with no counterpart, and the only place where the device
+could lock itself up.
 
-O efeito é o que interessa ao produto: **trocar ou reinstalar a app deixou de poder partir a
-ligação**, e nenhum arranque herda estado de uma sessão anterior. Confirmado pelo operador:
-a app liga depois de reinstalada, e de outro computador.
+The effect is what matters to the product: **replacing or reinstalling the app can no longer
+break the connection**, and no boot inherits state from a previous session. Confirmed by the
+operator: the app connects after being reinstalled, and from another computer.
 
-O que isto **não** garante: um stack que falhe no arranque por outra razão (o caso de
-2026-11-17) continua a precisar do wipe. É por isso que a recuperação ficou em script
-versionado, e não na cabeça de ninguém.
+What this does **not** guarantee: a stack that fails at boot for another reason (the case of
+2026-11-17) still needs the wipe. That is why the recovery stayed in a versioned script, and
+not in anybody's head.
 
-## Como se recupera
+## How it is recovered
 
 ```bash
-bash scripts/recover-bonds.sh              # apaga bonds + repoe o firmware
-bash scripts/recover-bonds.sh --firmware   # so' repoe o firmware, bonds intactos
+bash scripts/recover-bonds.sh              # wipes bonds + restores the firmware
+bash scripts/recover-bonds.sh --firmware   # firmware only, bonds untouched
 ```
 
-O `--firmware` existe para poder fazer o que não foi feito em 21/11: mudar **uma** variável
-e voltar a tentar.
+The `--firmware` exists so that what was not done on 21/11 can be done: change **one**
+variable and try again.
 
-## O que fica por fazer
+## What is left to do
 
-- **A app não diz porque não encontrou nada.** Não distingue "vi zero dispositivos" de "vi
-  três e nenhum tinha o serviço". Hoje isso foi o que nos deixou sem diagnóstico.
-- **Não há caminho na placa para esquecer bonds sem portátil.** Uma característica GATT, ou
-  um toque longo, transformaria uma recuperação de meia hora num gesto de cinco segundos.
+- **The app does not say why it found nothing.** It does not distinguish "I saw zero
+  devices" from "I saw three and none had the service". That is what left us without a
+  diagnosis today.
+- **There is no path on the board to forget bonds without a laptop.** A GATT characteristic,
+  or a long press, would turn a half-hour recovery into a five-second gesture.

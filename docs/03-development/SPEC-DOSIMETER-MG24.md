@@ -1,339 +1,339 @@
-# SPEC — dosimeter-mg24: dosímetro de ruído com incerteza
+# SPEC — dosimeter-mg24: noise dosimeter with uncertainty
 
-**Identificador:** `E1-APP.DOSIMETER` · **Data:** 2026-11-17 · **Estado:** especificado, por implementar
-**Projecto:** CK0475 — Aprendizagem de Máquina Probabilística (UFC 2026.2)
-**Hardware:** XIAO MG24 Sense (EFR32MG24B220F1536IM48-B) — microfone analógico na placa, BLE 5.3, MVP
-
----
-
-## 1. Objectivo
-
-Um dispositivo autónomo que mede exposição ao ruído e comunica por BLE a um telemóvel
-**o nível com intervalo de credibilidade**, não um número seco.
-
-```
-o que mede       nivel de pressao sonora equivalente em janelas curtas (Leq) e a dose acumulada
-o que acrescenta a incerteza de cada leitura, medida por calibracao (cobertura e nitidez)
-o que corre      no MCU: extracao de features + densidade GMM + regressao do nivel
-o que mostra     telemovel, por Web Bluetooth (sem instalar app): nivel, intervalo, historico, dose
-```
+**Identifier:** `E1-APP.DOSIMETER` · **Date:** 2026-11-17 · **Status:** specified, not yet implemented
+**Project:** CK0475 — Probabilistic Machine Learning (UFC 2026.2)
+**Hardware:** XIAO MG24 Sense (EFR32MG24B220F1536IM48-B) — analog microphone on the board, BLE 5.3, MVP
 
 ---
 
-## 2. Aplicabilidade (entra na apresentação, slides 2 e 10)
+## 1. Objective
 
-### 2.1 Dosímetro de ruído pessoal
-
-No Brasil, a **NR-15** fixa 85 dB(A) para 8 h com taxa de troca de 5 dB: cada +5 dB reduz
-para metade o tempo admissível. Dosímetros comerciais dão um número **sem incerteza**.
-Dois casos diferentes exigem decisões diferentes:
+An autonomous device that measures noise exposure and reports over BLE to a phone
+**the level with a credibility interval**, not a bare number.
 
 ```
-84 dB +-1,5 dB   -> abaixo do limite com confianca
-88 dB +-6 dB     -> pode estar acima ou abaixo: precisa de medicao mais longa antes de decidir
+what it measures   equivalent sound pressure level over short windows (Leq) and the accumulated dose
+what it adds       the uncertainty of each reading, measured by calibration (coverage and sharpness)
+what runs          on the MCU: feature extraction + GMM density + level regression
+what it shows      phone, over Web Bluetooth (no app to install): level, interval, history, dose
 ```
-
-**Só um sistema probabilístico distingue estes dois casos.** E um dosímetro é, por
-natureza, um dispositivo de **um** microfone: dois exigiriam espaço no colete e alinhamento
-que ninguém mantém.
-
-### 2.2 Anomalias em máquinas, um sensor por máquina
-
-A densidade da paisagem acústica normal aprende-se com GMM sobre bandas. O que cai fora
-(rolamento, correia, cavitação) assinala-se. **Uma máquina com dois microfones não se
-instrumenta; com um, sim.**
-
-### 2.3 Rede de nós de ruído urbano
-
-Cada nó é barato, autónomo, reporta **nível + incerteza** quando um telemóvel passa. A
-agregação não precisa de sincronismo entre nós — que é exactamente o que dois microfones no
-mesmo barramento exigem e uma rede de nós não tem.
-
-### 2.4 Porque este hardware, e não o par I2S
-
-```
-sem fiacao externa        o microfone esta' na placa: nao ha' modulo, solda nem barramento
-BLE verificado            advertising, conexoes e GATT notify confirmados com telemovel
-acelerador de ML          MVP (Matrix Vector Processor) no EFR32MG24
-precedente publico        detecao de ronco no mesmo hardware com o microfone da placa
-```
-
-**Risco de montagem: zero.** O projecto anterior falhou por um módulo I2S avariado que
-amarrou o barramento partilhado ao terra — esse modo de falha não existe aqui.
 
 ---
 
-## 3. Estado actual verificado neste repositório (2026-11-17)
+## 2. Applicability (enters the presentation, slides 2 and 10)
+
+### 2.1 Personal noise dosimeter
+
+In Brazil, **NR-15** sets 85 dB(A) for 8 h with a 5 dB exchange rate: each +5 dB halves
+the admissible time. Commercial dosimeters give a number **with no uncertainty**.
+Two different cases demand two different decisions:
 
 ```
-EXISTE E FUNCIONA (verificado em hardware ou por exemplo compilado)
+84 dB +-1,5 dB   -> below the limit with confidence
+88 dB +-6 dB     -> may be above or below: needs a longer measurement before deciding
+```
+
+**Only a probabilistic system distinguishes these two cases.** And a dosimeter is, by
+nature, a device with **one** microphone: two would need room in the vest and an
+alignment that nobody maintains.
+
+### 2.2 Machine anomalies, one sensor per machine
+
+The density of the normal acoustic landscape is learned with a GMM over bands. Anything that
+falls outside it (bearing, belt, cavitation) is flagged. **A machine with two microphones does
+not get instrumented; with one, it does.**
+
+### 2.3 Urban noise node network
+
+Each node is cheap, autonomous, and reports **level + uncertainty** when a phone goes past.
+Aggregation needs no synchronism between nodes — which is exactly what two microphones on the
+same bus require and a network of nodes does not have.
+
+### 2.4 Why this hardware, and not the I2S pair
+
+```
+no external wiring        the microphone is on the board: no module, no soldering, no bus
+BLE verified              advertising, connections and GATT notify confirmed with a phone
+ML accelerator            MVP (Matrix Vector Processor) on the EFR32MG24
+public precedent          snore detection on the same hardware using the on-board microphone
+```
+
+**Assembly risk: zero.** The previous project failed on a faulty I2S module that
+tied the shared bus to ground — that failure mode does not exist here.
+
+---
+
+## 3. Current state verified in this repository (2026-11-17)
+
+```
+EXISTS AND WORKS (verified on hardware or by a compiled example)
   crates/efr32mg2x-hal/src/microphone.rs     Microphone::sample() -> Option<u16>
                                              Microphone::level(window) -> Level
-                                             power-up por PC8, sinal em PC9, IADC 12 bits
+                                             power-up on PC8, signal on PC9, IADC 12 bits
   crates/xiao-mg24-bsp/examples/module_mic_level.rs
-                                             LED segue o nivel; uma palma levanta RMS e pico
-  BLE 5.3                                    advertising, scanning, conexoes,
-                                             GATT read/write/notify — confirmado de telemovel
+                                             LED follows the level; one hand clap raises RMS and peak
+  BLE 5.3                                    advertising, scanning, connections,
+                                             GATT read/write/notify — confirmed from a phone
   BSP Module                                 Module::microphone(), Module::led(), etc.
-  PAC                                        registos MVP_NS e MVP_S presentes
+  PAC                                        MVP_NS and MVP_S registers present
 
-NAO EXISTE
-  captura continua com taxa fixa            o driver faz conversoes SINGLE, uma a uma
-  features por banda                        nao ha' extracao de bandas nem log-mel
-  inferencia de modelo                      nao ha' GMM, regressao nem calibracao
-  servico GATT do dosimetro                nao ha' servico de nivel/intervalo/dose
-  driver do MVP                             registos existem no PAC, driver no HAL nao
-  aplicacao dosimeter-mg24                  nao existe
+DOES NOT EXIST
+  continuous capture at a fixed rate         the driver does SINGLE conversions, one at a time
+  per-band features                          no band extraction and no log-mel
+  model inference                            no GMM, no regression, no calibration
+  dosimeter GATT service                     no level/interval/dose service
+  MVP driver                                 the registers exist in the PAC, the HAL driver does not
+  dosimeter-mg24 application                 does not exist
 ```
 
-**Consequência:** a única incerteza que pode mudar o plano é a **taxa de amostragem
-sustentada** do IADC neste driver. Mede-se na tarefa `E1-MIC.1` antes de tudo o resto.
+**Consequence:** the only uncertainty that can change the plan is the **sustained sample
+rate** of the IADC in this driver. It is measured in task `E1-MIC.1` before anything else.
 
 ---
 
-## 4. Arquitectura
+## 4. Architecture
 
 ```
-microfone analogico (PC9)
+analog microphone (PC9)
    |
    v
-IADC 12 bits  --(taxa a medir: alvo >= 4 kHz)-->  anel de amostras
+IADC 12 bits  --(rate to be measured: target >= 4 kHz)-->  sample ring
    |
    v
-remocao de offset DC  ->  janelas de 256 amostras (16 ms a 16 kHz, 64 ms a 4 kHz)
+DC offset removal  ->  windows of 256 samples (16 ms at 16 kHz, 64 ms at 4 kHz)
    |
    v
-bandas de energia (8 a 16 bandas, Goertzel ou FFT de 256)  ->  vector de features
+energy bands (8 to 16 bands, Goertzel or 256-point FFT)  ->  feature vector
    |
-   +--> GMM de densidade  ->  log-verosimilhanca (estado acustico, anomalia)
+   +--> density GMM  ->  log-likelihood (acoustic state, anomaly)
    |
-   +--> regressao do nivel ->  nivel previsto + variancia
-   |
-   v
-Leq por janela longa (1 s) + dose acumulada (NR-15)
+   +--> level regression ->  predicted level + variance
    |
    v
-BLE GATT notify  ->  telemovel (Web Bluetooth) mostra nivel, intervalo, dose, historico
+Leq per long window (1 s) + accumulated dose (NR-15)
+   |
+   v
+BLE GATT notify  ->  phone (Web Bluetooth) shows level, interval, dose, history
 ```
 
-**MVP:** acelera as multiplicacoes do GMM (responsabilidade `E1-MVP.1`). **A aplicação tem
-de correr sem ele**, com o caminho em CPU como referência — o MVP é optimização, não
-requisito de correcção.
+**MVP:** accelerates the GMM multiplications (responsibility `E1-MVP.1`). **The application has
+to run without it**, with the CPU path as reference — the MVP is an optimisation, not a
+correctness requirement.
 
 ---
 
-## 5. Trabalho a implementar, por tarefa
+## 5. Work to implement, per task
 
-Cada tarefa tem identificador, entrada, saída e **critério de aceitação medido**. A ordem
-é a de dependência: as primeiras não dependem de nada e desbloqueiam o resto.
+Each task has an identifier, an input, an output and a **measured acceptance criterion**. The
+order is the dependency order: the first ones depend on nothing and unlock the rest.
 
-### E1-MIC.1 — Medir a taxa sustentada do IADC
-
-```
-entrada    driver actual (Microphone::sample)
-saida      numero medido: amostras por segundo em conversao continua
-metodo     contar amostras durante 10 s com SysTick; imprimir por USART; repetir 3x
-aceitacao  taxa medida com desvio < 5 % entre as 3 medicoes, e registada no relatorio
-           decide: >= 8 kHz -> features espectrais completas
-                   2-8 kHz  -> bandas largas e envelope (plano B, ver secao 8)
-```
-
-### E1-MIC.2 — Captura continua com anel
+### E1-MIC.1 — Measure the sustained IADC rate
 
 ```
-entrada    IADC0 + LDMA (crates/efr32mg2x-hal/src/dma)
-saida      stream_dma(buf, n) preenche um anel circular sem intervencao da CPU
-aceitacao  10 s de captura com ZERO amostras perdidas (contador de overruns = 0)
-           e leitura estavel do RMS em 3 ensaios consecutivos
+input       current driver (Microphone::sample)
+output      a measured number: samples per second in continuous conversion
+method      count samples for 10 s with SysTick; print over USART; repeat 3x
+acceptance  measured rate with deviation < 5 % across the 3 measurements, recorded in the report
+            decides: >= 8 kHz -> full spectral features
+                     2-8 kHz  -> wide bands and envelope (plan B, see section 8)
 ```
 
-### E1-MIC.3 — Remoção de offset e escala
+### E1-MIC.2 — Continuous capture with a ring buffer
 
 ```
-entrada    amostras de 12 bits (0..4095, referencia 1,2 V)
-saida      amostra centrada em zero (i16) e escala em dBFS relativa
-aceitacao  em silencio absoluto (sala sem ventilador) o valor medio fica < 2 LSB;
-           uma palma a 30 cm produz pico > 20x o RMS de repouso
+input       IADC0 + LDMA (crates/efr32mg2x-hal/src/dma)
+output      stream_dma(buf, n) fills a circular ring with no CPU involvement
+acceptance  10 s of capture with ZERO dropped samples (overrun counter = 0)
+            and a stable RMS reading across 3 consecutive runs
 ```
 
-### E1-FEAT.1 — Bandas de energia
+### E1-MIC.3 — Offset removal and scaling
 
 ```
-entrada    janela de 256 amostras
-saida      8 bandas (plano B) ou 16-24 bandas tipo mel, em escala log
-aceitacao  controle: tom puro a 1 kHz -> a banda correspondente domina por >= 15 dB
-           controle: ruido branco -> energia repartida, nenhuma banda domina mais de 6 dB
+input       12-bit samples (0..4095, 1,2 V reference)
+output      sample centred on zero (i16) and a scale in relative dBFS
+acceptance  in absolute silence (room without a fan) the mean value stays < 2 LSB;
+            a hand clap at 30 cm produces a peak > 20x the resting RMS
 ```
 
-### E1-MODEL.1 — Densidade GMM
+### E1-FEAT.1 — Energy bands
 
 ```
-entrada    features de N janelas (dados reais gravados pelo dispositivo)
-saida      coeficientes (pesos, medias, covariancias diagonais) em modelo.rs, const
-aceitacao  log-verosimilhanca por janela em dados NAO vistos >= a de um modelo de
-           covariancia unica (o GMM tem de ganhar ao baseline, senao nao se usa)
-           controle: janelas do mesmo estado (ventilador) tem verosimilhanca maior
-           que janelas de outro estado (palmas) em >= 90 % dos casos
+input       window of 256 samples
+output      8 bands (plan B) or 16-24 mel-like bands, on a log scale
+acceptance  control: pure tone at 1 kHz -> the matching band dominates by >= 15 dB
+            control: white noise -> energy spread out, no band dominates by more than 6 dB
 ```
 
-### E1-MODEL.2 — Regressão do nível com incerteza
+### E1-MODEL.1 — GMM density
 
 ```
-entrada    nivel das K janelas anteriores
-saida      nivel previsto + variancia (regressao bayesiana ou GP aproximado)
-aceitacao  cobertura do intervalo a 90 %: entre 85 % e 95 % em dados de teste
-           nitidez: largura media do intervalo < 6 dB
-           controle horizonte 0 -> erro < 1 dB; horizonte 20 janelas -> erro maior E
-           intervalo mais largo (se nao alargar, o modelo mente confianca)
+input       features from N windows (real data recorded by the device)
+output      coefficients (weights, means, diagonal covariances) in model.rs, const
+acceptance  log-likelihood per window on UNSEEN data >= that of a single-covariance
+            model (the GMM has to beat the baseline, otherwise it is not used)
+            control: windows from the same state (fan) have higher likelihood
+            than windows from another state (hand claps) in >= 90 % of cases
 ```
 
-### E1-DOSE.1 — Dosimetria NR-15
+### E1-MODEL.2 — Level regression with uncertainty
 
 ```
-entrada    Leq por segundo
-saida      dose acumulada (%), tempo admissivel restante
-aceitacao  controle numerico: 85 dB(A) durante 8 h -> dose 100 %;
-           90 dB(A) durante 4 h -> dose 100 % (taxa de troca 5 dB);
-           teste unitario na biblioteca, sem hardware
+input       level of the previous K windows
+output      predicted level + variance (Bayesian regression or an approximate GP)
+acceptance  90 % interval coverage: between 85 % and 95 % on test data
+            sharpness: mean interval width < 6 dB
+            control horizon 0 -> error < 1 dB; horizon 20 windows -> larger error AND
+            a wider interval (if it does not widen, the model lies about its confidence)
 ```
 
-### E1-BLE.1 — Serviço GATT do dosímetro
+### E1-DOSE.1 — NR-15 dosimetry
 
 ```
-entrada    XiaoBle (GATT server ja' funcional)
-saida      servico com 4 caracteristicas:
-             nivel_leq      f32 em dB(A)            notify 1 Hz
-             intervalo      (min, max) em dB        notify 1 Hz
-             dose           f32 em %                notify 0,1 Hz
-             comando        write: reset da dose, periodo de notificacao
-aceitacao  telemovel (nRF Connect) le as 3 notificacoes a 1 Hz durante 60 s sem quedas;
-           o write de reset repoe a dose a 0 e a notificacao seguinte confirma
+input       Leq per second
+output      accumulated dose (%), admissible time remaining
+acceptance  numeric control: 85 dB(A) for 8 h -> 100 % dose;
+            90 dB(A) for 4 h -> 100 % dose (5 dB exchange rate);
+            unit test in the library, without hardware
 ```
 
-### E1-BLE.2 — Ligação telemóvel (Web Bluetooth)
+### E1-BLE.1 — Dosimeter GATT service
 
 ```
-entrada    pagina HTML unica servida localmente (ou ficheiro aberto no browser)
-saida      nivel, intervalo e dose em tempo real, mais um grafico das ultimas 5 min
-aceitacao  abrir no telemovel, emparelhar, ver valores a actualizar; palmas levantam o
-           nivel em menos de 1 s
+input       XiaoBle (GATT server already functional)
+output      a service with 4 characteristics:
+              level_leq     f32 in dB(A)            notify 1 Hz
+              interval      (min, max) in dB        notify 1 Hz
+              dose          f32 in %                notify 0,1 Hz
+              command       write: dose reset, notification period
+acceptance  phone (nRF Connect) reads the 3 notifications at 1 Hz for 60 s without drops;
+            the reset write returns the dose to 0 and the next notification confirms it
 ```
 
-### E1-MVP.1 — Aceleração do GMM pelo MVP (opcional)
+### E1-BLE.2 — Phone link (Web Bluetooth)
 
 ```
-entrada    registos MVP_NS/MVP_S do PAC (sem driver no HAL)
-saida      multiplicacao matriz-vetor acelerada para a inferencia do GMM
-aceitacao  (a) resultado identico ao caminho CPU (|delta log-ver| < 1e-3);
-           (b) tempo de inferencia medido e comparado; se nao houver ganho >= 2x,
-           a tarefa fecha como "nao compensa" e o CPU fica como caminho oficial
-NOTA       o MVP e' optimizacao. Nenhuma outra tarefa pode depender dele.
+input       single HTML page served locally (or a file opened in the browser)
+output      level, interval and dose in real time, plus a chart of the last 5 min
+acceptance  open it on the phone, pair, watch the values update; hand claps raise the
+            level in under 1 s
 ```
 
-### E1-APP.1 — Aplicação dosimeter-mg24
+### E1-MVP.1 — GMM acceleration on the MVP (optional)
 
 ```
-entrada    todas as tarefas acima
-saida      /projects/dosimeter-mg24 (projecto proprio) + a app que corre na placa
-aceitacao  ligar a placa, abrir a pagina no telemovel, fazer 3 palmas e ver o nivel e o
-           intervalo a reagir; desligar o telemovel e a dose continua a acumular no
-           dispositivo (autonomia local)
+input       MVP_NS/MVP_S registers from the PAC (no HAL driver)
+output      accelerated matrix-vector multiplication for the GMM inference
+acceptance  (a) result identical to the CPU path (|delta log-ver| < 1e-3);
+            (b) inference time measured and compared; if there is no gain >= 2x,
+            the task closes as "does not pay off" and the CPU stays the official path
+NOTE        the MVP is an optimisation. No other task may depend on it.
 ```
 
-### E1-HOST.1 — Treino e geração de coeficientes
+### E1-APP.1 — dosimeter-mg24 application
 
 ```
-entrada    gravações reais do dispositivo (USART ou BLE), 10-20 clipes de 10 s
-saida      python/treina_gmm.py -> modelo.rs com const arrays; python/calibra_gp.py
-aceitacao  o ficheiro gerado compila no workspace; inferencia em Rust reproduz a
-           verosimilhanca calculada em Python com |delta| < 1e-3 (teste de ida-e-volta)
+input       all tasks above
+output      /projects/dosimeter-mg24 (its own project) + the app that runs on the board
+acceptance  power the board, open the page on the phone, clap 3 times and see the level and the
+            interval react; turn the phone off and the dose keeps accumulating on the
+            device (local autonomy)
 ```
 
----
-
-## 6. Ordem de execução e dependências
+### E1-HOST.1 — Training and coefficient generation
 
 ```
-1  E1-MIC.1   medir taxa            (bloqueia a decisao de features)      30 min
-2  E1-MIC.2   captura continua      (depende de 1)                       2-3 h
-3  E1-MIC.3   offset e escala       (depende de 2)                       1 h
-4  E1-FEAT.1  bandas                (depende de 3)                       2 h
-5  E1-HOST.1  treino + modelo.rs    (depende de 4 e de gravacoes)        3 h
-6  E1-MODEL.1 GMM no device         (depende de 5)                       2 h
-7  E1-MODEL.2 nivel + incerteza     (depende de 5)                       3 h
-8  E1-DOSE.1  dosimetria            (independente, teste unitario)       1 h
-9  E1-BLE.1   GATT do dosimetro     (independente)                       2 h
-10 E1-BLE.2   pagina telemovel      (depende de 9)                       2 h
-11 E1-APP.1   aplicacao             (depende de 6,7,8,9)                 2 h
-12 E1-MVP.1   MVP                   (opcional, no fim)                   4 h
+input       real recordings from the device (USART or BLE), 10-20 clips of 10 s
+output      python/treina_gmm.py -> model.rs with const arrays; python/calibra_gp.py
+acceptance  the generated file compiles in the workspace; inference in Rust reproduces the
+            likelihood computed in Python with |delta| < 1e-3 (round-trip test)
 ```
 
 ---
 
-## 7. Riscos e plano B
+## 6. Execution order and dependencies
 
 ```
-R1 taxa do IADC < 2 kHz
-   plano B: features de envelope (RMS e maximo por janela de 64 ms) e bandas muito largas
-   (2 a 4), mantendo P1 e P2 intactos — a densidade passa a ser sobre envelope, nao espectro.
-   O projecto continua valido; muda a resolucao em frequencia, nao o metodo.
-
-R2 LDMA com IADC nao fechar (scan precisa de trigger)
-   plano B: captura por interrupcao do IADC com buffer duplo; perde-se taxa maxima mas
-   garante-se continuidade. Medir antes de decidir (tarefa E1-MIC.2).
-
-R3 modelo nao cabe ou nao corre a 1 Hz
-   plano B: GMM diagonal com 8 componentes x 8 bandas = 64 medias + 64 variancias;
-   inferencia O(K*D) = 512 multiplicacoes por janela — trivial para 78 MHz.
-
-R4 calibracao da cobertura falha (intervalos mal calibrados)
-   plano B e' metodologico: reportar a falha e recalibrar por escala de variancia
-   (temperatura), que e' uma correcao padrao e mensuravel.
+1  E1-MIC.1   measure the rate        (blocks the feature decision)      30 min
+2  E1-MIC.2   continuous capture      (depends on 1)                       2-3 h
+3  E1-MIC.3   offset and scale        (depends on 2)                       1 h
+4  E1-FEAT.1  bands                   (depends on 3)                       2 h
+5  E1-HOST.1  training + model.rs     (depends on 4 and on recordings)     3 h
+6  E1-MODEL.1 GMM on the device       (depends on 5)                       2 h
+7  E1-MODEL.2 level + uncertainty     (depends on 5)                       3 h
+8  E1-DOSE.1  dosimetry               (independent, unit test)            1 h
+9  E1-BLE.1   dosimeter GATT          (independent)                        2 h
+10 E1-BLE.2   phone page              (depends on 9)                       2 h
+11 E1-APP.1   application             (depends on 6,7,8,9)                 2 h
+12 E1-MVP.1   MVP                     (optional, at the end)               4 h
 ```
 
 ---
 
-## 8. Critérios globais de aceitação (o que o relatório tem de mostrar)
+## 7. Risks and plan B
 
 ```
-1  taxa de amostragem medida, com desvio entre ensaios
-2  features validadas por dois controles (tom puro e ruido branco)
-3  GMM bate o baseline de covariancia unica em log-verosimilhanca
-4  cobertura do intervalo a 90 % entre 85 e 95 %, com nitidez < 6 dB
-5  dose conferida contra calculo a mao (85 dB/8 h e 90 dB/4 h)
-6  BLE: 60 s de notificacoes a 1 Hz sem quedas
-7  demo no telemovel a reagir a palmas em < 1 s
-8  (opcional) MVP igual ao CPU e ganho medido, ou fecho como "nao compensa"
+R1 IADC rate < 2 kHz
+   plan B: envelope features (RMS and maximum per 64 ms window) and very wide bands
+   (2 to 4), keeping P1 and P2 intact — the density becomes one over the envelope, not the spectrum.
+   The project stays valid; what changes is the frequency resolution, not the method.
+
+R2 LDMA with IADC not closing (scan needs a trigger)
+   plan B: capture by IADC interrupt with a double buffer; the maximum rate is lost but
+   continuity is guaranteed. Measure before deciding (task E1-MIC.2).
+
+R3 model does not fit or does not run at 1 Hz
+   plan B: diagonal GMM with 8 components x 8 bands = 64 means + 64 variances;
+   inference O(K*D) = 512 multiplications per window — trivial for 78 MHz.
+
+R4 coverage calibration fails (badly calibrated intervals)
+   plan B is methodological: report the failure and recalibrate by a variance scale
+   (temperature), which is a standard and measurable correction.
 ```
 
 ---
 
-## 9. Apresentação — onde entram os tópicos de aplicabilidade
+## 8. Global acceptance criteria (what the report has to show)
 
 ```
-slide 1   problema: exposicao ao ruido e' uma decisao com incerteza (NR-15)
-slide 2   APLICABILIDADE 1: dosimetro pessoal — 84+-1,5 dB vs 88+-6 dB sao decisoes diferentes
-slide 3   APLICABILIDADE 2: anomalias em maquinas com um sensor por maquina
-slide 4   APLICABILIDADE 3: rede de nos urbanos sem sincronismo
-slide 5   hardware: microfone na placa, sem fiacao; BLE verificado
-slide 6   features e densidade (P1), com os dois controles
-slide 7   nivel com incerteza (P2), cobertura e nitidez
-slide 8   dose e demonstracao no telemovel
-slide 9   otimizacao bayesiana dos hiperparametros (P3)
-slide 10  limitacoes e trabalho futuro: MVP, mais dados, calibracao absoluta em dB SPL
+1  measured sample rate, with the deviation across runs
+2  features validated by two controls (pure tone and white noise)
+3  GMM beats the single-covariance baseline in log-likelihood
+4  90 % interval coverage between 85 and 95 %, with sharpness < 6 dB
+5  dose checked against a hand calculation (85 dB/8 h and 90 dB/4 h)
+6  BLE: 60 s of notifications at 1 Hz without drops
+7  phone demo reacting to hand claps in < 1 s
+8  (optional) MVP equal to the CPU and measured gain, or closed as "does not pay off"
 ```
-
-**Frase de fecho prevista:** *um número sem incerteza não distingue «está abaixo do limite»
-de «não sei se está»; e é essa diferença que faz um dosímetro ser útil.*
 
 ---
 
-## 10. O que este documento NÃO decide
+## 9. Presentation — where the applicability topics enter
 
 ```
-- o valor absoluto em dB SPL: requer calibrador acustico. Reporta-se dBFS relativo e
-  declara-se a limitacao. A conversao para dB(A) e' feita com uma curva de ponderacao
-  aplicada por software, documentada como aproximacao.
-- a taxa final de amostragem: depende da medicao E1-MIC.1
-- se o MVP compensa: depende de E1-MVP.1
+slide 1   problem: noise exposure is a decision under uncertainty (NR-15)
+slide 2   APPLICABILITY 1: personal dosimeter — 84+-1,5 dB vs 88+-6 dB are different decisions
+slide 3   APPLICABILITY 2: machine anomalies with one sensor per machine
+slide 4   APPLICABILITY 3: network of urban nodes with no synchronism
+slide 5   hardware: microphone on the board, no wiring; BLE verified
+slide 6   features and density (P1), with the two controls
+slide 7   level with uncertainty (P2), coverage and sharpness
+slide 8   dose and demonstration on the phone
+slide 9   Bayesian optimisation of the hyperparameters (P3)
+slide 10  limitations and future work: MVP, more data, absolute calibration in dB SPL
+```
+
+**Planned closing sentence:** *a number without uncertainty does not distinguish «está abaixo do limite»
+from «não sei se está»; and it is that difference that makes a dosimeter useful.*
+
+---
+
+## 10. What this document does NOT decide
+
+```
+- the absolute value in dB SPL: requires an acoustic calibrator. Relative dBFS is reported and
+  the limitation is declared. Conversion to dB(A) is done with a weighting curve
+  applied in software, documented as an approximation.
+- the final sample rate: depends on measurement E1-MIC.1
+- whether the MVP pays off: depends on E1-MVP.1
 ```

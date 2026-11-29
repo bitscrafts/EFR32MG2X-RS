@@ -1,37 +1,37 @@
-# Checklist pré-publicação
+# Pre-publish checklist
 
-**Uma entrada por defeito que já passou por aqui.** Cada linha diz o que é verificado e qual foi o caso que a
-obrigou a existir — uma verificação sem história é a primeira que alguém apaga por parecer excessiva.
+**One entry per defect that has already been through here.** Each line states what is checked and which case forced
+it to exist — a check with no history is the first one somebody deletes for looking excessive.
 
-Corre-se com:
+It runs with:
 
 ```bash
-bash scripts/pre-publish.sh                 # por omissão: crates/efr32mg2x-pac
-bash scripts/pre-publish.sh crates/<outra>  # qualquer crate do workspace
+bash scripts/pre-publish.sh                 # by default: crates/efr32mg2x-pac
+bash scripts/pre-publish.sh crates/<other>  # any crate in the workspace
 ```
 
-E os checks 1, 6, 7 e 8 correm também em `scripts/gate.sh`, portanto **no CI**, em cada push.
+And checks 1, 6, 7 and 8 also run in `scripts/gate.sh`, therefore **in CI**, on every push.
 
-| # | Verificação | Porque existe |
+| # | Check | Why it exists |
 |---|---|---|
-| 1 | `gate.sh`: build, clippy, fmt, testes no host, todos os exemplos | o gate tinha de passar antes de um commit; passou a valer também antes de uma publicação |
-| 2 | `cargo publish --dry-run` chega a "aborting upload due to dry run" | o dry-run compila o pacote e **nunca o lê**; falha aqui é fatal, mas passar aqui não prova nada |
-| 3 | `check-publishable.py`: identidade, links, cada alvo de `include_str!` | um README que aponta para `docs/PHASE2_PLAN.md` inexistente já foi publicado; e um `include_str!` fora do pacote só rebenta no build de quem descarrega |
-| 4 | tamanho do `.crate` < 10 MB | é o limite do crates.io; um `svd/` ou um PDF dentro do pacote passa disso sem ninguém notar |
-| 5 | nenhum caminho desta máquina no pacote (`/projects`, `/root`, `/tmp`, `_tmp`) | um caminho absoluto compila aqui e em lado nenhum |
-| 6 | `check-readmes.py`: todos os READMEs — links resolvem, caminhos nomeados existem | o índice da documentação apontava para `STATUS.md`, `PLAN.md`, `BACKLOG.md` e `LOG.md`, todos apagados |
-| 7 | ficheiros gerados iguais aos geradores: README, `examples.md`, `ble_config.rs`, `//!` dos módulos | um ficheiro gerado que deriva é uma mentira com build; o `gpio_s`/`gpio_ns` empatado em 173 módulos deu ordem diferente no CI e no `--check` |
-| 8 | **o exemplo do README compila numa crate vazia** | `0.1.0` foi publicado com `use panic_halt as _;` e sem `panic-halt` nas dependências: `unresolved import panic_halt`. Todos os outros checks lêem a crate; nenhum lia o par (Cargo.toml, programa) que o leitor copia |
-| 9 | a lista de dependências cobre o que o exemplo importa (derivada do corpo, não escrita à mão) | é o mesmo defeito do 8, visto do lado que o impede de voltar |
-| 10 | `memory.x` com `ORIGIN = 0x08006000` | os primeiros 24 KiB são do Gecko bootloader; uma imagem em `0x08000000` inutiliza a placa |
-| 11 | a linha de instalação do README diz a versão que está a ser publicada | o README anunciava `0.1.0` com features de outra versão |
-| 12 | a versão ainda não está no crates.io | uma versão publicada é imutável; publicar é irreversível |
-| 13 | identidade e mensagem do commit nomeiam uma pessoa, não uma ferramenta | 35 commits num repositório saíram com `Hermes Agent` no autor |
-| 14 | **ordem expressa** | "NÃO HÁ PUBLICAÇÃO SEM ORDEM EXPRESSA" — o script imprime `Publishing still needs an express order` e nunca sobe nada |
+| 1 | `gate.sh`: build, clippy, fmt, host tests, all examples | the gate had to pass before a commit; it now also applies before a publish |
+| 2 | `cargo publish --dry-run` reaches "aborting upload due to dry run" | the dry-run compiles the package and **never reads it**; a failure here is fatal, but passing here proves nothing |
+| 3 | `check-publishable.py`: identity, links, every `include_str!` target | a README pointing at a `docs/PHASE2_PLAN.md` that does not exist has already been published; and an `include_str!` outside the package only blows up in the build of whoever downloads it |
+| 4 | `.crate` size < 10 MB | it is the crates.io limit; an `svd/` or a PDF inside the package goes past it without anyone noticing |
+| 5 | no path from this machine in the package (`/projects`, `/root`, `/tmp`, `_tmp`) | an absolute path compiles here and nowhere else |
+| 6 | `check-readmes.py`: every README — links resolve, named paths exist | the documentation index pointed at `STATUS.md`, `PLAN.md`, `BACKLOG.md` and `LOG.md`, all deleted |
+| 7 | generated files identical to their generators: README, `examples.md`, `ble_config.rs`, the modules' `//!` | a generated file that drifts is a lie with a build; `gpio_s`/`gpio_ns` tied across 173 modules produced a different order in CI and in `--check` |
+| 8 | **the README example compiles in an empty crate** | `0.1.0` was published with `use panic_halt as _;` and without `panic-halt` in the dependencies: `unresolved import panic_halt`. Every other check reads the crate; none read the pair (Cargo.toml, program) that the reader copies |
+| 9 | the dependency list covers what the example imports (derived from the body, not written by hand) | it is the same defect as 8, seen from the side that stops it from coming back |
+| 10 | `memory.x` with `ORIGIN = 0x08006000` | the first 24 KiB belong to the Gecko bootloader; an image at `0x08000000` bricks the board |
+| 11 | the README install line states the version being published | the README announced `0.1.0` with features from another version |
+| 12 | the version is not yet on crates.io | a published version is immutable; publishing is irreversible |
+| 13 | commit identity and message name a person, not a tool | 35 commits in one repository went out with `Hermes Agent` as the author |
+| 14 | **express order** | «NÃO HÁ PUBLICAÇÃO SEM ORDEM EXPRESSA» — the script prints `Publishing still needs an express order` and never uploads anything |
 
-## O que o script deliberadamente não faz
+## What the script deliberately does not do
 
-- **Não publica.** Nem com tudo verde: o verde é uma condição necessária, não a autorização.
-- **Não corrige.** Um check que conserta sozinho esconde a avaria que o fez disparar.
-- **Não afrouxa.** Se um check falha num trabalho legítimo, corrige-se o check com a razão escrita ao lado — como
-  o `OUT_DIR/bindings.rs` e o `?v=2` dos badges — e nunca se baixa o critério para o trabalho passar.
+- **It does not publish.** Not even with everything green: green is a necessary condition, not the authorization.
+- **It does not fix.** A check that repairs things by itself hides the fault that made it fire.
+- **It does not loosen.** If a check fails on legitimate work, the check is fixed with the reason written beside it — as
+  with `OUT_DIR/bindings.rs` and the `?v=2` of the badges — and the criterion is never lowered so that the work passes.
