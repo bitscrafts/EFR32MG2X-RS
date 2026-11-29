@@ -1,57 +1,26 @@
-//! SPI Master Mode Driver
+//! spi: SPI master on three instances, with one `Config` that means the same thing on each.
 //!
-//! This module provides SPI (Serial Peripheral Interface) master mode functionality using
-//! USART peripherals in SPI mode for the EFR32MG24 microcontroller.
+//! ## What it is
 //!
-//! # Hardware Registers
+//! A master-mode SPI over `Spi0` (the USART0 block), `Spi1` (EUSART0) and `Spi2` (EUSART1). `Mode`, `Polarity`, `Phase` and
+//! `BitOrder` describe the wire, `new` and `new_at` build the driver, and `write`, `read` and `transfer` move bytes.
 //!
-//! - **EN**: Enable register
-//! - **CTRL**: Control register (sync mode enable, master/slave)
-//! - **FRAME**: Frame format (data bits, clock polarity/phase, bit order)
-//! - **CLKDIV**: Clock divider for SCK frequency
-//! - **CMD**: Command register (TX/RX enable)
-//! - **STATUS**: Status flags (TXBL, RXDATAV, TXC)
-//! - **TXDATA**: Transmit data register
-//! - **RXDATA**: Receive data register
+//! ## What it guarantees
 //!
-//! # Features
+//! The four SPI modes are the same four on every instance: the USART instance sets its clock polarity and phase in `CTRL`
+//! and `FRAME`, the EUSART instances in `CFG0` and `CFG2`, and the driver hides that difference so a device that works on
+//! `Spi0` works on `Spi1` with the same `Config`. `transfer` returns what was clocked in while it clocked out.
 //!
-//! - SPI master mode using USART peripherals
-//! - Configurable clock frequency
-//! - All 4 SPI modes (Mode 0-3)
-//! - MSB-first and LSB-first bit order
-//! - Blocking transfer operations
-//! - embedded-hal v1.0 SPI traits
+//! ## What it does not do
 //!
-//! # Example
+//! It does not run as a slave, and it does not drive DMA: every operation blocks the core until the last byte is out. It
+//! does not own the chip-select line -- that is a pin the caller toggles, because a device may need it held across several
+//! calls. It does not share an instance with `usart` or `eusart`: the same silicon is one or the other.
 //!
-//! ```no_run
-//! use efr32mg2x_hal::{
-//!     clock::{Clocks, ClockConfig, HfxoConfig},
-//!     spi::{Spi0, Config, Mode},
-//!     pac,
-//! };
+//! ## The registers it touches
 //!
-//! let dp = pac::Peripherals::take().unwrap();
-//!
-//! // Configure clocks
-//! let clocks = Clocks::new(dp.cmu_s, ClockConfig {
-//!     hfxo: None,
-//!     lfxo: None,
-//! }).freeze();
-//!
-//! // Create SPI instance (1 MHz, Mode 0)
-//! let mut spi = Spi0::new(
-//!     dp.usart0_s,
-//!     Config::new(Mode::Mode0, 1_000_000),
-//!     &clocks
-//! );
-//!
-//! // Transfer data
-//! let tx_data = [0x01, 0x02, 0x03];
-//! let mut rx_data = [0u8; 3];
-//! spi.transfer(&mut rx_data, &tx_data).unwrap();
-//! ```
+//! For `Spi0`, `CTRL`, `FRAME` and the clock divider of the USART block; for `Spi1` and `Spi2`, `CFG0`, `CFG2` and the
+//! clock divider of the EUSART blocks; and `CMU_CLKEN0` for the gate.
 
 mod traits;
 mod types;

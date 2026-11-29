@@ -12,9 +12,7 @@ crates/efr32mg2x-hal/src/dma/types.rs
 crates/efr32mg2x-hal/src/emu/mod.rs
 crates/efr32mg2x-hal/src/emu/traits.rs
 crates/efr32mg2x-hal/src/emu/types.rs
-crates/efr32mg2x-hal/src/eusart/mod.rs
 crates/efr32mg2x-hal/src/extint/mod.rs
-crates/efr32mg2x-hal/src/i2c/mod.rs
 crates/efr32mg2x-hal/src/i2c/traits.rs
 crates/efr32mg2x-hal/src/i2c/types.rs
 crates/efr32mg2x-hal/src/mvp/mod.rs
@@ -25,12 +23,10 @@ crates/efr32mg2x-hal/src/route/mod.rs
 crates/efr32mg2x-hal/src/rtc/traits.rs
 crates/efr32mg2x-hal/src/rtc/types.rs
 crates/efr32mg2x-hal/src/sleep/mod.rs
-crates/efr32mg2x-hal/src/spi/mod.rs
 crates/efr32mg2x-hal/src/spi/traits.rs
 crates/efr32mg2x-hal/src/spi/types.rs
 crates/efr32mg2x-hal/src/timer/traits.rs
 crates/efr32mg2x-hal/src/timer/types.rs
-crates/efr32mg2x-hal/src/usart/mod.rs
 crates/efr32mg2x-hal/src/usart/traits.rs
 crates/efr32mg2x-hal/src/usart/types.rs
 crates/efr32mg2x-hal/src/wdog/traits.rs

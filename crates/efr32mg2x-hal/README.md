@@ -63,7 +63,7 @@ Read from the source, so it cannot drift:
 | `Letimer0Ns` | `src/board/mod.rs`, `src/letimer/mod.rs` |
 | `MvpNs` | `src/board/mod.rs`, `src/mvp/mod.rs` |
 | `Pcnt0Ns` | `src/board/mod.rs`, `src/pcnt/mod.rs` |
-| `Peripherals` | `src/adc/mod.rs`, `src/board/mod.rs`, `src/clock/clocks.rs` (+10 more) |
+| `Peripherals` | `src/adc/mod.rs`, `src/board/mod.rs`, `src/clock/clocks.rs` (+7 more) |
 | `PrsS` | `src/board/mod.rs`, `src/prs/mod.rs` |
 | `RadioaesS` | `src/aes/mod.rs`, `src/board/mod.rs` |
 | `Sysrtc0Ns` | `src/rtc/mod.rs`, `src/sysrtc/mod.rs` |

@@ -1,53 +1,30 @@
-//! I2C Master Mode Driver
+//! i2c: I2C0 and I2C1 as a master, and the reason the bus can be recovered when a transfer stalls.
 //!
-//! # What works on this die, and what used to be written here
+//! ## What it is
 //!
-//! This header used to say "this driver does not work on this die", from the fourteen measurements in
-//! `docs/04-reference/I2C0-READ-DEFECT.md`. Two of those measurements were a driver defect, not a silicon one: the
-//! last byte of a reception was read with ACK instead of NACK, so the follower never stopped driving and the master
-//! never closed the reception; and the error flags were read through the non-secure view, which reads zero. With both
-//! fixed, `hal_i2c_hardware_imu` reads `WHO_AM_I = 0x6a` from the IMU over I2C0 with no help from the bit-banged bus,
-//! and `hal_i2c_recovery` completes a read-after-write transaction on the same path. Until 2026-11-17 nothing here
-//! could reach a pin at all (`I2c0::new` configured no routing) and no measurement of this driver was possible.
+//! A master-mode I2C driver with 7-bit addressing in `Speed::Standard` and `Speed::Fast`: `write`, `read` and
+//! `write_read` are the three operations a sensor needs, and `Config` selects the speed. `last_state` reports where the
+//! state machine stopped, `waits` how many times a transfer polled, and `on_interrupt` is the handler the async path
+//! arms.
 //!
-//! What is still open is named where it lives: a bus that a *follower* holds low needs clocks on SCL to be released,
-//! and no instrument in this repository produces that condition yet (`docs/04-reference/I2C-RECOVERY-STATE.md`).
+//! ## What it guarantees
 //!
-//! # Hardware Registers
+//! A transfer that does not complete returns `Error` instead of blocking: every wait is bounded, and `last_state` names the
+//! state it was in, so a stalled bus is diagnosed from the value rather than from a hung board. The async path sleeps --
+//! one interrupt bit is armed per wait and `on_interrupt` disarms it before it clears the flag, the order that turned
+//! 44 647 591 handler entries into 6.
 //!
-//! - **EN**: Enable register
-//! - **CTRL**: Control register (master/slave mode, clock settings)
-//! - **CMD**: Command register (START, STOP, ACK, NACK, ABORT, CLEARTX, CLEARPC)
-//! - **STATE**: state machine, `BUSY`/`BUSHOLD`, used to wait for the bus to be ours
-//! - **STATUS**: handshake status (PSTART, PSTOP, TXBL, TXC, RXDATAV)
-//! - **IF**: sticky interrupt flags -- read through the **secure** window, cleared through **`IF_CLR`**
-//! - **CLKDIV**: Clock divider for SCL frequency
-//! - **TXDATA** / **RXDATA**: the byte registers
+//! ## What it does not do
 //!
-//! # Features
+//! It does not implement slave mode, and it does not arbitrate a bus another master is using. It does not retry: a NACK is
+//! reported once and the caller decides. The bit-banged bus in `bus` is the transport that worked first and it is still
+//! there for a pair of pins this block cannot reach; where both can serve, this one is measured too (`WHO_AM_I = 0x6a`,
+//! blocking and async).
 //!
-//! - I2C master mode with 7-bit addressing
-//! - Configurable SCL frequency (standard 100 kHz, fast 400 kHz)
-//! - `write`, `read` and `write_read`, the last one as **one** transaction with a repeated START
-//! - embedded-hal v1.0 I2C traits; `embedded-hal-async` for I2C0
+//! ## The registers it touches
 //!
-//! # Example
-//!
-//! ```no_run
-//! use efr32mg2x_hal::{
-//!     clock::{Clocks, ClockConfig},
-//!     i2c::{I2c0, Config, Speed},
-//!     pac,
-//! };
-//!
-//! let dp = pac::Peripherals::take().unwrap();
-//! let clocks = Clocks::new(dp.cmu_s, ClockConfig { hfxo: None, lfxo: None }).freeze();
-//! let mut i2c = I2c0::new(dp.i2c0_ns, Config::new(Speed::Standard100kHz), clocks.hfclk());
-//!
-//! i2c.write(0x6A, &[0x75]).unwrap();
-//! let mut buffer = [0u8; 1];
-//! i2c.read(0x6A, &mut buffer).unwrap();
-//! ```
+//! The I2C block in the generated peripheral layer -- control, command, state, transmit and receive data, and the interrupt
+//! flags -- plus `CMU_CLKEN0`.
 
 mod async_impl;
 

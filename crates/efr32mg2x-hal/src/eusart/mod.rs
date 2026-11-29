@@ -1,31 +1,28 @@
-//! EUSART0 in **asynchronous** (UART) mode.
+//! eusart: EUSART0 and EUSART1 as serial ports, from one driver written once over both instances.
 //!
-//! The crate's serial story was USART0 only, and the EUSART blocks were reachable only as `spi::Spi1`/`Spi2` in
-//! synchronous mode. An EUSART is not a USART with extra registers: the frame lives in `FRAMECFG` instead of `FRAME`,
-//! the data bits are encoded differently (`2` is eight bits here, `5` on the USART), the asynchronous divider is
-//! `CLKDIV.DIV` while the synchronous one is `CFG2.SDIV`, and the block is clocked from `CMU_EUSART0CLKCTRL.CLKSEL`
-//! rather than from the bus clock alone. A driver that reused the USART's register writes would have compiled and
-//! produced no frames.
+//! ## What it is
 //!
-//! ## What this driver is measured to do
+//! The enhanced USART, whose two instances differ only in their base address and their clock bit. The driver is a macro
+//! over both, so a fix to the divider arithmetic or to the receive path lands in `Eusart0` and `Eusart1` together -- they
+//! were copies before, and the copies had begun to disagree. `new_at` builds one on named pins, `divider` and
+//! `actual_baud` report the rate the hardware will really run, and `read_frame` returns a whole frame.
 //!
-//! `hal_eusart_loopback` writes eight distinct bytes through `CFG0.LOOPBK` and reads them back; a control run with the
-//! same writes, the same routing and only the loopback bit cleared reads zero bytes. The record is in
-//! `docs/04-reference/EUSART-ASYNC-2026-11-27.md` and in the example's header.
+//! ## What it guarantees
 //!
-//! ## The clock, stated plainly
+//! `actual_baud` is what the divider yields, not what was asked, so a rate the clock cannot divide exactly shows its error
+//! rather than hiding it. `rx_errors`, `rx_flags`, `last_rx_problem` and `clear_error_flags` make a bad frame visible, and
+//! `cfg0` exposes the configuration register the loopback test needs.
 //!
-//! Asynchronous baud is derived from `EM01GRPCCLK`, which `CMU_EUSART0CLKCTRL` selects at reset and which
-//! `Board::eusart0_async` pins explicitly. On this board that branch is `HFRCODPLL` — the core clock — so the board
-//! passes its own `sysclk_hz`. A product that moves SYSCLK to the crystal without moving `EM01GRPCCLK` must pass the
-//! frequency that branch actually runs at; the constructor takes a number rather than reading one, so a wrong
-//! assumption is a caller's visible choice and not a driver's guess.
+//! ## What it does not do
 //!
-//! The divider arithmetic is `crate::cores::usart::eusart_clkdiv`, and it is **not** the USART's: the EUSART splits its
-//! `CLKDIV` field into five fraction bits (`1 + DIV/32`) where the USART uses eight (`1 + DIV/256`). Measured, not
-//! assumed — the first version of this driver reused the USART's function and produced 15 650 baud where 115 200 was
-//! asked for (`docs/04-reference/EUSART-ASYNC-2026-11-27.md`). Both functions do their multiplication in `u64`, which is
-//! what the wrap that once wrote `52` where `2382` belonged was about.
+//! It does not make an unrouted block talk to itself. `CFG0.LOOPBK` closes through the receiver's pad path, so an
+//! instance whose pad is not routed sends its bytes into nothing, and a loopback test on it passes only when the pin is
+//! connected. It does not buffer, and it does not drive SPI -- that is `spi`, which borrows the same two instances.
+//!
+//! ## The registers it touches
+//!
+//! The EUSART block in the generated peripheral layer -- `CFG0`, `CFG2`, the frame and clock-divider registers, status and
+//! the interrupt flags -- plus the gate in `CMU_CLKEN0`.
 
 use crate::usart::{Config, DataBits, Error, Parity, RxProblem, StopBits};
 use efr32mg2x_pac as pac;

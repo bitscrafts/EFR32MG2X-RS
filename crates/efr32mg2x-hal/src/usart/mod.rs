@@ -1,46 +1,28 @@
-//! USART (Universal Synchronous/Asynchronous Receiver/Transmitter) driver
+//! usart: USART0 as a serial port, with the receive problems reported instead of swallowed.
 //!
-//! This module provides a safe interface to the EFR32MG24 USART peripherals for
-//! serial communication. It supports:
+//! ## What it is
 //!
-//! - Configurable baud rates
-//! - 8 or 9 data bits
-//! - None, even, or odd parity
-//! - 1 or 2 stop bits
-//! - Blocking TX/RX operations
+//! The classic USART, driven as an asynchronous serial port: `Config` carries the baud rate, `DataBits`, `Parity` and
+//! `StopBits`, `new` and `new_at` build the driver on the pins a board names, and `read_byte` and `write_byte` move one
+//! frame at a time. `flush` waits for the transmitter to drain.
 //!
-//! ## Hardware Registers
+//! ## What it guarantees
 //!
-//! The driver directly manipulates these USART hardware registers:
+//! A receive problem is a value, not a silence: `rx_errors`, `rx_flags` and `last_rx_problem` say what the hardware saw,
+//! and `overran` says that a byte was lost because the previous one was not read in time. `flush_receiver` empties a
+//! receiver that holds stale bytes from before the driver was built, which is how a first read stops returning noise.
 //!
-//! - **EN**: Enable register (USART peripheral enable)
-//! - **FRAME**: Frame format (data bits, parity, stop bits)
-//! - **CLKDIV**: Clock divider for baud rate generation
-//! - **CMD**: Command register (enable TX/RX, clear FIFOs)
-//! - **STATUS**: Status flags (TXBL, RXDATAV, TXC, etc.)
-//! - **TXDATA**: Transmit data register (8-bit write-only)
-//! - **RXDATA**: Receive data register (8-bit read-only)
+//! ## What it does not do
 //!
-//! ## Example
+//! It does not buffer: the receiver holds one frame, and a product that cannot read it before the next one arrives loses
+//! data and is told so by `overran`, not protected from it. It does not do flow control, and it does not run
+//! synchronously -- that is `spi`, on the same silicon. `set_internal_loopback` closes the loop inside the block for a
+//! test, and a loopback left on makes the pins silent.
 //!
-//! ```no_run
-//! use efr32mg2x_hal::usart::{Usart0, Config};
-//! use efr32mg2x_hal::clock::Clocks;
+//! ## The registers it touches
 //!
-//! let dp = pac::Peripherals::take().unwrap();
-//! let clocks = Clocks::new(dp.CMU_S);
-//!
-//! // Configure USART0 for 115200 baud, 8N1
-//! let mut usart = Usart0::new(dp.USART0_S, Config::default(), &clocks);
-//!
-//! // Transmit a byte
-//! usart.write_byte(b'H');
-//!
-//! // Receive a byte
-//! if let Some(data) = usart.read_byte() {
-//!     // Process received data
-//! }
-//! ```
+//! The USART0 block in the generated peripheral layer -- control, frame, clock divider, status and the interrupt flags --
+//! plus `CMU_CLKEN0`.
 
 mod traits;
 mod types;
