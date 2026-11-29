@@ -58,7 +58,9 @@ _stack_start = ORIGIN(RAM) + LENGTH(RAM);
 
 ## Device-Specific Interrupts (device.x)
 
-Located at: `efr32mg2x-hal/device.x`
+Located at: `efr32mg2x-pac/device.x` -- the PAC owns it and puts it on the link path; this crate no longer
+ships a copy (the two were byte-identical until 2026-11-29, and a second copy is a second answer to the same
+question).
 
 This file provides weak aliases for all EFR32MG24-specific interrupt handlers. Each interrupt defaults to `DefaultHandler` unless explicitly defined by user code.
 
@@ -143,9 +145,8 @@ fn main() {
     fs::copy("memory.x", out_dir.join("memory.x"))
         .expect("Failed to copy memory.x");
 
-    // Copy device.x to OUT_DIR so the linker can find it via INCLUDE directive
-    fs::copy("device.x", out_dir.join("device.x"))
-        .expect("Failed to copy device.x");
+    // `device.x` is not copied here: the PAC provides the vector table and its search path. An image that wants a
+    // different one passes -Tdevice.x itself, which is a visible decision rather than a race between two copies.
 
     // Add OUT_DIR to the linker search path
     // This allows link.x to find memory.x and device.x via INCLUDE directives

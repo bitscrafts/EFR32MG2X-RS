@@ -283,7 +283,7 @@ the bench interleaves two contexts there -- and the entry says so.
 - The `proven`/`absent` tables miss what a product reader needs, and `CLAUDE.md` claims a microphone stream the driver does not implement.
 - done when: The README's tables state, per module, what is measured on the board and what is not; the LDMA/microphone claim is removed or made true.
 
-### R23 -- HALF CLOSED 2026-11-29: the `mg24` feature is real now; the second `device.x` is not
+### R23 -- CLOSED 2026-11-29: the `mg24` feature is real, and the second `device.x` is gone
 
 - review: 27, 28
 - **First half, closed by the commit that carries this line.** The HAL depended on the PAC without
@@ -296,8 +296,14 @@ the bench interleaves two contexts there -- and the entry says so.
     the PAC's `critical-section` feature, and without it `take()` returns the struct instead of an `Option`, so
     `board.rs:61` and `dma/mod.rs:161` stop compiling (E0599). `mg24` now forwards that feature. It is the PAC's
     singleton guard, not a provider: who implements critical sections is still the application's decision.
-- **Still open, the second half**: `crates/efr32mg2x-hal/device.x` (with its own `build.rs` that copies it into
-  `OUT_DIR`) duplicates `crates/efr32mg2x-pac/device.x`. The HAL must not ship a second linker layout.
+- **Second half, closed by the same commit.** `crates/efr32mg2x-hal/device.x` was **byte-identical** to the PAC's
+  (`diff -q` reports nothing), and the HAL's `build.rs` copied it into `OUT_DIR` and added that directory to the link
+  search path -- so the same weak vector table reached the link twice, and a divergent edit to either copy would have been
+  resolved by whichever directory the linker searched first. It is the `memory.x` defect again, one directory over: this
+  crate's own `build.rs` already records that one, where two layouts (1472K and 1512K) meant the NVM3 reservation was
+  silently ignored in every image. The copy is gone, the file moved to `_trash/` rather than deleted, and
+  `docs/LINKER_SETUP.md` now says the PAC owns the vector table. Measured: `cargo build -p efr32mg2x-hal --examples` with
+  the target `thumbv8m.main-none-eabihf` returns rc 0, i.e. the images still link off the PAC's copy.
 - done when: `mg24` off still builds, or the manifest says why it cannot (done: it cannot, and the PAC says so); and the
   HAL does not carry a second `device.x`.
 
