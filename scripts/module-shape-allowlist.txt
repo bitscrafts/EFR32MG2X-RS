@@ -1,3 +1,1 @@
-crates/efr32mg2x-hal/src/adc/mod.rs
 crates/efr32mg2x-hal/src/board/mod.rs
-crates/efr32mg2x-hal/src/pin/mod.rs

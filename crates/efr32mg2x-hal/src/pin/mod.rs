@@ -1,9 +1,34 @@
-//! Pin-level primitives: the HAL's lowest layer above the registers.
+//! pin: the HAL's lowest layer above the registers -- a port, a bit, a mode and a polarity.
 //!
-//! Nothing here knows which board it is on. A pin is a port, a bit and a polarity; which
-//! pins a board uses is the BSP's business. That separation is what lets the same driver
-//! serve two boards — and it is the rule this crate broke for months by naming PC03, PC01,
-//! PC04, PD5 and PA7 in its own board module.
+//! ## What it is
+//!
+//! `enable_clock`, the `Mode` numbers, `Output`, `Input` and `EdgeWatch` (declared in `types.rs`, implemented here), and
+//! the re-exported `Pins`/`PinBusy` hand-out from `cores::slots`.
+//!
+//! ## What it guarantees
+//!
+//! `enable_clock` opens the GPIO bus clock, and it is not optional: a bus clock that is off does not answer, and the
+//! first write to `PORTA_MODEL` faults with a precise bus error that reads exactly like a driver bug and is not one.
+//! Measured 2026-11-28 -- `hal_no_board` without the call faults before it can record, and with it the record appears --
+//! so a product that does not use the board still has to call it before its first pin. The call is idempotent, because
+//! setting an already-set gate bit changes nothing.
+//!
+//! `Output` carries its polarity, so a caller states once that a pin lights its LED by sinking current, and the mode
+//! numbers are the ones the peripheral layer's `Mode0` enum gives: `DISABLED` 0, `INPUT` 1, `INPUT_PULL` 2, `PUSH_PULL`
+//! 4, `WIRED_AND` 8.
+//!
+//! ## What it does not do
+//!
+//! Nothing here knows which board it is on: which pins a board uses is the BSP's business, and this crate broke that rule
+//! for months by naming PC03, PC01, PC04, PD5 and PA7 inside its own board module. It does not route a peripheral to a
+//! pin -- that is `route` -- and `EdgeWatch` only configures the edge detector and its flag; delivering the edge to the
+//! core is `extint`, and to the PRS is the PRS driver.
+//!
+//! ## The registers it touches
+//!
+//! `CMU_CLKEN0.GPIO` for the gate, then the GPIO block: `PORTA_MODEL`/`PORTB_MODEL`/... (four bits per pin, which is why
+//! an index outside `0..=15` is refused rather than masked), `DOUT` and its set/clear aliases, `DIN`, and the
+//! external-interrupt registers `EXTIPSELL`, `EXTIPINSELL`, `EXTIRISE`, `EXTIFALL` and `IF`.
 
 mod traits;
 

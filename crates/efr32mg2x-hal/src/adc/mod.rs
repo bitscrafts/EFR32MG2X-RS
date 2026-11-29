@@ -1,50 +1,30 @@
-//! Analog-to-Digital Converter (IADC) Driver
+//! adc: the IADC in single-shot mode, one channel at a time, with every wait bounded.
 //!
-//! This module provides ADC functionality using the IADC0 peripheral
-//! for the EFR32MG24 microcontroller.
+//! ## What it is
 //!
-//! # Hardware Registers
+//! `Adc` -- taken with `new(adc, config, cmu)` -- and its operations: `read(channel)` for a named channel, `read_on(port,
+//! pin)` for a pin the board routes, `select_input`, `use_software_trigger`, `use_prs_trigger(channel)`, `arm_single`,
+//! `take_single(polls)`, `fifo_count`, plus `reference`, `trigger` and `disable`.
 //!
-//! - **EN**: Enable register
-//! - **CTRL**: Control register
-//! - **CMD**: Command register (start conversion)
-//! - **STATUS**: Status flags
-//! - **CFG0**: Configuration register for single conversion
-//! - **SINGLE**: Single conversion configuration
-//! - **SINGLEFIFODATA**: Single conversion result
-//! - **IF/IEN**: Interrupt flags and enable
+//! ## What it guarantees
 //!
-//! # Features
+//! A conversion that does not finish returns `Error::Timeout` instead of blocking: every wait has a budget, and the
+//! caller chooses it in `take_single(polls)`. Register access is inside a critical section, so a conversion is not
+//! disturbed by an interrupt that pokes the block. Both references are offered -- the internal `Vbgr` bandgap and `Vdd` --
+//! and `reference()` reports the one in force rather than the one requested.
 //!
-//! - Single-shot ADC conversion
-//! - Configurable resolution (12-bit)
-//! - Multiple reference voltage sources (VBGR, VDD)
-//! - Timeout-protected conversion
-//! - Critical section protection for RTOS safety
+//! ## What it does not do
 //!
-//! # Example
+//! It does not do scan mode, continuous conversion, oversampling or differential input: one channel per conversion, and
+//! `Resolution` carries the single value the driver programs. It does not decide a trigger for the caller -- `read` uses
+//! the software trigger, and a conversion armed by PRS returns `Error::Triggered` because only a PRS edge starts one
+//! there. It does not buffer: `fifo_count` says how many results are waiting, and reading them out is the caller's loop.
 //!
-//! ```no_run
-//! use efr32mg2x_hal::{
-//!     clock::{Clocks, ClockConfig, HfxoConfig},
-//!     adc::{Adc, Config, Channel, Reference},
-//!     pac,
-//! };
+//! ## The registers it touches
 //!
-//! let dp = pac::Peripherals::take().unwrap();
-//!
-//! // Configure clocks
-//! let clocks = Clocks::new(dp.cmu_s, ClockConfig {
-//!     hfxo: None,
-//!     lfxo: None,
-//! }).freeze();
-//!
-//! // Create ADC with default configuration (12-bit, VBGR reference)
-//! let mut adc = Adc::new(dp.iadc0_s, Config::default(), &dp.cmu_s);
-//!
-//! // Read from channel 0
-//! let value = adc.read(Channel::Ch0).unwrap();
-//! ```
+//! `IADC_EN`, `IADC_CTRL`, `IADC_CMD` (the start), `IADC_STATUS`, `IADC_CFG0` for the single-conversion setup,
+//! `IADC_SINGLE` and `IADC_SINGLEFIFODATA` for the result, and `IADC_IF`/`IADC_IEN` for the flags -- plus `CMU_CLKEN0`
+//! for the block's gate.
 
 mod traits;
 mod types;
