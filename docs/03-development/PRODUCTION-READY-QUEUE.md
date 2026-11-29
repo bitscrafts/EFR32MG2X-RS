@@ -318,3 +318,23 @@ The lesson is in the order of the two operations, not in the rows: **a backgroun
 editing the tree while it runs means the gate tests something nobody is proposing to commit.** The rows are closed
 and the code is measured; the history is one commit where it could have been four, and saying so is cheaper than a
 history that pretends otherwise.
+
+## Group E -- after the HAL is published: Bluetooth
+
+Ordered by the operator on 2026-11-29: **«apos a publicação do HAL o proximo sera o ble»**. None of these blocks the HAL,
+and none of them belongs in the HAL: the radio is not the MCU.
+
+### E1 -- OPEN: the antenna path and the transmit power are never selected
+
+- measured 2026-11-29: `RAIL_SetAntennaPath` 0 occurrences, `RAIL_ConfigAntenna` 0, `RAIL_SetTxPower*` 0 in the BLE stack;
+  the one `RAIL_GetRfPath` in the tree only *reads*. The radio runs on the library's default and nobody has asked what
+  it is. Detail, the four mailbox words that already report it, and the five steps that close it:
+  `docs/04-reference/BLE-ANTENNA-2026-11-29.md`.
+- done when: one boot reports the default path and level, the path the PCB wants is chosen with the schematic as the
+  source, and two boots at the far end of the bench differ measurably with the path set.
+
+### E2 -- OPEN: D2f pairing (the security manager fails before the key exchange)
+
+### E3 -- OPEN: D2g, the BME680 gas resistance
+
+### E4 -- OPEN: Zigbee (D3), then Thread/Matter (D4)

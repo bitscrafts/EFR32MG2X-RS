@@ -12,6 +12,8 @@ Complete documentation index for the EFR32MG24 embedded Rust project.
 - [CORE-CRATES-ARE-THE-BENCH](02-architecture/CORE-CRATES-ARE-THE-BENCH.md) — the core crates test logic on the host, so they carry no target dependency
 - [ANALYSIS-LOOP](03-development/ANALYSIS-LOOP.md) — the loop: doubts accumulate, six of them buy a pass
 - **API reference?** See [Reference Documentation](04-reference/README.md)
+- **API reference?** See [Reference Documentation](04-reference/README.md)
+- [BLE-ANTENNA-2026-11-29.md](04-reference/BLE-ANTENNA-2026-11-29.md) -- the antenna path and TX power nobody selects (BLE phase, E1)
 - **Troubleshooting?** Consult [Recovery Guide](01-getting-started/RECOVERY_GUIDE.md)
 
 ## Documentation Structure
