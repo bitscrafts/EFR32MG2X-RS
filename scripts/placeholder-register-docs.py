@@ -32,7 +32,7 @@ def familia(nome):
 
 
 def do_svd():
-    """(peripheral, register) -> texto padrao, com offset, largura e o mapa de bits."""
+    """(peripheral, register) -> the standard text, with offset, width and bit map."""
     raiz = ET.parse(SVD).getroot()
     mapa = {}
     for p in raiz.findall(".//peripherals/peripheral"):
@@ -65,7 +65,7 @@ def main():
             corpo = f.read_text()
             if "No Description" not in corpo:
                 continue
-            texto = svd.get((pasta.name, f.stem.rstrip("_").lower()))  # if_.rs -> registo IF
+            texto = svd.get((pasta.name, f.stem.rstrip("_").lower()))  # if_.rs -> the IF register
             if not texto:
                 sem_svd += 1
                 continue
@@ -77,7 +77,7 @@ def main():
             if not check:
                 f.write_text(novo)
             mudados += 1
-    # Os ficheiros de periferico escrevem "0x40 - No Description" nos acessores; o offset casa com o SVD.
+    # Peripheral files write "0x40 - No Description" in their accessors; the offset matches the SVD.
     por_offset = {}
     for (pnome, rnome), texto in svd.items():
         por_offset.setdefault(pnome, {})[(pnome, rnome)] = texto
@@ -95,8 +95,8 @@ def main():
                 f.write_text(novo)
             mudados += 1
 
-    # Ultimo resto: "<REG> (w) register accessor: No Description" nos ficheiros de periferico. Texto uniforme,
-    # com o capitulo do manual, para que uma passagem futura o encontre pela mesma marca.
+    # Last remainder: "<REG> (w) register accessor: No Description" in the peripheral files. Uniform text,
+    # with the manual chapter, so that a later pass finds it by the same marker.
     def fam_de(f):
         nome = f.stem if f.parent == SRC else f.parent.name
         return familia(nome.upper())

@@ -26,7 +26,7 @@ RM = ROOT / "docs" / "vendor" / "efr32xg24-rm.pdf"
 
 OFFSET = re.compile(r"^0x[0-9A-Fa-f]{2,3}$")
 NOME = re.compile(r"^[A-Z][A-Z0-9_]{2,30}$")
-TIPO = re.compile(r"^[RWH]{1,3}(\s+[A-Z][A-Z0-9_]{1,14})?$")  # R, W, RW, RH, WH -- o manual usa RH para leitura com handshake
+TIPO = re.compile(r"^[RWH]{1,3}(\s+[A-Z][A-Z0-9_]{1,14})?$")  # R, W, RW, RH, WH -- the manual writes RH for read with handshake
 
 
 def familia(nome):
@@ -52,8 +52,9 @@ def do_manual():
 
     doc = pymupdf.open(RM)
     mapa = {}
-    # O nome pode vir sem prefixo ("CTRL") e nesse caso o prefixo é o do capítulo em que a página está. Sem isto,
-    # metade das tabelas era descartada por nao conter "_" -- foi o que deixou a cobertura em 461 registos.
+    # The name may arrive without a prefix ("CTRL"), and then the prefix is the one of the chapter the page sits
+    # in. Without this, half the tables were discarded for not containing an "_" -- that is what left coverage at
+    # 461 registers.
     capitulos = []
     for lvl, titulo, pag in doc.get_toc():
         m = re.match(r"^(?:[\d.]+\s+)?([A-Z][A-Z0-9_]{1,11})\s+-\s+", titulo.strip())
@@ -78,7 +79,7 @@ def do_manual():
                         continue
                     nome = f"{sigla}_{nome}"
                 j = i + 2
-                # A celula do tipo pode trazer o rotulo junto ("RWH INTFLAG"), e o tipo pode ter tres letras.
+                # The type cell may carry the label along with it ("RWH INTFLAG"), and a type may have three letters.
                 if TIPO.match(tokens[j]):
                     j += 1
                     m2 = re.match(r"^[RWH]{1,3}\s+[A-Z][A-Z0-9_]{1,14}$", tokens[j]) if j < len(tokens) else None
@@ -100,7 +101,7 @@ def main():
     svd = do_svd()
     manual = do_manual()
     if verbose:
-        print(f"svd: {len(svd)} registos | manual: {len(manual)} registos descritos")
+        print(f"svd: {len(svd)} registers | manual: {len(manual)} described registers")
 
     substituidos = sem_fonte = 0
     por_descricao = {}

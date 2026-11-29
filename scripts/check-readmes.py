@@ -73,8 +73,8 @@ for path, rel in readmes():
             continue
         print(f"{rel}: names a path that does not exist: {nome}")
         problems += 1
-    # Um {{placeholder}} que o gerador nao substituiu e' um README quebrado que passa todos os outros checks:
-    # o check-publishable compara README com template e os dois ficam iguais.
+    # A {{placeholder}} the generator did not substitute is a broken README that passes every other check:
+    # check-publishable compares README with the template and the two stay identical.
     for m in re.finditer(r"\{\{[a-z_]+\}\}", text):
         linha = text[: m.start()].count("\n") + 1
         print(f"{rel}:{linha}: unsubstituted placeholder {m.group(0)}")

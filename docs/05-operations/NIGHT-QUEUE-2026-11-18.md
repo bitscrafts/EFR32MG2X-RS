@@ -42,7 +42,7 @@ Already closed in earlier sessions: H1–H11, H13–H16, H18–H20, H23, H24, H2
 | ~~B9~~ **done** | `bt/sleeptimer.rs` | Callback called with one argument; the contract is `(handle, data)`. | Pass the handle. | header line |
 | ~~B10~~ **done** | `bt/sleeptimer.rs` | 32 ticks/ms is 2.4 % short; accuracy reported as 500 ppm against 6000 recorded. | 64-bit conversion; report the measured figure. | arithmetic test |
 | B11 | `bt/psa.rs` | Unknown id returns −140 (accepts only 0/−136); table-full −143; short buffers −135 instead of −138. | Three constants. | the call site |
-| ~~B12~~ **parcial** | `bt/psa.rs` | `psa_import_key` ignores type/algorithm/usage; `psa_mac_compute` truncates at 128 bytes and reports success. | Honour attributes; reject over-length. | host test |
+| ~~B12~~ **partial** | `bt/psa.rs` | `psa_import_key` ignores type/algorithm/usage; `psa_mac_compute` truncates at 128 bytes and reports success. | Honour attributes; reject over-length. | host test |
 | ~~B14~~ **done** | `bt/blocking/gatt_db.rs` | A failed step returns without `sl_bt_gattdb_abort`; `handles.push` beyond 8 is discarded. | Abort on error; error at capacity. | host test |
 | B16 | `bt/stack_init.rs` | The link layer is served from PendSV, which blocks any RTOS. | Move it to a dedicated software interrupt. | board: stack still runs |
 | ~~B18~~ **done** | `radio-sys/src/ble_config.rs` | The generator is outside the repository; the once-guard hands a second caller an unfilled table. | Commit the generator; fix the guard. | the generator in-tree |
@@ -59,40 +59,40 @@ Already closed in earlier sessions: H1–H11, H13–H16, H18–H20, H23, H24, H2
 - A fix that cannot be proven as stated is **not** marked done: it is recorded with what blocked it.
 - No publishing, no flash beyond `scripts/flash.sh --confirm`, no destructive filesystem command.
 
-## Estado no fim desta sessão (2026-11-18, 12:20Z)
+## State at the end of this session (2026-11-18, 12:20Z)
 
-**Fechados, com gate verde e commit próprio — dezasseis itens:**
+**Closed, with a green gate and a commit of their own — sixteen items:**
 
-| Item | Commit | O que mudou |
+| Item | Commit | What changed |
 |---|---|---|
-| H25 | `d4245b2` | deadline no passado dispara em vez de esperar 36,4 h; 5 testes no host |
-| B8 | `9f5fb46` | a mesma decisão, partilhada com o stack (`sysrtc_core::compare_target`) |
-| H12 | `ad9e09c` | MVP recusa acima de 1024 (os campos são de 10 bits) |
-| H30 | `ad9e09c` | `gpio_static` usa o ponteiro da PAC em vez de um endereço NS |
-| H31 | `ad9e09c` | `memory.x` do HAL e do BSP concordam em 1472K |
-| H27 | `a638e5a` | **refutado pela fonte** (`LOCK` reseta em `0xABE8`), e o defeito real ao lado: o watchdog nunca era re-bloqueado |
-| B3 | `17c8128` | `PSA_ALG_CMAC` local sombreava o valor da especificação |
-| B4 | `17c8128` | id de chave pelo id guardado, não pela "N-ésima usada" |
-| B5 | `3964dc8` | protótipos do timer devolvem status e escrevem por ponteiro |
-| B10 | `3964dc8` | conversão exacta ms↔ticks (32768/1000), não 32 |
-| B14 | `3964dc8` | sessão GATT abortada no erro; handle em excesso é erro |
-| B7 | `5d798ba` | tick de 64 bits conta as voltas (`WideTick`, 5 testes) |
-| B9 | `d357c68` | callback do timer recebe `(handle, data)` como o contrato |
-| B12 | `a7c0ccb` | **parcial**: MAC sobre mensagem truncada é recusado |
-| B18 | `7db09c6` + `e215335` | o gerador do `ble_config.rs` passou para `scripts/`, e o gate regenera e compara |
+| H25 | `d4245b2` | a deadline in the past fires instead of waiting 36,4 h; 5 tests on the host |
+| B8 | `9f5fb46` | the same decision, shared with the stack (`sysrtc_core::compare_target`) |
+| H12 | `ad9e09c` | MVP refuses anything above 1024 (the fields are 10 bits) |
+| H30 | `ad9e09c` | `gpio_static` uses the PAC pointer instead of an NS address |
+| H31 | `ad9e09c` | the HAL and BSP `memory.x` agree on 1472K |
+| H27 | `a638e5a` | **refuted by the source** (`LOCK` resets to `0xABE8`), and the real defect beside it: the watchdog was never re-locked |
+| B3 | `17c8128` | the local `PSA_ALG_CMAC` shadowed the value from the specification |
+| B4 | `17c8128` | key id by the stored id, not by the "Nth used" |
+| B5 | `3964dc8` | the timer prototypes return a status and write through a pointer |
+| B10 | `3964dc8` | exact ms↔ticks conversion (32768/1000), not 32 |
+| B14 | `3964dc8` | GATT session aborted on error; a handle beyond capacity is an error |
+| B7 | `5d798ba` | the 64-bit tick counts the wraps (`WideTick`, 5 tests) |
+| B9 | `d357c68` | the timer callback receives `(handle, data)` as the contract says |
+| B12 | `a7c0ccb` | **partial**: a MAC over a truncated message is refused |
+| B18 | `7db09c6` + `e215335` | the `ble_config.rs` generator moved to `scripts/`, and the gate regenerates and compares |
 
-**Continua aberto, e a razão é a mesma de antes:**
+**Still open, and the reason is the same as before:**
 
-| # | Porque não foi feito |
+| # | Why it was not done |
 |---|---|
-| H17 | Os aliases `+0x1000`/`+0x2000` existem, mas a prova exigida é o bit-bang a receber ACK de um dispositivo real. **Verificado esta noite: não há exemplo de bit-bang no BSP nem dispositivo conhecido identificado na bancada** — um teste assim falharia pela sua própria razão. Precisa de (a) um exemplo que fale com o OLED ou o PCF8563 e (b) a placa. |
-| H21/H22 | Um valor de relógio em runtime que `Board` possui: mexe em `usart`, `spi`, `i2c`, `timer`, `pwm` e `delay` ao mesmo tempo. |
-| H28 | Entrada e saída de EM2 só se provam na placa. |
-| B12 (resto) | `psa_import_key` honrar os atributos exige os valores que o stack passa, de `audit-blobs.sh callers` — não de memória. |
-| B16 | Mover a link layer de PendSV: o maior risco do relatório; sem tempo de reverter, não se toca. |
-| B18 | O gerador do `ble_config.rs` não está no repositório. |
+| H17 | The `+0x1000`/`+0x2000` aliases exist, but the proof required is the bit-bang receiving an ACK from a real device. **Checked tonight: there is no bit-bang example in the BSP and no known device identified on the bench** — a test like that would fail for its own reason. It needs (a) an example that talks to the OLED or the PCF8563 and (b) the board. |
+| H21/H22 | One runtime clock value owned by `Board`: it touches `usart`, `spi`, `i2c`, `timer`, `pwm` and `delay` at the same time. |
+| H28 | EM2 entry and exit can only be proven on the board. |
+| B12 (rest) | `psa_import_key` honouring the attributes requires the values the stack passes, from `audit-blobs.sh callers` — not from memory. |
+| B16 | Moving the link layer off PendSV: the biggest risk in the report; with no time to revert it, it is not touched. |
+| B18 | The `ble_config.rs` generator is not in the repository. |
 
-**O padrão que se confirmou esta noite:** três vezes o defeito estava *ao lado* do que o relatório apontava
-(H27: a premissa era falsa, o watchdog sem re-lock era real; B3/B4: duas constantes na mesma função; B5: o
-exemplo que compilava provava que o protótipo estava errado). Ler o sítio antes de aceitar a acusação pagou
-três vezes em catorze.
+**The pattern that confirmed itself tonight:** three times the defect was *beside* what the report pointed at
+(H27: the premise was false, the watchdog with no re-lock was real; B3/B4: two constants in the same function; B5: the
+example that compiled proved the prototype was wrong). Reading the call site before accepting the accusation paid off
+three times out of fourteen.

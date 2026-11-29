@@ -10,12 +10,13 @@ manual has the real ones, in the "Register Map" table of each peripheral chapter
 
 Output: JSON on stdout, {"ACMP_CTRL": "Control Register", ...}, plus a count of what could not be resolved.
 
-ESTADO (2026-11-18): a extracção funciona -- ACMP_CTRL -> "Control Register", CMU_CLKEN0 -> "Clock Enable
-Register 0" -- mas cobre 294 registos de 31 capítulos, e o manual tem 103 capítulos. Falta: (a) casar os capítulos
-cujo "Register Map" tem outro título, (b) ler todas as páginas de cada tabela e não duas (as do GPIO ocupam
-quatro), (c) aplicar o mapa aos 1 681 ficheiros. NÃO usar o JSON como se estivesse completo.
+STATE (2026-11-18): the extraction works -- ACMP_CTRL -> "Control Register", CMU_CLKEN0 -> "Clock Enable
+Register 0" -- but it covers 294 registers from 31 chapters, and the manual has 103 chapters. Still missing:
+(a) matching the chapters whose "Register Map" carries another title, (b) reading every page of each table
+rather than two (the GPIO ones span four), (c) applying the map to the 1 681 files. Do NOT use the JSON as if
+it were complete.
 
-Usage: python3 scripts/rm-register-map.py [--saida caminho.json]
+Usage: python3 scripts/rm-register-map.py [--saida path.json]
 """
 import json
 import re
@@ -68,7 +69,7 @@ def main():
     mapa = {}
     capitulos_lidos = 0
     for sigla, pag in capitulos(toc):
-        # o register map de cada capítulo é a secção que começa com "<n>.x  <SIGLA> Register Map"
+        # each chapter's register map is the section that starts with "<n>.x  <SIGLA> Register Map"
         pagina = None
         for lvl, titulo, p in toc:
             if f"{sigla} Register Map" in titulo:
@@ -86,7 +87,7 @@ def main():
     if "--saida" in sys.argv:
         destino = Path(sys.argv[sys.argv.index("--saida") + 1])
         destino.write_text(json.dumps(saida, ensure_ascii=False, indent=1))
-        print(f"{len(mapa)} registos de {capitulos_lidos} capítulos -> {destino}", file=sys.stderr)
+        print(f"{len(mapa)} registers from {capitulos_lidos} chapters -> {destino}", file=sys.stderr)
     else:
         print(json.dumps(saida, ensure_ascii=False, indent=1))
 

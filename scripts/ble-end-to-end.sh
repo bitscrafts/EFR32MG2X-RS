@@ -11,90 +11,90 @@
 set -uo pipefail
 
 DEV="E4:0A:75:13:3E:E0"
-SERVICO="e1d0e000-0000-4000-8000-00805f9b34fb"
+SERVICE="e1d0e000-0000-4000-8000-00805f9b34fb"
 CHIP="EFR32MG24B220F1536IM48"
 MON=/tmp/btmon-e2e-$$.log
-falhas=0
+failures=0
 
-falhou() { echo "FAIL: $*"; falhas=$((falhas + 1)); }
-passou() { echo "PASS: $*"; }
+failed() { echo "FAIL: $*"; failures=$((failures + 1)); }
+passed() { echo "PASS: $*"; }
 
-echo "=== 0. estado limpo"
+echo "=== 0. clean state"
 bluetoothctl disconnect "$DEV" >/dev/null 2>&1 || true
 bluetoothctl remove "$DEV" >/dev/null 2>&1 || true
 sleep 1
-# O dispositivo aceita um bond novo só nos primeiros 120 s depois de ligar: o reset abre a janela.
-# Sem `reset` o teste mediria a recusa da janela, não a ligação.
+# The device accepts a new bond only in the first 120 s after power-up: the reset opens the window.
+# Without `reset` the test would measure the window's refusal, not the connection.
 sudo -n probe-rs reset --chip "$CHIP" >/dev/null 2>&1
 sleep 4
 
-echo "=== 1. o anuncio leva o UUID do servico?"
-# A verificacao passa pelo que o BLUEZ descodificou, e nao por bytes no ar.
+echo "=== 1. does the advertisement carry the service UUID?"
+# The verification goes through what BLUEZ decoded, not through bytes on the air.
 #
-# Duas tentativas anteriores falharam por medir mal: `btmon -w` grava btsnoop binario (um grep de UUID
-# nunca casa nesse ficheiro) e `btmon` em texto nao descodifica listas de UUID de 128 bits. O que
-# descodifica e' o proprio BlueZ, e `Device1.UUIDs` e' o equivalente exacto do `ScanRecord.serviceUuids`
-# que um telefone Android le para filtrar -- portanto e' a mesma pergunta que a app faz.
+# Two earlier attempts failed by measuring badly: `btmon -w` writes binary btsnoop (a UUID grep
+# never matches that file) and `btmon` in text does not decode 128-bit UUID lists. What does
+# decode is BlueZ itself, and `Device1.UUIDs` is the exact equivalent of `ScanRecord.serviceUuids`
+# that an Android phone reads in order to filter -- so it is the same question the app asks.
 { echo "power on"; sleep 1; echo "scan on"; sleep 9; echo "scan off"; echo "quit"; } \
   | timeout 30 bluetoothctl >/dev/null 2>&1
 INFO=$(bluetoothctl info "$DEV" 2>/dev/null | sed 's/\r//g')
 UUIDS=$(printf '%s' "$INFO" | grep -i "UUID:" | head -4)
-Nome=$(printf '%s' "$INFO" | grep -i "^\s*Name:" | head -1)
-echo "  $Nome"
+DEVNAME=$(printf '%s' "$INFO" | grep -i "^\s*Name:" | head -1)
+echo "  $DEVNAME"
 printf '%s\n' "$UUIDS" | sed 's/^/  /' | head -4
-if printf '%s' "$INFO" | grep -qi "$SERVICO"; then
-  passou "o anuncio traz $SERVICO -- descoberta generica por UUID, para qualquer telefone"
+if printf '%s' "$INFO" | grep -qi "$SERVICE"; then
+  passed "the advertisement carries $SERVICE -- generic discovery by UUID, for any phone"
 else
-  falhou "o anuncio NAO traz $SERVICO -- nenhum telefone consegue filtrar por servico"
+  failed "the advertisement does NOT carry $SERVICE -- no phone can filter by service"
 fi
 if printf '%s' "$INFO" | grep -qi "xiao-mg24-dosimeter"; then
-  passou "o nome viaja na resposta de scan"
+  passed "the name travels in the scan response"
 else
-  echo "  (aviso: nome nao visto -- nao impede a descoberta por UUID)"
+  echo "  (warning: name not seen -- does not prevent discovery by UUID)"
 fi
 
-echo "=== 2. o bond passa?"
+echo "=== 2. does the bond succeed?"
 { echo "power on"; sleep 1; echo "scan on"; sleep 10; echo "pair $DEV"; sleep 12; echo "quit"; } \
   | timeout 60 bluetoothctl 2>&1 | sed 's/\r//g' \
   | grep -iE "Pairing successful|Failed to pair|AlreadyExists|Authentication" | head -2
 BONDED=$(bluetoothctl info "$DEV" 2>/dev/null | grep -c "Bonded: yes" 2>/dev/null || true)
 BONDED=${BONDED:-0}
-if [ "$BONDED" -ge 1 ]; then passou "bond criado (Bonded: yes)"; else falhou "sem bond"; fi
+if [ "$BONDED" -ge 1 ]; then passed "bond created (Bonded: yes)"; else failed "no bond"; fi
 
-echo "=== 3. as tres caracteristicas leem?"
+echo "=== 3. do the three characteristics read?"
 bluetoothctl disconnect "$DEV" >/dev/null 2>&1 || true
 sleep 2
-ler() { sudo -n timeout 25 gatttool -b "$DEV" --sec-level=medium --char-read -a "$1" 2>&1 | grep -i "value" | sed 's/.*: //'; }
+read_char() { sudo -n timeout 25 gatttool -b "$DEV" --sec-level=medium --char-read -a "$1" 2>&1 | grep -i "value" | sed 's/.*: //'; }
 
-RMS=$(ler 0x0003); BANDS=$(ler 0x0006); STATUS=$(ler 0x0009)
-echo "  rms   0x0003: ${RMS:-<vazio>}"
+RMS=$(read_char 0x0003); BANDS=$(read_char 0x0006); STATUS=$(read_char 0x0009)
+echo "  rms   0x0003: ${RMS:-<empty>}"
 echo "  bands 0x0006: ${BANDS:0:47}${BANDS:+ …}"
-echo "  status 0x0009: ${STATUS:-<vazio>}"
+echo "  status 0x0009: ${STATUS:-<empty>}"
 
 if [ -n "$RMS" ]; then
   R=$((0x$(echo "$RMS" | awk '{print $2$1}')))
-  [ "$R" -gt 0 ] && passou "rms = $R contagens (> 0: ha sinal)" || falhou "rms = 0 -- caminho analogico morto"
+  [ "$R" -gt 0 ] && passed "rms = $R counts (> 0: there is signal)" || failed "rms = 0 -- analog path dead"
 else
-  falhou "rms nao foi lido (caracteristica exige bond? gatttool sem chave?)"
+  failed "rms was not read (does the characteristic need a bond? gatttool without a key?)"
 fi
 
 if [ -n "$STATUS" ]; then
   set -- $STATUS
-  FLAGS=$((0x$1)); FONTE=$((0x$4)); INC=$((0x$5))
-  echo "  flags=$FLAGS fonte=$FONTE incerteza=$((INC / 10)).$((INC % 10)) dB"
-  [ $((FLAGS & 1)) -eq 1 ] && passou "bit0 diz calibrado" || falhou "bit0 = 0 (dispositivo diz nao calibrado)"
-  [ "$FONTE" -eq 1 ] && passou "fonte de calibracao = datasheet" || falhou "fonte de calibracao ausente"
-  [ "$INC" -eq 30 ] && passou "incerteza declarada = 3,0 dB" || falhou "incerteza nao declarada"
-  [ $# -ge 5 ] && passou "status tem 5 bytes" || falhou "status tem $# byte(s), esperados 5"
+  FLAGS=$((0x$1)); SOURCE=$((0x$4)); INC=$((0x$5))
+  echo "  flags=$FLAGS source=$SOURCE uncertainty=$((INC / 10)).$((INC % 10)) dB"
+  [ $((FLAGS & 1)) -eq 1 ] && passed "bit0 says calibrated" || failed "bit0 = 0 (the device says it is not calibrated)"
+  [ "$SOURCE" -eq 1 ] && passed "calibration source = datasheet" || failed "calibration source missing"
+  [ "$INC" -eq 30 ] && passed "declared uncertainty = 3.0 dB" || failed "uncertainty not declared"
+  [ $# -ge 5 ] && passed "status has 5 bytes" || failed "status has $# byte(s), 5 expected"
 else
-  falhou "status nao foi lido"
+  failed "status was not read"
 fi
 
 echo
-if [ "$falhas" -eq 0 ]; then
-  echo "VERDICT: PASS -- firmware operacional por BLE, com descoberta generica por UUID"
+if [ "$failures" -eq 0 ]; then
+  echo "VERDICT: PASS -- firmware operational over BLE, with generic discovery by UUID"
   exit 0
 else
-  echo "VERDICT: FAIL -- $falhas verificacao(oes) falharam"
+  echo "VERDICT: FAIL -- $failures check(s) failed"
   exit 1
 fi

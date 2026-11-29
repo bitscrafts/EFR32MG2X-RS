@@ -10,4 +10,4 @@
 # compiler flagged for a different reason ('rustdoc does not generate documentation for statements') while the
 # check called the file clean. 30 such forms now count: 939 markers in 84 files, 30 of which the instrument had
 # never seen at all. A count that only falls is still the rule; this is the number it fell from.
-588
+448
