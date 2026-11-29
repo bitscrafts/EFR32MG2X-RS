@@ -16,22 +16,22 @@ import pathlib, re, sys
 raiz = pathlib.Path(__file__).resolve().parent.parent
 RAIZ_ATRIBUTOS = ("#![no_std]", "#![deny(", "#![warn(", "#![forbid(", "#![cfg_attr(", "#![allow(")
 
-def passo1_ler(fonte):
-    primeiras = fonte.read_text().splitlines()[:5]
+def passo1_ler(source):
+    primeiras = source.read_text().splitlines()[:5]
     return [l for l in primeiras if l.strip().startswith("#![")]
 
-def passo2_copiar(core, fonte, destino):
-    linhas = [l for l in fonte.read_text().splitlines() if l.strip() not in RAIZ_ATRIBUTOS]
-    destino.write_text("\n".join(linhas) + "\n")
-    return len(fonte.read_text().splitlines()) - len(linhas)
+def passo2_copiar(core, source, dest):
+    lines = [l for l in source.read_text().splitlines() if l.strip() not in RAIZ_ATRIBUTOS]
+    dest.write_text("\n".join(lines) + "\n")
+    return len(source.read_text().splitlines()) - len(lines)
 
 def passo3_declarar(core, mod):
     t = mod.read_text()
     if f"pub mod {core};" not in t:
         mod.write_text(t.rstrip() + f"\npub mod {core};\n")
 
-def passo4_shim(core, fonte, caminho_relativo):
-    fonte.write_text(
+def passo4_shim(core, source, caminho_relativo):
+    source.write_text(
         f"//! Host-test harness for the {core} logic.\n//!\n"
         "//! The source lives in the HAL, because the HAL is the crate that gets published and a\n"
         "//! published crate cannot depend on a path outside its own package. This file compiles\n"
@@ -53,29 +53,29 @@ def passo5_redireccionar(core, hal_src):
 
 def passo6_dependencia(core, cargo):
     t = cargo.read_text()
-    novo = re.sub(r"^efr32mg2x-" + core + r"-core = \{[^}]*\}\n", "", t, flags=re.M)
-    assert novo != t, f"the {core}-core path dependency was not found in Cargo.toml"
-    cargo.write_text(novo)
+    new_text = re.sub(r"^efr32mg2x-" + core + r"-core = \{[^}]*\}\n", "", t, flags=re.M)
+    assert new_text != t, f"the {core}-core path dependency was not found in Cargo.toml"
+    cargo.write_text(new_text)
 
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: python3 scripts/move-core.py <core>")
     core = sys.argv[1]
-    fonte = raiz / "libraries" / f"{core}-core" / "src" / "lib.rs"
-    assert fonte.is_file(), f"does not exist: {fonte}"
+    source = raiz / "libraries" / f"{core}-core" / "src" / "lib.rs"
+    assert source.is_file(), f"does not exist: {source}"
     hal = raiz / "crates" / "efr32mg2x-hal"
     cores = hal / "src" / "cores"
-    destino = cores / f"{core}.rs"
-    assert not destino.exists(), f"{destino} already exists: was this core moved already?"
+    dest = cores / f"{core}.rs"
+    assert not dest.exists(), f"{dest} already exists: was this core moved already?"
 
-    atributos = passo1_ler(fonte)
+    atributos = passo1_ler(source)
     print(f"1  crate-root attributes found: {atributos or 'none'}")
-    n = passo2_copiar(core, fonte, destino)
+    n = passo2_copiar(core, source, dest)
     print(f"2  copied ({n} attribute line(s) removed)")
     passo3_declarar(core, cores / "mod.rs")
     print("3  declared in cores/mod.rs")
     rel = "../../../crates/efr32mg2x-hal/src/cores/" + core + ".rs"
-    passo4_shim(core, fonte, rel)
+    passo4_shim(core, source, rel)
     print("4  library reduced to a shim")
     m = passo5_redireccionar(core, hal / "src")
     print(f"5  {m} HAL file(s) redirected")

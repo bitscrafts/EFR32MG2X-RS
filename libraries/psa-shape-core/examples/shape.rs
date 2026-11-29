@@ -24,7 +24,7 @@ fn main() {
             Ok(()) => "aceite",
             Err(error) => match error {
                 efr32mg2x_psa_shape_core::ShapeError::WrongType => "RECUSADO (tipo)",
-                efr32mg2x_psa_shape_core::ShapeError::WrongSize => "RECUSADO (tamanho)",
+                efr32mg2x_psa_shape_core::ShapeError::WrongSize => "REFUSED (size)",
             },
         };
         println!("{bytes:>2} bytes  0x{key_type:04x} {bits:>3} bits  {veredicto:<18} {descricao}");

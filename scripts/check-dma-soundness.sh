@@ -28,7 +28,7 @@ export TMPDIR
 mkdir -p "${TMPDIR}"
 
 bancada() {  # $1 = dir; $2 = file holding the body of main
-    local dir="$1" corpo="$2"
+    local dir="$1" body="$2"
     mkdir -p "${dir}/src"
     cat > "${dir}/Cargo.toml" <<EOF
 [package]
@@ -46,7 +46,7 @@ panic-halt = "0.2"
 [profile.release]
 opt-level = "s"
 EOF
-    { printf '#![no_std]\n#![no_main]\nuse cortex_m_rt::entry;\nuse efr32mg2x_hal::board::Board;\nuse efr32mg2x_hal::dma::PeripheralRequest;\nuse panic_halt as _;\n\n#[entry]\nfn main() -> ! {\n    let board = Board::take().unwrap();\n    let mut dma = board.dma().expect("the DMA controller is handed out once");\n    let mut ch0 = dma.channel0().expect("taken once");\n'; cat "${corpo}"; printf '    loop { cortex_m::asm::wfi(); }\n}\n'; } > "${dir}/src/main.rs"
+    { printf '#![no_std]\n#![no_main]\nuse cortex_m_rt::entry;\nuse efr32mg2x_hal::board::Board;\nuse efr32mg2x_hal::dma::PeripheralRequest;\nuse panic_halt as _;\n\n#[entry]\nfn main() -> ! {\n    let board = Board::take().unwrap();\n    let mut dma = board.dma().expect("the DMA controller is handed out once");\n    let mut ch0 = dma.channel0().expect("taken once");\n'; cat "${body}"; printf '    loop { cortex_m::asm::wfi(); }\n}\n'; } > "${dir}/src/main.rs"
     CARGO_TARGET_DIR="${TMPDIR}/dma-soundness-target" \
         cargo build --release --target "${TARGET}" --manifest-path "${dir}/Cargo.toml" \
         > "${dir}/build.log" 2>&1

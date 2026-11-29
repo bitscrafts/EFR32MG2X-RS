@@ -57,8 +57,8 @@ fn main() -> ! {
     let led = module.led();
 
     let mut addr = NVM3_START;
-    let mut apagadas = 0u32;
-    let mut falhas = 0u32;
+    let mut wiped = 0u32;
+    let mut failures = 0u32;
 
     while addr < NVM3_END {
         // The guard: an address below the floor is the bootloader, and a bug that computed one would brick the board.
@@ -73,15 +73,15 @@ fn main() -> ! {
 
         let rc = unsafe { MSC_ErasePage(addr) };
         if rc == 0 {
-            apagadas += 1;
+            wiped += 1;
         } else {
-            falhas += 1;
+            failures += 1;
         }
         addr += PAGE;
     }
 
     // Five short pulses: the region is erased. Two long ones: something failed, and the board needs looking at.
-    if falhas == 0 {
+    if failures == 0 {
         for _ in 0..5 {
             led.on();
             delay.delay_ms(80);
@@ -98,7 +98,7 @@ fn main() -> ! {
     }
 
     // Halt. The record is left in the mailbox words so the host can read what happened without a serial port.
-    let _ = (apagadas, falhas);
+    let _ = (wiped, failures);
     loop {
         cortex_m::asm::wfi();
     }

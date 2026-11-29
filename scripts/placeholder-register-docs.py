@@ -27,7 +27,7 @@ SVD = CRATE / "svd" / "EFR32MG24B220F1536IM48.svd"
 MARCA = "The vendor SVD gives no description"
 
 
-def familia(chapter_name):
+def family(chapter_name):
     return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", chapter_name))
 
 
@@ -51,7 +51,7 @@ def do_svd():
                     campos.append(f"{fnome}[{lo}]" if int(w) == 1 else f"{fnome}[{hi}:{lo}]")
             blurb = (f"{pnome} {rnome} (offset {off}, {size} bits). ")
             blurb += ("Fields: " + ", ".join(campos) + ". ") if campos else "No fields. "
-            blurb += f"{MARCA}; see the EFR32xG24 Reference Manual, {familia(pnome)} chapter."
+            blurb += f"{MARCA}; see the EFR32xG24 Reference Manual, {family(pnome)} chapter."
             mapa[(pnome.lower(), rnome.lower())] = blurb
     return mapa
 
@@ -60,56 +60,56 @@ def main():
     check = "--check" in sys.argv
     svd = do_svd()
     mudados = sem_svd = 0
-    for pasta in sorted(p for p in SRC.iterdir() if p.is_dir()):
-        for f in sorted(pasta.glob("*.rs")):
-            corpo = f.read_text()
-            if "No Description" not in corpo:
+    for directory in sorted(p for p in SRC.iterdir() if p.is_dir()):
+        for f in sorted(directory.glob("*.rs")):
+            body = f.read_text()
+            if "No Description" not in body:
                 continue
-            blurb = svd.get((pasta.name, f.stem.rstrip("_").lower()))  # if_.rs -> the IF register
+            blurb = svd.get((directory.name, f.stem.rstrip("_").lower()))  # if_.rs -> the IF register
             if not blurb:
                 sem_svd += 1
                 continue
-            novo = corpo.replace('"No Description"', f'"{blurb}"').replace(
+            new_body = body.replace('"No Description"', f'"{blurb}"').replace(
                 '#[doc = "No Description\\n', f'#[doc = "{blurb}\\n')
-            if novo == corpo:
+            if new_body == body:
                 sem_svd += 1
                 continue
             if not check:
-                f.write_text(novo)
+                f.write_text(new_body)
             mudados += 1
     # Peripheral files write "0x40 - No Description" in their accessors; the offset matches the SVD.
     por_offset = {}
     for (pnome, rnome), blurb in svd.items():
         por_offset.setdefault(pnome, {})[(pnome, rnome)] = blurb
     for f in sorted(SRC.glob("*.rs")):
-        corpo = f.read_text()
-        if "No Description" not in corpo:
+        body = f.read_text()
+        if "No Description" not in body:
             continue
-        perif = f.stem.lower()
+        peripheral = f.stem.lower()
         for (p2, r2), blurb in list(svd.items()):
-            if p2 != perif:
+            if p2 != peripheral:
                 continue
-        novo = re.sub(r'(#[doc = "0x[0-9A-Fa-f]+ - )No Description"', lambda mo: mo.group(1) + "register without a vendor description; see the Reference Manual\"", corpo)
-        if novo != corpo:
+        new_body = re.sub(r'(#[doc = "0x[0-9A-Fa-f]+ - )No Description"', lambda mo: mo.group(1) + "register without a vendor description; see the Reference Manual\"", body)
+        if new_body != body:
             if not check:
-                f.write_text(novo)
+                f.write_text(new_body)
             mudados += 1
 
     # Last remainder: "<REG> (w) register accessor: No Description" in the peripheral files. Uniform text,
     # with the manual chapter, so that a later pass finds it by the same marker.
     def fam_de(f):
         chapter_name = f.stem if f.parent == SRC else f.parent.name
-        return familia(chapter_name.upper())
+        return family(chapter_name.upper())
 
     for f in sorted(SRC.rglob("*.rs")):
-        corpo = f.read_text()
-        if "No Description" not in corpo:
+        body = f.read_text()
+        if "No Description" not in body:
             continue
         blurb = f"no vendor description; see the EFR32xG24 Reference Manual, {fam_de(f)} chapter"
-        novo = corpo.replace("No Description", blurb)
-        if novo != corpo:
+        new_body = body.replace("No Description", blurb)
+        if new_body != body:
             if not check:
-                f.write_text(novo)
+                f.write_text(new_body)
             mudados += 1
 
     restantes = sum(1 for p in SRC.rglob("*.rs") if "No Description" in p.read_text()) if not check else 0

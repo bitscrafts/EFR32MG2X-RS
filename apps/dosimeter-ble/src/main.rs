@@ -984,7 +984,8 @@ fn main() -> ! {
         // training in Python: the device does not train, it only applies.
         //
         // The powers go in as the FLOAT of the sums, without dividing by the number of windows, because that is how the
-        // GMM saw them in training (`dados/bandas.csv` stores the second's sum). Dividing here would shift the scale by
+        // GMM saw them in training (the `dados/bandas.csv` of dosimetro-mg24 stores the second's sum).  // language-ok: path in dosimetro-mg24, another repository
+// Dividing here would shift the scale by
         // log(63) = 18 dB and the model would stop recognising what it learned.
         let mut powers = [0.0f32; 8];
         for b in 0..8 {

@@ -25,7 +25,7 @@ REPO=$(cd "$(dirname "$0")/.." && pwd) || exit 1
 T=$(mktemp -d -t qtest.XXXXXX) || exit 1
 L="$T-logs"
 mkdir -p "$L"
-falhas=0
+failures=0
 
 limpar() {
     # It only deletes what this script created with mktemp, and only if the name is really its own. A guard
@@ -47,17 +47,17 @@ cp "$REPO/scripts/queue-run-once.sh" "$T/scripts/queue-run-once.sh"
 printf '#!/usr/bin/env bash\necho "VERDICT: PASS"\nexit 0\n' > "$T/scripts/gate.sh"
 chmod +x "$T/scripts/gate.sh"
 
-printf '# Spec de teste\n\nUm item que existe para exercitar o script.\n' \
+printf '# Test spec\n\nAn item that exists to exercise the script.\n' \
     > "$T/docs/05-operations/SPEC-B99.md"
 
 cd "$T" || exit 1
 git init -q
-git config user.name "Teste"
-git config user.email "teste@local"
+git config user.name "Test"
+git config user.email "test@local"
 git config --local core.hooksPath .git/hooks
 
 # The model is mandatory by design; the stub ignores it.
-export QUEUE_MODEL="teste:stub"
+export QUEUE_MODEL="test:stub"
 
 printf '#!/bin/sh\nexit 0\n' > "$T/noop"
 printf '#!/bin/sh\necho "worker output" > WORKER-OUTPUT.txt\nexit 0\n' > "$T/work"
@@ -69,7 +69,7 @@ estado_limpo() {
     cat > "$T/docs/05-operations/QUEUE.md" <<'QUEUE'
 # QUEUE
 
-- [ ] B99 | docs/05-operations/SPEC-B99.md | item de teste
+- [ ] B99 | docs/05-operations/SPEC-B99.md | test item
 QUEUE
     rm -f "$T/WORKER-OUTPUT.txt"
     git add -A >/dev/null 2>&1
@@ -85,7 +85,7 @@ result() {
         printf '  PASS  queue-run-once: %s\n' "$2"
     else
         printf '  FAIL  queue-run-once: %s\n' "$2"
-        falhas=1
+        failures=1
     fi
 }
 
@@ -112,7 +112,7 @@ fi
 
 # --- case 3: the commit fails ------------------------------------------------------------
 estado_limpo
-printf '#!/bin/sh\necho "hook de teste recusa" >&2\nexit 1\n' > "$T/.git/hooks/pre-commit"
+printf '#!/bin/sh\necho "test hook refuses" >&2\nexit 1\n' > "$T/.git/hooks/pre-commit"
 chmod +x "$T/.git/hooks/pre-commit"
 QUEUE_PI="$T/work" bash "$T/scripts/queue-run-once.sh" > "$L/case3.log" 2>&1
 rc3=$?; m3=$(marked); c3=$(commits)
@@ -133,4 +133,4 @@ else
     result 0 "caso 4: rc=$rc4 (esperado 4), marked=$m4 (0), commits=$c4 (0) -- ver $L/case4.log"
 fi
 
-exit "$falhas"
+exit "$failures"

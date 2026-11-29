@@ -66,8 +66,8 @@ def main():
 
     d = pymupdf.open(RM)
     toc = d.get_toc()
-    mapa = {}
-    capitulos_lidos = 0
+    mapping = {}
+    chapters_read = 0
     for sigla, pag in capitulos(toc):
         # each chapter's register map is the section that starts with "<n>.x  <SIGLA> Register Map"
         page_index = None
@@ -77,17 +77,17 @@ def main():
                 break
         if not page_index:
             continue
-        capitulos_lidos += 1
+        chapters_read += 1
         page_text = d[page_index - 1].get_text() + "\n" + (d[page_index].get_text() if page_index < d.page_count else "")
         tokens = [l.strip() for l in page_text.splitlines() if l.strip()]
         for reg_name, desc in registos_do_texto(tokens):
-            mapa.setdefault(reg_name, desc)
-    saida = {"registos": mapa}
-    destino = None
-    if "--saida" in sys.argv:
-        destino = Path(sys.argv[sys.argv.index("--saida") + 1])
-        destino.write_text(json.dumps(saida, ensure_ascii=False, indent=1))
-        print(f"{len(mapa)} registers from {capitulos_lidos} chapters -> {destino}", file=sys.stderr)
+            mapping.setdefault(reg_name, desc)
+    saida = {"registos": mapping}
+    dest = None
+    if "--output" in sys.argv:
+        dest = Path(sys.argv[sys.argv.index("--output") + 1])
+        dest.write_text(json.dumps(saida, ensure_ascii=False, indent=1))
+        print(f"{len(mapping)} registers from {chapters_read} chapters -> {dest}", file=sys.stderr)
     else:
         print(json.dumps(saida, ensure_ascii=False, indent=1))
 

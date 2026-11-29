@@ -15,7 +15,7 @@ wrong, and one of them is a correctness issue with the standard itself:
    exposure by up to 17,5 %, because the standard's table steps up while the curve slides between entries.
    A dosimeter that under-reports exposure is the one failure mode this device exists to prevent.
 2. **`Leq` is promised in the crate's documentation and does not exist as a function.** The docs describe a
-   continuous-equivalent level; the code has `Leitura`, `intervalo`, `tempo_admissivel_s`, `Dose`, `nova`,
+   continuous-equivalent level; the code has `Leitura`, `intervalo`, `tempo_admissivel_s`, `Dose`, `nova`, <!-- language-ok: struct fields of dosimetro-mg24/src/modelo.rs, another repository -->
    `acumula`, `percentagem`, `tempo_s`, `repor`, `tempo_restante_s`. Someone reading the docs and calling
    `Leq` gets a compile error — which is the good outcome; the bad outcome is that the *report* quotes an Leq
    that was never computed.

@@ -5,8 +5,8 @@ Measured 2026-11-13, after `sli_psa_context_get_size` and `sli_aes_crypt_ctr_rad
 
 ## Decision, and the order it implies (user, 2026-11-13)
 
-> *"documente a analise, apos o ble estiver totalmente funcional e com exemplos correndo iremos fazer essas
-> migracoes c->rust!"*
+> *«documente a analise, apos o ble estiver totalmente funcional e com exemplos correndo iremos fazer essas
+> migracoes c->rust!»*
 
 The migrations described here are **deferred, deliberately**. They are not a prerequisite for Bluetooth and
 must not become one: rewriting `em_cmu.c` while the link layer is still one symbol from linking would move

@@ -27,8 +27,8 @@ TOTAL=$(grep -c "Notification handle = ${VALUE_HANDLE}" "${OUT}" || true)
 UNIQUE=$(grep "Notification handle = ${VALUE_HANDLE}" "${OUT}" | awk '{print $NF}' | sort -u | wc -l)
 echo "subscricao escrita em 0x0004 = 0100"
 echo "window de escuta: ${SECONDS_TO_LISTEN} s"
-echo "notificacoes em 0x0003: ${TOTAL}  (valores distintos: ${UNIQUE})"
+echo "notificacoes em 0x0003: ${TOTAL}  (distinct values: ${UNIQUE})"
 echo "primeiras tres:"
 grep "Notification handle = ${VALUE_HANDLE}" "${OUT}" | head -3
-echo "erros, se houver:"
+echo "errors, if any:"
 grep -iE "error|failed|refused" "${OUT}" | head -3

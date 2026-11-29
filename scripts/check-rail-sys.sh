@@ -19,10 +19,10 @@ TARGET="thumbv8m.main-none-eabihf"
 QUIET="${1:-}"
 LOG=/tmp/check-rail-sys.log
 : > "$LOG"
-falhas=0
+failures=0
 
 pass() { [ "$QUIET" = "--quiet" ] || echo "  PASS  rail-sys: $1"; }
-fail() { echo "  FAIL  rail-sys: $1"; falhas=$((falhas + 1)); }
+fail() { echo "  FAIL  rail-sys: $1"; failures=$((failures + 1)); }
 
 # 1. The library compiles for the part.
 if cargo build -p "$PKG" --target "$TARGET" >>"$LOG" 2>&1; then
@@ -52,9 +52,9 @@ else
   fail "no generated bindings file to inspect"
 fi
 
-if [ "$falhas" -eq 0 ]; then
+if [ "$failures" -eq 0 ]; then
   echo "  VERDICT: PASS (rail-sys, which the gate skips, is checked here)"
   exit 0
 fi
-echo "  VERDICT: FAIL ($falhas of 3 checks)"
+echo "  VERDICT: FAIL ($failures of 3 checks)"
 exit 1

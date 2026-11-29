@@ -171,13 +171,13 @@ fi
 # these exclusions, a stub that only does `exit 0` marked the item and committed, because the lane log
 # had changed and that was read as the worker's work.
 LOG_REL="docs/05-operations/QUEUE-RUN-LOG.md"
-sem_mudanca=0
-git diff --quiet -- . ":(exclude)$LOG_REL" || sem_mudanca=1
-git diff --cached --quiet -- . ":(exclude)$LOG_REL" || sem_mudanca=1
-outros=$(git ls-files --others --exclude-standard | grep -v -e '^_tmp/' -e "^$LOG_REL$" || true)
-if [ -n "$outros" ]; then sem_mudanca=1; fi
+no_change=0
+git diff --quiet -- . ":(exclude)$LOG_REL" || no_change=1
+git diff --cached --quiet -- . ":(exclude)$LOG_REL" || no_change=1
+others=$(git ls-files --others --exclude-standard | grep -v -e '^_tmp/' -e "^$LOG_REL$" || true)
+if [ -n "$others" ]; then no_change=1; fi
 
-if [ "$sem_mudanca" -eq 0 ]; then
+if [ "$no_change" -eq 0 ]; then
     note "- gate: ${verdict:-PASS} -- **the tree did not change** (not even untracked files): the worker produced no work; item NOT marked, it stays in the queue"
     report "$ID" "${verdict:-PASS}" "" no-work
     exit 4
@@ -187,9 +187,9 @@ cp "$QUEUE" "$REPO/_tmp/queue/QUEUE.md.backup"
 python3 - "$QUEUE" "$line_number" <<'PY'
 import sys, pathlib
 f, n = pathlib.Path(sys.argv[1]), int(sys.argv[2])
-linhas = f.read_text().splitlines()
-linhas[n-1] = linhas[n-1].replace("- [ ] ", "- [x] ", 1)
-f.write_text("\n".join(linhas) + "\n")
+lines = f.read_text().splitlines()
+lines[n-1] = lines[n-1].replace("- [ ] ", "- [x] ", 1)
+f.write_text("\n".join(lines) + "\n")
 PY
 
 # The commit hook refuses a tree the marker did not certify. The gate ran just now,

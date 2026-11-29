@@ -27,13 +27,13 @@ CHAR_STATUS = "e1d0e003-0000-4000-8000-00805f9b34fb"
 LSB_VOLTS = 1.21 / 4096.0
 V_PER_PASCAL = 0.012589  # -38 dBV/Pa
 
-falhas = []
+failures = []
 
 
 def check(ok: bool, what: str, detail: str = "") -> None:
     print(("PASS " if ok else "FAIL ") + what + (f"  [{detail}]" if detail else ""))
     if not ok:
-        falhas.append(what)
+        failures.append(what)
 
 
 async def main() -> int:
@@ -55,9 +55,9 @@ async def main() -> int:
     async with BleakClient(achado) as cliente:
         check(cliente.is_connected, "link established")
         try:
-            servicos = cliente.services
-            nomes = [s.uuid for s in servicos]
-            check(SERVICO in [str(s).lower() for s in nomes], "dosimeter service present", str(len(nomes)) + " services")
+            services = cliente.services
+            names = [s.uuid for s in services]
+            check(SERVICO in [str(s).lower() for s in names], "dosimeter service present", str(len(names)) + " services")
         except Exception as e:  # noqa: BLE001 - we want to see the real message
             check(False, "service discovery", repr(e))
             return 1
@@ -93,8 +93,8 @@ async def main() -> int:
         check(any(p > 0 for p in potencias), "at least one band with energy")
 
     print()
-    if falhas:
-        print(f"VERDICT: FAIL -- {len(falhas)} check(s): {', '.join(falhas)}")
+    if failures:
+        print(f"VERDICT: FAIL -- {len(failures)} check(s): {', '.join(failures)}")
         return 1
     print("VERDICT: PASS -- discovery by UUID, bond, and the three characteristics with coherent values")
     return 0
