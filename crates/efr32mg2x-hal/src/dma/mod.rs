@@ -114,6 +114,9 @@
 //! - What invariants are maintained
 //! - What preconditions must hold
 
+mod traits;
+pub use traits::*;
+
 pub mod irq;
 mod linked;
 mod types;

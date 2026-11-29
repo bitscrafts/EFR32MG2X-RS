@@ -5,6 +5,8 @@
 //! serve two boards — and it is the rule this crate broke for months by naming PC03, PC01,
 //! PC04, PD5 and PA7 in its own board module.
 
+mod traits;
+
 mod types;
 pub use types::*;
 

@@ -384,7 +384,16 @@ only in a conversation.
   missing one; the thirteen heading levels demoted, `alias` given its four sections with facts.
 - measured after: `PASS  every module README follows the template (31 module(s))`.
 
-### F3 -- OPEN: a module's types and traits still inline where the threshold was crossed
+### F3 -- CLOSED 2026-11-29: the two modules the rule named now have their own files
+
+- measured before: `bus` was recorded here as carrying four public types and declaring `I2cBus`; `dma` declares
+  `TransferElement`. The count was wrong for `bus`: it holds three public types, so the rule gave it `traits.rs` and not
+  `types.rs`.
+- done: `bus/traits.rs` holds `I2cBus` and `use super::BusError;`, `mod.rs` 137 -> 108 lines; `dma/traits.rs` holds
+  `TransferElement` with the six integer implementations and `use super::types::TransferSize;`, `dma/mod.rs` re-exports
+  both; `cargo build -p efr32mg2x-hal --target thumbv8m.main-none-eabihf` rc 0 after each move.
+- the measurement that corrected the row is kept in `src/README.md`: a rule that is satisfied by moving code around is
+  worth less than one that is allowed to say the guess was wrong.
 
 - measured 2026-11-29: `bus` carries four public types and declares `i2c::I2cBus`; `dma` declares `TransferElement`.
   Both cross the rule in `src/README.md` and neither has been moved yet. They are named here rather than exempted.
@@ -581,4 +590,21 @@ podem avançar bastante»**. The book is behind the code, and the gap is measura
   already backed by a specific failure in this tree, and the chapter cites the failure rather than the principle.
 - done when: each practice above has a book section with (a) the rule, (b) the file it lives in, (c) the command that
   verifies it, (d) the near-miss case that must still pass, and (e) the defect in this repository that produced it.
+
+### F7 -- OPEN: a trait is declared only when a second implementation exists, and `embedded-hal` coverage is the real gap
+
+- the operator, 2026-11-29: **«mas os módulos não têm de declarar traits públicos?»** The measurement answers it and then
+  points somewhere else.
+- measured: 2 of 31 modules declare a public trait of their own -- `bus` (`I2cBus`, and the second implementation is real
+  today: the GPIO bit-banger works while the on-chip I2C0 does not complete a read) and `dma` (`TransferElement`, over the
+  three transfer sizes). 4 modules implement standard `embedded-hal` traits: `usart` 4 implementations, `spi` 6, `i2c` 4,
+  `dma` 6. Five modules carry a `traits.rs` that declares no public trait at all -- `adc`, `emu`, `rtc`, `timer`, `wdog`, 9
+  to 23 lines each -- which is a file that exists and says little, the opposite of the rule.
+- the finding: a trait with one implementor is ceremony, so the small number is right. The gap is the other direction --
+  `pin` implements no `embedded_hal::digital::{InputPin, OutputPin}`, `delay` implements no `DelayNs`, and `adc`/`pwm`
+  implement none of their standard traits. A crate whose thesis is that the pattern transfers to another vendor has to be
+  usable by the ecosystem's drivers without an adapter.
+- done when: `pin`, `delay`, `adc` and `pwm` implement the standard traits where the peripheral fits, the five `traits.rs`
+  files that declare nothing are either given a declaration they need or removed, and the counts above are re-measured in
+  this row.
 

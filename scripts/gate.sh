@@ -824,6 +824,26 @@ if [ -f scripts/check-hal-layering.sh ]; then
   fi
 fi
 
+# The checklist a reader must follow before changing anything names its own files and commands; this refuses a checklist
+# that points at a file which moved or a command that no longer answers.
+if [ -f scripts/check-module-shape.py ]; then
+  if python3 scripts/check-module-shape.py --self-test >/tmp/gate-shape.log 2>&1 && python3 scripts/check-module-shape.py >>/tmp/gate-shape.log 2>&1; then
+    pass "$(tail -1 /tmp/gate-shape.log | sed 's/^PASS  //')"
+  else
+    fail "module shape: a file does not follow its template, or the allowlist is stale"
+    grep FAIL /tmp/gate-shape.log | head -5
+  fi
+fi
+
+if [ -f scripts/check-preflight.py ]; then
+  if python3 scripts/check-preflight.py --self-test >/tmp/gate-preflight.log 2>&1 && python3 scripts/check-preflight.py >>/tmp/gate-preflight.log 2>&1; then
+    pass "$(tail -1 /tmp/gate-preflight.log | sed 's/^PASS  //')"
+  else
+    fail "the pre-flight checklist names something that is gone or does not answer"
+    tail -3 /tmp/gate-preflight.log
+  fi
+fi
+
 if [ -f scripts/check-module-readme.py ]; then
   if python3 scripts/check-module-readme.py --self-test >/tmp/gate-module-readme.log 2>&1; then
     if python3 scripts/check-module-readme.py >>/tmp/gate-module-readme.log 2>&1; then

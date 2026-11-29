@@ -1,0 +1,33 @@
+//! <module>: what this driver owns, and what it deliberately does not.
+//!
+//! ## What it is
+//!
+//! <one paragraph: the peripheral, and the one sentence a product needs to decide whether to use it>
+//!
+//! ## What it guarantees
+//!
+//! <the promises a caller may rely on, each one measured on the board and named with the document that measured it>
+//!
+//! ## What it does not do
+//!
+//! <the honest limits: a mode this part lacks, an operation that blocks, a register that needs settling>
+//!
+//! ## The registers it touches
+//!
+//! <the subset of the reference manual this file owns, so that the next person knows where to look>
+
+use crate::pac;
+
+/// <the type that owns the peripheral>
+///
+/// <who owns it, and what the lifetime means: a borrow of the peripheral, a borrow of the clock gate, both>
+pub struct <Type> {
+    // Fields are `pub(crate)` when another file of this module reads them; `types.rs` and `traits.rs` are other files.
+}
+
+impl <Type> {
+    /// <the constructor: what it takes, what it asserts about the caller's clocks, and what it leaves in reset state>
+    pub fn new(/* ... */) -> Self {
+        // ...
+    }
+}

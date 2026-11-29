@@ -1,0 +1,23 @@
+//! <module>: the types this module exposes, on their own page.
+//!
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! <the count that put these types here -- four or more public structs or enums, counted from the source -- and the
+//! sentence that a type belongs to the module's vocabulary rather than to its driver>
+//!
+//! ## What the types mean
+//!
+//! <for each type: the invariant it carries, and the mistake it makes impossible. A type that carries no invariant
+//! belongs in `mod.rs` with the code that uses it>
+//!
+//! ## What a caller may assume
+//!
+//! <whether the fields are readable, whether the type is `Copy`, and what the `pub(crate)` fields are for: another file
+//! of this module reads them, and a field private in one file is not private across two>
+
+/// <what the type is, in the caller's terms>
+///
+/// <the invariant, and the state that cannot be represented>
+pub struct <Type> {
+    pub(crate) <field>: <type>,
+}
