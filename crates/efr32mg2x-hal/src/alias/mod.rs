@@ -1,18 +1,32 @@
-//! The clear-alias window of a peripheral register block.
+//! alias: the clear-alias window of a peripheral register block, and why a flag is never cleared through the plain
+//! register.
 //!
-//! Every peripheral in this family presents its register block four times: the registers themselves, then the same
-//! registers again at `+0x1000` (write 1 **sets** the bit), `+0x2000` (write 1 **clears** it) and `+0x3000` (write 1
-//! toggles it). The layout is visible in the vendor's own device headers, e.g. `vendor/device/efr32mg24_i2c.h:79-115`,
-//! where `IF`, `IF_SET`, `IF_CLR` and `IF_TGL` are separated by `RESERVED1[1007]` -- one 0x1000-byte window each.
+//! ## What it is
 //!
-//! Writing 1 to the plain register is the ambiguous case, and the vendor never relies on it: `I2C_IntClear` reaches for
-//! `i2c->IF_CLR` whenever the device has the aliases (`vendor445/inc/em_i2c.h:295-300`). Nine sites in this crate wrote
-//! 1 to the plain `IF` and called that clearing, so a flag was set instead of cleared -- a NACK that never goes away, an
-//! overflow that re-fires, a DMA completion that stays pending. Found by the 2026-11-17 review (H3).
+//! `clear_window`, which returns a peripheral's register block addressed at `+0x2000`, and `CLEAR_OFFSET`, the number
+//! that window sits at.
 //!
-//! The generated PAC exposes only the base window, so the alias is reached by pointer arithmetic on the block type. The
-//! block is the same type at a fixed offset, which is why the code below can keep using the typed accessors instead of
-//! raw register numbers.
+//! ## What it guarantees
+//!
+//! Writing 1 through that window **clears** the bit. Every peripheral in this family presents its block four times: the
+//! registers themselves, then `+0x1000` (write 1 **sets**), `+0x2000` (write 1 **clears**) and `+0x3000` (write 1
+//! **toggles**). The layout is in the vendor's own headers -- `vendor/device/efr32mg24_i2c.h:79-115`, where `IF`,
+//! `IF_SET`, `IF_CLR` and `IF_TGL` are separated by `RESERVED1[1007]`, one 0x1000-byte window each -- and the vendor
+//! never relies on the plain register: `I2C_IntClear` reaches for `i2c->IF_CLR` (`vendor445/inc/em_i2c.h:295-300`).
+//!
+//! ## What it does not do
+//!
+//! It does not check that the block actually has the windows; the `unsafe` contract says the caller holds a peripheral
+//! that does, and all of them do on this die. It also does not cover the set and toggle windows: only the clear one is
+//! needed, because writing 1 to a plain `IF` is the mistake worth removing -- nine sites in this crate did it and called
+//! that clearing, so a flag was set instead of cleared, which is a NACK that never goes away, an overflow that re-fires
+//! and a DMA completion that stays pending (found by the 2026-11-17 review, H3).
+//!
+//! ## The registers it touches
+//!
+//! The same block, at `+0x2000`. The generated peripheral layer exposes only the base window, so the alias is reached by
+//! pointer arithmetic on the block type -- the block is the same type at a fixed offset, which is why the typed
+//! accessors keep working there instead of raw register numbers.
 
 /// The register block of a peripheral, addressed through its clear-alias window (`+0x2000`).
 ///

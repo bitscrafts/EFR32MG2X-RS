@@ -1,16 +1,33 @@
-//! Transport-agnostic I2C master.
+//! bus: the I2C master contract every driver is written against, and a bus two drivers can share.
 //!
-//! Drivers (display, sensors, RTC) talk to this trait, never to a peripheral.
-//! That is deliberate: the on-chip I2C0 master on this die does not complete a
-//! read after a write (`docs/04-reference/I2C0-READ-DEFECT.md`), so today the
-//! only working transport is the GPIO bit-banger. When I2C0 is understood, a
-//! second implementation of this trait is all that changes — the drivers and
-//! every example above them stay untouched.
+//! ## What it is
 //!
-//! The trait is deliberately plain Rust, not `embedded-hal`'s `I2c`: the
-//! register-level helpers (`read_reg`, `read_regs`) are what sensor drivers
-//! actually need, and an `embedded-hal` adapter can be written on top of this
-//! in a few lines when a crate requires the standard traits.
+//! `I2cBus` (in `traits.rs`), its bit-banged implementation (`bus::bitbang`), `SharedBus` and `BusError`. A display, a
+//! sensor and a clock driver talk to the trait and never to a peripheral, so the transport underneath can change without
+//! touching them.
+//!
+//! ## What it guarantees
+//!
+//! `SharedBus` lets one pair of wires serve several drivers: each takes a `&RefCell<B>` and borrows it per call, so
+//! borrows are checked at runtime and the drivers -- which never nest them -- coexist without the borrow checker
+//! forbidding the obvious program. `I2cBus` is implemented for `&mut T` as well, so a driver can take `&mut bus`
+//! instead of consuming the transport.
+//!
+//! ## What it does not do
+//!
+//! It is not `embedded-hal`'s `I2c`: the register helpers `read_reg` and `read_regs` are what sensor drivers actually
+//! need, and an adapter over the standard traits can be written on top in a few lines when a crate requires it. It does
+//! not arbitrate, retry or pace: a NACK is reported, and the caller decides.
+//!
+//! The opening of this file used to say the on-chip I2C0 master could not complete a read after a write, so the
+//! bit-banger was the only working transport. That defect **closed on 2026-11-23** (`docs/04-reference/I2C0-READ-DEFECT.md`:
+//! `i2c-rec: «antes=0x6a erro=1 depois=0x6a wr=1 rd6=1 nz=1 volta=0x40»`, a six-byte burst with data that is not zero),
+//! and `i2c` is now measured too. Both transports exist; the bit-banger remains for a pair of pins the block cannot
+//! reach.
+//!
+//! ## The registers it touches
+//!
+//! None here: this file is the contract. The GPIO registers are touched by `bus::bitbang`, and the I2C block by `i2c`.
 
 mod traits;
 pub use traits::*;
@@ -75,9 +92,14 @@ pub enum BusError {
     /// The bus did not respond in the expected way (start/stop conditions,
     /// arbitration, timeouts).
     Bus,
-    /// The implementation cannot do this operation at all — used by the I2C0
-    /// backend while its read path is broken, so a driver fails loudly instead
-    /// of returning invented bytes.
+    /// The implementation cannot do this operation at all, so a driver fails
+    /// loudly instead of returning invented bytes.
+    ///
+    /// No implementation in this crate returns it today: it was written for the
+    /// I2C0 backend while that block's read path was broken, and that defect
+    /// closed on 2026-11-23 (`docs/04-reference/I2C0-READ-DEFECT.md`). It stays
+    /// because a transport that cannot do an operation is a state a future one
+    /// may be in, and naming it is cheaper than inventing bytes.
     Unsupported,
 }
 

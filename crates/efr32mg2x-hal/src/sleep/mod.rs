@@ -1,25 +1,31 @@
-//! Entering EM2 -- and leaving it.
+//! sleep: entering EM2, and leaving it.
 //!
-//! ## Why this is an API and not a `wfi` in an example
+//! ## What it is
 //!
-//! Entering EM2 is not sleeping: it turns the high-frequency clock off and leaves the part dependent on an interrupt
-//! that is already armed. A loose `wfi` with `SLEEPDEEP` set and no wake-up source leaves the device asleep until
-//! someone touches its reset -- and the symptom, seen from outside, is a board that died.
+//! `Sleep`, handed out by the board, with `keep_debugger` and `enter`.
 //!
-//! On this series the `EMU` has `CTRL.EM2DBGEN` and does **not** have an EM2 lock: what prevents entry is the state of
-//! the rest of the system, not a bit. The two this module deals with:
+//! ## What it guarantees
 //!
-//! - **the debugger**: with `EM2DBGEN = 0` the debug connection dies in EM2 and does not come back with the board
-//!   running -- [`Sleep::keep_debugger`] sets it before sleeping;
-//! - **`SLEEPDEEP`**: it is left set during the `wfi` and cleared afterwards, so that the next `wfi` someone writes by
-//!   hand does not enter EM2 without knowing it.
+//! `enter` sets `SLEEPDEEP`, executes `wfi`, and clears `SLEEPDEEP` afterwards, so the next `wfi` someone writes by hand
+//! does not fall into EM2 without knowing it. Entering EM2 is not sleeping: it turns the high-frequency clock off and
+//! leaves the part dependent on an interrupt that is already armed, and a loose `wfi` with `SLEEPDEEP` set and no
+//! wake-up source leaves the device asleep until its reset -- which, seen from outside, is a board that died.
 //!
-//! ## What this module does not do
+//! ## What it does not do
 //!
-//! It does not arm wake-up sources. The caller has to have the interrupt enabled in the peripheral **and** in the
+//! It does not arm a wake-up source. The caller has to have the interrupt enabled in the peripheral **and** in the
 //! `NVIC` before entering, or the `wfi` does not return. That is deliberate: choosing the wake-up source is the
-//! product's decision, and a `sleep_ms` that decided for us would be the same class of assumption the `19_000_000`
-//! was hiding in the timer driver.
+//! product's decision, and a `sleep_ms` that decided for us would be the class of assumption the `19_000_000` was
+//! hiding in the timer driver. It also does not guard entry against the rest of the system -- see the registers below.
+//!
+//! ## The registers it touches
+//!
+//! `EMU_CTRL.EM2DBGEN`, set by `keep_debugger`: with it clear the debug connection dies in EM2 and does not come back
+//! with the board running, which costs microamps to avoid and buys the ability to look. And `SCB_SCR.SLEEPDEEP` in the
+//! core's system control block, borrowed with `Peripherals::steal` for the same reason `pwm` does it for the DWT: the
+//! `SCB` is not in this chip's peripheral layer, and threading a `&mut SCB` through the call chain to set one bit does
+//! not make it safer. On this series the `EMU` has no EM2 lock -- what prevents entry is the state of the rest of the
+//! system, not a bit.
 
 use crate::pac;
 

@@ -1,22 +1,33 @@
-//! A record in RAM, written the same way by every instrument.
+//! record: a line of evidence in a fixed buffer, written the same way by every instrument.
 //!
-//! ## Why this is a module and not twenty copies
+//! ## What it is
 //!
-//! Most examples in this crate end by writing a line into a mailbox that a host reads back over the debugger, and every
-//! one of them used to carry its own formatter: the same twenty lines of `s`/`u`/`h`/`buf`, copied, with small
-//! differences — one truncated silently, one printed `u64` as `u32`, one had no hex at all. A record is evidence, and
-//! evidence formatted differently in each instrument is evidence nobody can compare across instruments.
+//! `Record<N>` -- a fixed buffer with `s`, `u`, `i`, `h`, `h32`, `bit`, `bytes`, `len`, `is_empty`, `truncated` and
+//! `clear`.
 //!
 //! ## What it guarantees
 //!
-//! - **It never panics and never writes out of bounds.** An over-long record is truncated, and the record says so: the
-//!   buffer is never left with a half-written number that reads as a different number.
-//! - **Numbers are exact or absent.** `u` prints every digit of a `u64`; `i` handles `i64::MIN` without overflow; `h`
-//!   prints two digits, zero-padded, because a byte compares better as `0a` than as `a`.
-//! - **No allocation, no formatting machinery.** Fixed buffer, `no_std`, and no `core::fmt` — the point is to be usable
-//!   in a panic path and to cost the same everywhere.
+//! - **It never panics and never writes out of bounds.** An over-long record is truncated, and the record says so, so a
+//!   reader is never shown a number that was cut in half and reads as a different number.
+//! - **Numbers are exact or absent.** `u` prints every digit of a `u64`; `i` handles `i64::MIN` by taking the magnitude
+//!   with `unsigned_abs` instead of `abs`; `h` prints two zero-padded digits, because a byte compares better as `0a`
+//!   than as `a`, and `h32` prints eight.
+//! - **No allocation, no formatting machinery.** Fixed buffer, `no_std`, no `core::fmt` -- usable in a panic path and
+//!   costing the same everywhere.
 //!
 //! The arithmetic is host-tested through `libraries/record-core`, which compiles this file by path.
+//!
+//! ## What it does not do
+//!
+//! It does not append a newline, terminate with a NUL, or interpret what it is given: a record is bytes, and the reader
+//! decides what they mean. It does not grow, and it does not recover space -- `clear` empties it and forgets the
+//! truncation. It is not a logger: there is one buffer per instrument, deliberately, so that a record is evidence
+//! formatted identically wherever it is written. Before this module existed every instrument carried its own copy of
+//! that formatter, with small differences: one truncated silently, one printed `u64` as `u32`, one had no hex at all.
+//!
+//! ## The registers it touches
+//!
+//! None. It is RAM only.
 
 /// A line of evidence in a fixed buffer.
 ///
