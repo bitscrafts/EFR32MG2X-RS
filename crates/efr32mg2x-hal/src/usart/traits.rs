@@ -1,6 +1,21 @@
-//! embedded-hal trait implementations for USART
+//! usart: the `embedded-hal-nb` serial contract for `Usart0`, so a protocol driver from the ecosystem can use the port.
 //!
-//! This module implements the embedded-hal v1.0 and embedded-hal-nb traits for USART peripherals.
+//! ## What this file is for
+//!
+//! A line-oriented or framed protocol driver is written against `embedded_hal_nb::serial::{Read, Write}`. These
+//! implementations let it take a `Usart0` directly, with the non-blocking `WouldBlock` convention the trait defines.
+//!
+//! ## Why the error type is what it is
+//!
+//! `Error`, the driver's own: a serial port can fail in framing, parity and overrun, and the trait needs to carry them. A
+//! frame the hardware calls broken is not data, and the trait cannot say "consumed but untrustworthy", so it is returned as
+//! an error -- the byte is gone either way, because refusing to read it would stall the receiver.
+//!
+//! ## What the implementation does not do
+//!
+//! `flush` returns `Ok` at once on a port that has sent nothing. `TXC` is clear after reset, and `flush` used to return
+//! `WouldBlock` for ever there, so `nb::block!` on a fresh port hung; the driver now remembers whether anything is pending
+//! and only then looks at the flag. `write` accepts one byte and never buffers, and `read` does not wait.
 
 use super::{Error, RxProblem, Usart0};
 

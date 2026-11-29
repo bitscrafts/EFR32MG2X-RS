@@ -1,23 +1,18 @@
-//! WDOG Trait Implementations
+//! wdog: the place where a watchdog contract will be implemented, and the reason nothing is here yet.
 //!
-//! Placeholder for future embedded-hal trait implementations.
+//! ## What this file is for
 //!
-//! # Future Traits
+//! This file is reserved for the `embedded-hal` implementations of `wdog`. It holds none today, and it is kept so that the
+//! day a standard contract exists, the implementation has an obvious home and a caller finds it where every other module
+//! keeps its own.
 //!
-//! - Watchdog traits (when standardized in embedded-hal)
-//! - embedded-hal-async watchdog traits (future)
+//! ## Why the error type is what it is
 //!
-//! # Current Status
+//! There is no error type here, because there is no implementation to give one to. `embedded-hal` 1.0 has no watchdog trait.
 //!
-//! No embedded-hal traits currently exist for watchdog timers in embedded-hal v1.0.
-//! This file is reserved for future trait implementations when they become available.
+//! ## What the implementation does not do
 //!
-//! # Potential Traits
-//!
-//! ```rust,ignore
-//! // Future embedded-hal watchdog trait (hypothetical)
-//! impl embedded_hal::watchdog::Watchdog for Wdog {
-//!     fn feed(&mut self) { self.feed() }
-//!     fn start(&mut self, period: Duration) -> Result<(), Self::Error> { ... }
-//! }
-//! ```
+//! It does not exist, and the module does not pretend otherwise: a caller that needs a watchdog contract uses the driver's own methods
+//! in the parent module, which are the supported way. The sketch of a future `feed` and `start` that used to sit here was hypothetical code in a comment and has gone; the driver's `feed` is the real one, and nothing implements it for the caller.
+
+

@@ -2,7 +2,7 @@
 //!
 //! ## What it is
 //!
-//! A master-mode I2C driver with 7-bit addressing in `Speed::Standard` and `Speed::Fast`: `write`, `read` and
+//! A master-mode I2C driver with 7-bit addressing in `Speed::Standard100kHz` and `Speed::Fast400kHz`: `write`, `read` and
 //! `write_read` are the three operations a sensor needs, and `Config` selects the speed. `last_state` reports where the
 //! state machine stopped, `waits` how many times a transfer polled, and `on_interrupt` is the handler the async path
 //! arms.

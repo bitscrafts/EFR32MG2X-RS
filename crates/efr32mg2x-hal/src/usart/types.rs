@@ -1,6 +1,20 @@
-//! USART type definitions and configuration structures
+//! usart: the frame settings and the five ways a serial port can fail, kept out of the driver file.
 //!
-//! This module defines the types used for configuring USART peripherals.
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `DataBits`, `Parity`, `StopBits`, `Config` and `Error`. They describe a frame and a failure and touch no register, so
+//! they are separate from the driver that does, and `eusart` can describe its own frames in the same words.
+//!
+//! ## What the types mean
+//!
+//! `Config::new` is 8 data bits, no parity, one stop bit at the baud rate given -- the combination nearly every device
+//! expects -- and the setters change one field at a time. `Error` is `Framing`, `Parity`, `Overrun`, `InvalidBaudrate`
+//! (the clock cannot produce that rate) and `Timeout` (the transmitter never made room or never finished).
+//!
+//! ## What a caller may assume
+//!
+//! The three receive failures map to the `embedded-hal-nb` kinds `FrameFormat`, `Parity` and `Overrun`; the other two are
+//! `Other`. `DataBits::Nine` programs a nine-bit frame; the byte-wide `read_byte` and `write_byte` carry eight of them.
 
 /// USART data bits configuration
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,4 +1,23 @@
-//! I2C Types and Configuration
+//! i2c: the configuration and the four ways a transfer can fail, kept out of the driver file.
+//!
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Config`, `Speed` and `Error`, plus the conversion from the transaction layer's error and the `embedded-hal` mapping of
+//! it. They are data and a mapping, with no hardware access, so they live apart from the driver that touches registers and
+//! can be read -- and tested on the host -- without the peripheral.
+//!
+//! ## What the types mean
+//!
+//! `Speed` is `Standard100kHz` or `Fast400kHz`, the two rates the driver can program. `Error` is `Nack` (the device did not
+//! acknowledge), `Bus` (arbitration lost or a bus timeout), `InvalidData` (an empty buffer) and `Timeout` (a handshake did
+//! not complete within the driver's poll budget). `Timeout` was added because every wait used to be `while condition {}`,
+//! and a device holding the bus hung the program in a loop that looked like work.
+//!
+//! ## What a caller may assume
+//!
+//! The four failures map to `embedded-hal` kinds one for one, except that `Timeout` and `InvalidData` are both
+//! `ErrorKind::Other`, since `embedded-hal` has no timeout kind for I2C; the driver's own `Display` says which it was. The
+//! mapping from the transaction layer is written once, here, not at each entry point.
 
 /// I2C configuration
 #[derive(Debug, Clone, Copy)]
