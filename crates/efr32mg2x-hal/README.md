@@ -12,6 +12,14 @@ High-level, type-safe Hardware Abstraction Layer for EFR32MG24 microcontrollers.
 > **Status**: 20 peripheral drivers in the tree. What is measured on the board, and what merely compiles, is listed
 > below rather than summarised in a phase number that has been stale since June 2026.
 
+**Runnable examples**: <https://github.com/bitscrafts/efr32mg2x-examples> — a clone, a build and a guarded flash, one
+crate per layer (PAC, HAL, radio, board, Expansion Base). The HAL's own `examples/` carry the instruments that measure a
+driver on the part; the examples repository carries the programs that use several layers at once. Neither is published
+to crates.io: an examples-only crate has no binary, so it installs only with `--example`, and its crate page would render
+nothing.
+
+**The book that explains this crate**: [`Rust-Embedded-Hardware-Support.pdf`](https://github.com/bitscrafts/EFR32MG2X-RS/blob/master/Rust-Embedded-Hardware-Support.pdf) — the reasoning behind the layers, the mistakes that shaped them, and the measurements they rest on. Sources in [`docs/06-book/`](https://github.com/bitscrafts/EFR32MG2X-RS/tree/master/docs/06-book), rebuilt on every push.
+
 ## Overview
 
 This crate provides high-level, safe abstractions over EFR32MG24 peripherals with embedded-hal v1.0 trait implementations.
