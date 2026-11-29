@@ -1,6 +1,16 @@
-//! DMA Type Definitions
+//! dma: the transfer size, the request sources and the failures of a DMA transfer.
 //!
-//! This module contains type definitions, enums, and traits used by the DMA HAL.
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `TransferSize`, `PeripheralRequest` and `DmaError`. The crossbar numbers live with the request they belong to, so a source is not described in one place and encoded in another.
+//!
+//! ## What the types mean
+//!
+//! `TransferSize` is `Byte`, `Halfword` or `Word`. `PeripheralRequest` names the sources the driver can wire -- `IadcSingle`, `IadcScan`, `Usart0Rx`, `Usart0Tx` -- and `to_xbar_config` gives the `(SOURCESEL, SIGSEL)` pair for `LDMAXBAR`. `DmaError` is `InvalidLength`, `Busy`, `Timeout`, `Unsupported` and `InvalidAddress`.
+//!
+//! ## What a caller may assume
+//!
+//! A length of 0, or one above 2047, or slices of different lengths, is `InvalidLength`; a channel that is already running is `Busy`. A request source outside the list is not expressible, so it cannot be mis-wired.
 
 /// DMA Transfer Size
 ///

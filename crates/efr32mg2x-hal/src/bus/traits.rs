@@ -1,5 +1,21 @@
-//! The traits this module declares, on their own page: the module-shape rule in `src/README.md` gives a declared
-//! public trait its own file, so that an implementor finds the contract without reading the driver.
+//! bus: `I2cBus`, the contract a sensor driver is written against, so the transport underneath can change.
+//!
+//! ## What this file is for
+//!
+//! `I2cBus` is a 7-bit-addressed I2C master: `probe`, `write`, `read` and `write_read` are required, and `write_reg`,
+//! `read_reg` and `read_regs` are provided in terms of them. A driver for a sensor takes an `impl I2cBus` and does not know
+//! whether the bytes leave through the bit-banger or the I2C block.
+//!
+//! ## Why the error type is what it is
+//!
+//! Every fallible method returns `BusError`, one type for every transport, so the code above it handles a failed transfer
+//! once. `probe` returns a `bool` because "nothing answered" is an expected result, not a fault.
+//!
+//! ## What the implementation does not do
+//!
+//! The trait fixes no timing and no retry. `write_read` is defined as a write, a repeated start and a read, and an
+//! implementation that issues a stop between them does not satisfy it. The provided register helpers add no locking, so two
+//! callers sharing a bus must be serialised by the caller.
 
 use super::BusError;
 

@@ -1,6 +1,16 @@
-// ! Type definitions for clock configuration
+//! clock: the frequency newtype and the oscillator settings, kept out of the driver file.
 //!
-//! This module contains basic types and configurations for the clock system.
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Hertz`, `HfxoConfig`, `LfxoConfig`, `ClockConfig` and `ClockError`. They are plain data, so they are shared with the code that only needs a frequency and not the clock tree.
+//!
+//! ## What the types mean
+//!
+//! `Hertz` wraps a `u32` so a frequency is never confused with a count. `ClockConfig` names an optional HFXO and an optional LFXO; `LfxoConfig::default()` is 32 768 Hz. `ClockError` is `HfxoTimeout`, `LfxoTimeout` and `InvalidFrequency`.
+//!
+//! ## What a caller may assume
+//!
+//! These types only describe a request: that an oscillator settles is reported by the driver as `HfxoTimeout` or `LfxoTimeout`, not guaranteed by the configuration.
 
 /// Clock frequencies in Hertz
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]

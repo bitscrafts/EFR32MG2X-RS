@@ -1,6 +1,16 @@
-//! EMU Configuration Types
+//! emu: the energy modes, their settings and what can go wrong entering them.
 //!
-//! This module defines types for configuring the Energy Management Unit (EMU).
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `EnergyMode`, `VoltageScale`, `Em2Config`, `Em4Config`, `IoRetentionMode` and `Error`. They are choices and not behaviour, so the driver that executes them does not carry them.
+//!
+//! ## What the types mean
+//!
+//! `EnergyMode` is EM0 to EM4. `VoltageScale` is `Vscale0` (0.9 V), `Vscale1` (1.0 V) or `Vscale2` (1.1 V, the default). `IoRetentionMode` is `Disable`, `Em4Exit` or `SwUnlatch`. `Error` is `VoltageScaleFailed`, `Locked` and `Timeout`.
+//!
+//! ## What a caller may assume
+//!
+//! `Em2Config::default()` leaves debug off and `Vscale2` on, and `Em4Config::default()` retains nothing: the defaults are the lowest-power safe ones, and a caller that needs the debug interface in EM2 must ask for it.
 
 /// Energy Mode Selection
 ///

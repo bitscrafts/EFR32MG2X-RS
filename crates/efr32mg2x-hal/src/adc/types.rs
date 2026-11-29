@@ -1,4 +1,16 @@
-//! ADC Configuration Types
+//! adc: the settings of a conversion, and what can start one.
+//!
+//! ## What is here and why it is not in `mod.rs`
+//!
+//! `Resolution`, `Reference`, `Channel`, `Config`, `Trigger` and `Error`. They hold no register access, so they sit apart from the driver and read without the converter.
+//!
+//! ## What the types mean
+//!
+//! `Reference` is the internal `Vbgr` bandgap or `Vdd`. `Trigger` is `Software`, where the CPU writes `CMD.SINGLESTART`, or `PrsPositiveEdge(channel)`, measured on the board: with `TRIGGER.SINGLETRIGSEL = PRSPOS` one positive edge on an asynchronous PRS channel converts once, and arming the queue alone converts nothing. `Error` is `Timeout`, `InvalidChannel` and `Triggered`.
+//!
+//! ## What a caller may assume
+//!
+//! `Config::default()` is 12 bits against `Vbgr`, and `Resolution` has the one value the driver programs. `Adc::read` always uses the software trigger; a read while the converter is armed by PRS returns `Error::Triggered`, because only a PRS edge starts a conversion there.
 
 /// ADC resolution
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,15 +1,9 @@
 crates/efr32mg2x-hal/src/adc/mod.rs
-crates/efr32mg2x-hal/src/adc/types.rs
 crates/efr32mg2x-hal/src/alias/mod.rs
 crates/efr32mg2x-hal/src/board/mod.rs
 crates/efr32mg2x-hal/src/bus/mod.rs
-crates/efr32mg2x-hal/src/bus/traits.rs
-crates/efr32mg2x-hal/src/clock/types.rs
 crates/efr32mg2x-hal/src/cores/mod.rs
-crates/efr32mg2x-hal/src/dma/traits.rs
-crates/efr32mg2x-hal/src/dma/types.rs
 crates/efr32mg2x-hal/src/emu/mod.rs
-crates/efr32mg2x-hal/src/emu/types.rs
 crates/efr32mg2x-hal/src/extint/mod.rs
 crates/efr32mg2x-hal/src/mvp/mod.rs
 crates/efr32mg2x-hal/src/pin/mod.rs
