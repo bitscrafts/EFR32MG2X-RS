@@ -789,6 +789,17 @@ done
 
 # The other direction, which rustdoc cannot check: a module that exists and is absent from the front page's list. It
 # renders no warning, because there is no broken link -- just a reader who never learns the module is there.
+# Every workspace crate has a README. Twenty-one of thirty-three did not on 2026-11-29 and the gate said
+# `OK 77 README files` throughout, because it checked the READMEs that exist and never asked whether a crate had one.
+if [ -f scripts/gen-library-readme.py ]; then
+  if python3 scripts/gen-library-readme.py --check >/tmp/gate-crate-readme.log 2>&1; then
+    pass "$(tail -1 /tmp/gate-crate-readme.log | sed 's/^PASS  //')"
+  else
+    fail "crates without a README"
+    grep -E '^  ' /tmp/gate-crate-readme.log | head -6
+  fi
+fi
+
 if [ -f scripts/check-crate-doc-modules.py ]; then
   if python3 scripts/check-crate-doc-modules.py >/tmp/gate-doc-modules.log 2>&1; then
     pass "$(tail -1 /tmp/gate-doc-modules.log | sed 's/^  PASS  //')"
