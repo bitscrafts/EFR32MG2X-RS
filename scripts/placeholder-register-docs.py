@@ -27,8 +27,8 @@ SVD = CRATE / "svd" / "EFR32MG24B220F1536IM48.svd"
 MARCA = "The vendor SVD gives no description"
 
 
-def familia(nome):
-    return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", nome))
+def familia(chapter_name):
+    return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", chapter_name))
 
 
 def do_svd():
@@ -49,10 +49,10 @@ def do_svd():
                 if fnome and lo is not None and w is not None:
                     hi = int(lo) + int(w) - 1
                     campos.append(f"{fnome}[{lo}]" if int(w) == 1 else f"{fnome}[{hi}:{lo}]")
-            texto = (f"{pnome} {rnome} (offset {off}, {size} bits). ")
-            texto += ("Fields: " + ", ".join(campos) + ". ") if campos else "No fields. "
-            texto += f"{MARCA}; see the EFR32xG24 Reference Manual, {familia(pnome)} chapter."
-            mapa[(pnome.lower(), rnome.lower())] = texto
+            blurb = (f"{pnome} {rnome} (offset {off}, {size} bits). ")
+            blurb += ("Fields: " + ", ".join(campos) + ". ") if campos else "No fields. "
+            blurb += f"{MARCA}; see the EFR32xG24 Reference Manual, {familia(pnome)} chapter."
+            mapa[(pnome.lower(), rnome.lower())] = blurb
     return mapa
 
 
@@ -65,12 +65,12 @@ def main():
             corpo = f.read_text()
             if "No Description" not in corpo:
                 continue
-            texto = svd.get((pasta.name, f.stem.rstrip("_").lower()))  # if_.rs -> the IF register
-            if not texto:
+            blurb = svd.get((pasta.name, f.stem.rstrip("_").lower()))  # if_.rs -> the IF register
+            if not blurb:
                 sem_svd += 1
                 continue
-            novo = corpo.replace('"No Description"', f'"{texto}"').replace(
-                '#[doc = "No Description\\n', f'#[doc = "{texto}\\n')
+            novo = corpo.replace('"No Description"', f'"{blurb}"').replace(
+                '#[doc = "No Description\\n', f'#[doc = "{blurb}\\n')
             if novo == corpo:
                 sem_svd += 1
                 continue
@@ -79,14 +79,14 @@ def main():
             mudados += 1
     # Peripheral files write "0x40 - No Description" in their accessors; the offset matches the SVD.
     por_offset = {}
-    for (pnome, rnome), texto in svd.items():
-        por_offset.setdefault(pnome, {})[(pnome, rnome)] = texto
+    for (pnome, rnome), blurb in svd.items():
+        por_offset.setdefault(pnome, {})[(pnome, rnome)] = blurb
     for f in sorted(SRC.glob("*.rs")):
         corpo = f.read_text()
         if "No Description" not in corpo:
             continue
         perif = f.stem.lower()
-        for (p2, r2), texto in list(svd.items()):
+        for (p2, r2), blurb in list(svd.items()):
             if p2 != perif:
                 continue
         novo = re.sub(r'(#[doc = "0x[0-9A-Fa-f]+ - )No Description"', lambda mo: mo.group(1) + "register without a vendor description; see the Reference Manual\"", corpo)
@@ -98,15 +98,15 @@ def main():
     # Last remainder: "<REG> (w) register accessor: No Description" in the peripheral files. Uniform text,
     # with the manual chapter, so that a later pass finds it by the same marker.
     def fam_de(f):
-        nome = f.stem if f.parent == SRC else f.parent.name
-        return familia(nome.upper())
+        chapter_name = f.stem if f.parent == SRC else f.parent.name
+        return familia(chapter_name.upper())
 
     for f in sorted(SRC.rglob("*.rs")):
         corpo = f.read_text()
         if "No Description" not in corpo:
             continue
-        texto = f"no vendor description; see the EFR32xG24 Reference Manual, {fam_de(f)} chapter"
-        novo = corpo.replace("No Description", texto)
+        blurb = f"no vendor description; see the EFR32xG24 Reference Manual, {fam_de(f)} chapter"
+        novo = corpo.replace("No Description", blurb)
         if novo != corpo:
             if not check:
                 f.write_text(novo)

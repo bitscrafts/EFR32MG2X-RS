@@ -25,12 +25,12 @@ SVD = CRATE / "svd" / "EFR32MG24B220F1536IM48.svd"
 RM = ROOT / "docs" / "vendor" / "efr32xg24-rm.pdf"
 
 OFFSET = re.compile(r"^0x[0-9A-Fa-f]{2,3}$")
-NOME = re.compile(r"^[A-Z][A-Z0-9_]{2,30}$")
+REG_NAME = re.compile(r"^[A-Z][A-Z0-9_]{2,30}$")
 TIPO = re.compile(r"^[RWH]{1,3}(\s+[A-Z][A-Z0-9_]{1,14})?$")  # R, W, RW, RH, WH -- the manual writes RH for read with handshake
 
 
-def familia(nome):
-    return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", nome))
+def familia(reg_name):
+    return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", reg_name))
 
 
 def do_svd():
@@ -61,23 +61,23 @@ def do_manual():
         if m and lvl <= 2:
             capitulos.append((pag, m.group(1)))
     capitulos.sort()
-    for indice, pagina in enumerate(doc, start=1):
+    for indice, page_obj in enumerate(doc, start=1):
         sigla = ""
         for pag, s in capitulos:
             if pag <= indice:
                 sigla = s
             else:
                 break
-        tokens = [l.strip() for l in pagina.get_text().splitlines() if l.strip()]
+        tokens = [l.strip() for l in page_obj.get_text().splitlines() if l.strip()]
         i = 0
         while i < len(tokens):
-            if OFFSET.match(tokens[i]) and i + 3 < len(tokens) and NOME.match(tokens[i + 1]):
-                nome = tokens[i + 1]
-                if "_" not in nome:
+            if OFFSET.match(tokens[i]) and i + 3 < len(tokens) and REG_NAME.match(tokens[i + 1]):
+                reg_name = tokens[i + 1]
+                if "_" not in reg_name:
                     if not sigla:
                         i += 1
                         continue
-                    nome = f"{sigla}_{nome}"
+                    reg_name = f"{sigla}_{reg_name}"
                 j = i + 2
                 # The type cell may carry the label along with it ("RWH INTFLAG"), and a type may have three letters.
                 if TIPO.match(tokens[j]):
@@ -88,7 +88,7 @@ def do_manual():
                     if j < len(tokens):
                         desc = tokens[j].strip()
                         if desc and not OFFSET.match(desc) and not desc.lower().startswith("reserved"):
-                            mapa.setdefault(nome, desc)
+                            mapa.setdefault(reg_name, desc)
                             i = j
             i += 1
     return mapa

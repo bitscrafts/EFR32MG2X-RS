@@ -29,7 +29,7 @@ RM = ROOT / "docs" / "vendor" / "efr32xg24-rm.pdf"
 # The PDF gives every table cell on its own line, so this works on the token stream, not on lines:
 # 0x010 / ACMP_CTRL / RW / [short label] / Control Register
 OFFSET = re.compile(r"^0x[0-9A-Fa-f]{2,3}$")
-NOME = re.compile(r"^[A-Z][A-Z0-9_]{2,30}$")
+REG_NAME = re.compile(r"^[A-Z][A-Z0-9_]{2,30}$")
 TIPO = re.compile(r"^(R|W|RW|R/W)$")
 
 
@@ -37,8 +37,8 @@ def registos_do_texto(tokens):
     """Yield (register name, description) from a page's token stream."""
     i = 0
     while i < len(tokens):
-        if OFFSET.match(tokens[i]) and i + 3 < len(tokens) and NOME.match(tokens[i + 1]):
-            nome = tokens[i + 1]
+        if OFFSET.match(tokens[i]) and i + 3 < len(tokens) and REG_NAME.match(tokens[i + 1]):
+            reg_name = tokens[i + 1]
             j = i + 2
             if j < len(tokens) and TIPO.match(tokens[j]):
                 j += 1
@@ -48,7 +48,7 @@ def registos_do_texto(tokens):
                 if j < len(tokens):
                     desc = tokens[j].strip()
                     if desc and not OFFSET.match(desc) and not desc.lower().startswith("reserved"):
-                        yield nome, desc
+                        yield reg_name, desc
                         i = j
         i += 1
 
@@ -70,18 +70,18 @@ def main():
     capitulos_lidos = 0
     for sigla, pag in capitulos(toc):
         # each chapter's register map is the section that starts with "<n>.x  <SIGLA> Register Map"
-        pagina = None
+        page_index = None
         for lvl, titulo, p in toc:
             if f"{sigla} Register Map" in titulo:
-                pagina = p
+                page_index = p
                 break
-        if not pagina:
+        if not page_index:
             continue
         capitulos_lidos += 1
-        texto = d[pagina - 1].get_text() + "\n" + (d[pagina].get_text() if pagina < d.page_count else "")
-        tokens = [l.strip() for l in texto.splitlines() if l.strip()]
-        for nome, desc in registos_do_texto(tokens):
-            mapa.setdefault(nome, desc)
+        page_text = d[page_index - 1].get_text() + "\n" + (d[page_index].get_text() if page_index < d.page_count else "")
+        tokens = [l.strip() for l in page_text.splitlines() if l.strip()]
+        for reg_name, desc in registos_do_texto(tokens):
+            mapa.setdefault(reg_name, desc)
     saida = {"registos": mapa}
     destino = None
     if "--saida" in sys.argv:

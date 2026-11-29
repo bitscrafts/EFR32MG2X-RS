@@ -46,42 +46,42 @@ for path, rel in readmes():
             print(f"{rel}: link does not resolve: {alvo}")
             problems += 1
     for m in TICK.finditer(text):
-        nome = m.group(1)
-        if not ("/" in nome or "." in nome):
+        ref = m.group(1)
+        if not ("/" in ref or "." in ref):
             continue
         # `0.7.7` is a version and `-Tlink.x` is a linker flag, not files
-        if re.fullmatch(r"\d+(\.\d+)+", nome) or nome.startswith("-"):
+        if re.fullmatch(r"\d+(\.\d+)+", ref) or ref.startswith("-"):
             continue
-        if not ("/" in nome or nome.endswith(EXTENSOES)):
+        if not ("/" in ref or ref.endswith(EXTENSOES)):
             continue
         # `OUT_DIR/bindings.rs` is where Cargo puts a generated file at build time -- not a path in the repo
-        if nome.split("/")[0] in ("OUT_DIR", "$OUT_DIR", "${OUT_DIR}"):
+        if ref.split("/")[0] in ("OUT_DIR", "$OUT_DIR", "${OUT_DIR}"):
             continue
-        if (ROOT / nome).exists() or (path.parent / nome).exists():
+        if (ROOT / ref).exists() or (path.parent / ref).exists():
             continue
         # a path that names a file of the crate it sits in, written from the crate root
         crate = path.parent
-        if (crate / nome).exists():
+        if (crate / ref).exists():
             continue
-        if nome.rsplit("/", 1)[-1] in BASENAMES:
+        if ref.rsplit("/", 1)[-1] in BASENAMES:
             continue
         # a doc may name a file to say it is gone -- that is the opposite of drift
         inicio = text.rfind("\n", 0, m.start())
         fim = text.find("\n", m.end())
-        linha = text[inicio + 1: fim if fim > 0 else len(text)].lower()
-        if any(k in linha for k in ("removed", "deleted", "no longer", "superseded", "gone")):
+        line_no = text[inicio + 1: fim if fim > 0 else len(text)].lower()
+        if any(k in line_no for k in ("removed", "deleted", "no longer", "superseded", "gone")):
             continue
-        print(f"{rel}: names a path that does not exist: {nome}")
+        print(f"{rel}: names a path that does not exist: {ref}")
         problems += 1
     # A {{placeholder}} the generator did not substitute is a broken README that passes every other check:
     # check-publishable compares README with the template and the two stay identical.
     for m in re.finditer(r"\{\{[a-z_]+\}\}", text):
-        linha = text[: m.start()].count("\n") + 1
-        print(f"{rel}:{linha}: unsubstituted placeholder {m.group(0)}")
+        line_no = text[: m.start()].count("\n") + 1
+        print(f"{rel}:{line_no}: unsubstituted placeholder {m.group(0)}")
         problems += 1
     for m in LOCAL.finditer(text):
-        linha = text[: m.start()].count("\n") + 1
-        print(f"{rel}:{linha}: points at a local machine: {m.group(1)}")
+        line_no = text[: m.start()].count("\n") + 1
+        print(f"{rel}:{line_no}: points at a local machine: {m.group(1)}")
         problems += 1
 
 total = sum(1 for _ in readmes())
