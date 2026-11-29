@@ -40,7 +40,7 @@ async def main() -> None:
                 value = await client.read_gatt_char(uuid)
                 print(f"  {name:6s}: {bytes(value).hex(' ')}")
             except Exception as e:  # noqa: BLE001
-                print(f"  {name:6s}: ERRO {e!r}")
+                print(f"  {name:6s}: ERROR {e!r}")
 
 
 if __name__ == "__main__":

@@ -137,7 +137,7 @@ impl Clocks {
         // Before this sequence, the constructor recorded the requested frequency and did not touch the clock: a caller
         // asking for 39 MHz got `hfclk() == 39` while the core ran at 19. The I2C divider, the delay's SysTick and the
         // sampling pace all hang off that number -- all of them wrong by a factor of
-        // dois, sem um unico erro de compilacao.
+        // two, without a single compilation error.
 
         // The order matters and is not negotiable: enable (`FORCEEN`), wait for the crystal to settle (`STATUS.RDY`),
         // and only then point `CLKSEL` at it. Selecting before `RDY` leaves the core running off a clock that does not

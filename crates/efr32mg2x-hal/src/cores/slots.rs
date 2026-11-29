@@ -168,11 +168,11 @@ impl Slots {
     ///
     /// The refusal carries the slot, so the caller's message can name what it asked for twice instead of "an error".
     pub fn claim(&mut self, slot: Slot) -> Result<(), Taken> {
-        let entrada = &mut self.taken[slot.index()];
-        if *entrada {
+        let taken = &mut self.taken[slot.index()];
+        if *taken {
             return Err(Taken(slot));
         }
-        *entrada = true;
+        *taken = true;
         Ok(())
     }
 

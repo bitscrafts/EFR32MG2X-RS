@@ -1,5 +1,12 @@
 # efr32mg2x-hal — HAL for the EFR32MG24 (XIAO MG24 Sense)
 
+[![build and test](https://github.com/bitscrafts/EFR32MG2X-RS/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/bitscrafts/EFR32MG2X-RS/actions/workflows/build-and-test.yml)
+[![documentation](https://github.com/bitscrafts/EFR32MG2X-RS/actions/workflows/docs.yml/badge.svg)](https://github.com/bitscrafts/EFR32MG2X-RS/actions/workflows/docs.yml)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+![MSRV](https://img.shields.io/badge/MSRV-1.95-blue.svg)
+![target](https://img.shields.io/badge/target-thumbv8m.main--none--eabihf-lightgrey.svg)
+![crates.io](https://img.shields.io/badge/crates.io-not%20published%20yet-lightgrey.svg)
+
 High-level, type-safe Hardware Abstraction Layer for EFR32MG24 microcontrollers.
 
 > **Status**: 20 peripheral drivers in the tree. What is measured on the board, and what merely compiles, is listed

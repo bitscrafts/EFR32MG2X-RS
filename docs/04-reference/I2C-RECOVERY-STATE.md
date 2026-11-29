@@ -93,7 +93,7 @@ bus held". Two temporary counters in the shared primitives (`I2C_PASSOS`, `I2C_U
 I2C_PASSOS = 13      I2C_ULTIMA = 4 (abort)
 1  WHO_AM_I 0x6A    start write write start write stop     6 passos   ok
 2  read 0x55        start write -> Nack, abort             3 passos   refusa
-3  WHO_AM_I 0x6A    start write write start               4 passos   PARA AQUI
+3  WHO_AM_I 0x6A    start write write start               4 steps   STOP HERE
 ```
 
 **The first reading of that was wrong**: thirteen steps looked like the repeated START, and a second instrument

@@ -2,7 +2,7 @@
 //!
 //! `defmt` is the right channel for a probe, and it is not readable on this bench: what is read back here is the
 //! mailbox, and defmt leaves through RTT. So the printable half is proved through `core::fmt::Display` -- the half a
-//! product's own logger calls, and the half that was missing for most of the error types.
+//! product's own logger calls, and the half that was missing for most of the errorr types.
 //!
 //! The instrument formats one refusal from each of four drivers into the mail record. None of them needs hardware: a
 //! refusal is a value, and a value formats on any board with no sensor, no bus and no crystal.
@@ -46,13 +46,13 @@ fn main() -> ! {
     let mut printed = 0u32;
     {
         let mut sink = Sink(&mut printed_text);
-        for erro in [
+        for error in [
             &(&i2c as &dyn core::fmt::Display),
             &(&spi as &dyn core::fmt::Display),
             &(&adc as &dyn core::fmt::Display),
             &(&timer as &dyn core::fmt::Display),
         ] {
-            if write!(sink, "{};", erro).is_ok() {
+            if write!(sink, "{};", error).is_ok() {
                 printed += 1;
             }
         }
@@ -69,7 +69,7 @@ fn main() -> ! {
     let ok = printed == 4 && control_empty && printed_text.len() > 20;
 
     let mut out = Record::<200>::new();
-    out.s(b"errors: ok=")
+    out.s(b"errorrs: ok=")
         .bit(ok)
         .s(b" printed=")
         .u(printed)

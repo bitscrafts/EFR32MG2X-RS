@@ -22,7 +22,7 @@ fn main() {
         let declaracao = Declared { key_type, bits };
         let veredicto = match shape_agrees(bytes, declaracao) {
             Ok(()) => "aceite",
-            Err(erro) => match erro {
+            Err(error) => match error {
                 efr32mg2x_psa_shape_core::ShapeError::WrongType => "RECUSADO (tipo)",
                 efr32mg2x_psa_shape_core::ShapeError::WrongSize => "RECUSADO (tamanho)",
             },

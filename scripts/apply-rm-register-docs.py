@@ -29,7 +29,7 @@ REG_NAME = re.compile(r"^[A-Z][A-Z0-9_]{2,30}$")
 TIPO = re.compile(r"^[RWH]{1,3}(\s+[A-Z][A-Z0-9_]{1,14})?$")  # R, W, RW, RH, WH -- the manual writes RH for read with handshake
 
 
-def familia(reg_name):
+def family(reg_name):
     return re.sub(r"\d+$", "", re.sub(r"_(S|NS)$", "", reg_name))
 
 
@@ -103,38 +103,38 @@ def main():
     if verbose:
         print(f"svd: {len(svd)} registers | manual: {len(manual)} described registers")
 
-    substituidos = sem_fonte = 0
-    por_descricao = {}
-    for pasta in sorted(p for p in SRC.iterdir() if p.is_dir()):
-        perif = pasta.name
-        for f in sorted(pasta.glob("*.rs")):
-            corpo = f.read_text()
-            if "No Description" not in corpo:
+    replaced = no_source = 0
+    by_description = {}
+    for directory in sorted(p for p in SRC.iterdir() if p.is_dir()):
+        peripheral = directory.name
+        for f in sorted(directory.glob("*.rs")):
+            body = f.read_text()
+            if "No Description" not in body:
                 continue
-            reg = svd.get((perif, f.stem))
+            reg = svd.get((peripheral, f.stem))
             if not reg:
-                sem_fonte += 1
+                no_source += 1
                 continue
-            desc = manual.get(f"{familia(perif.upper())}_{reg}")
+            desc = manual.get(f"{family(peripheral.upper())}_{reg}")
             if not desc:
-                sem_fonte += 1
+                no_source += 1
                 continue
-            novo = corpo.replace('#[doc = "No Description\\n', f'#[doc = "{desc}\\n', 1)
-            if novo == corpo:
-                sem_fonte += 1
+            new_body = body.replace('#[doc = "No Description\\n', f'#[doc = "{desc}\\n', 1)
+            if new_body == body:
+                no_source += 1
                 continue
             if not check:
-                f.write_text(novo)
-            substituidos += 1
-            por_descricao[desc] = por_descricao.get(desc, 0) + 1
+                f.write_text(new_body)
+            replaced += 1
+            by_description[desc] = by_description.get(desc, 0) + 1
 
-    if check and substituidos:
-        print(f"FAIL {substituidos} register(s) still say 'No Description' (run scripts/apply-rm-register-docs.py)")
+    if check and replaced:
+        print(f"FAIL {replaced} register(s) still say 'No Description' (run scripts/apply-rm-register-docs.py)")
         sys.exit(1)
     acao = "would replace" if check else "replaced"
-    print(f"{acao}: {substituidos} register descriptions | without a source: {sem_fonte}")
+    print(f"{acao}: {replaced} register descriptions | without a source: {no_source}")
     if verbose:
-        for d, n in sorted(por_descricao.items(), key=lambda kv: -kv[1])[:12]:
+        for d, n in sorted(by_description.items(), key=lambda kv: -kv[1])[:12]:
             print(f"   {n:4} x {d}")
 
 

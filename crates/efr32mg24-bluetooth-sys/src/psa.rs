@@ -157,11 +157,11 @@ pub fn destroy_count() -> u32 {
     DESTROYED.load(Ordering::Relaxed)
 }
 
-/// Calls to `psa_destroy_key` that returned an error (`dfail=`). After the status-code fix this must stay 0 in normal
-/// operation; the stack treats anything but 0 or -136 as a system error.
+/// Calls to `psa_destroy_key` that returned an errorr (`dfail=`). After the status-code fix this must stay 0 in normal
+/// operation; the stack treats anything but 0 or -136 as a system errorr.
 static DESTROY_FAILED: AtomicU32 = AtomicU32::new(0);
 
-/// `psa_destroy_key` calls that returned an error.
+/// `psa_destroy_key` calls that returned an errorr.
 pub fn destroy_failures() -> u32 {
     DESTROY_FAILED.load(Ordering::Relaxed)
 }
@@ -378,7 +378,7 @@ fn persist_slot(slot: &Slot) {
 
 /// Remove one slot from flash.
 fn forget_slot(id: u32) {
-    // SAFETY: deleting a key that is not there is not an error in NVM3.
+    // SAFETY: deleting a key that is not there is not an errorr in NVM3.
     unsafe {
         nvm3_deleteObject(nvm3_defaultHandle, persist_key_for(id));
     }
@@ -607,8 +607,8 @@ pub(crate) use psa_shape_core::{shape_agrees, Declared};
 use psa_shape_core::ShapeError;
 
 /// Map the pure verdict onto the codes the PSA API expects.
-fn shape_code(erro: ShapeError) -> i32 {
-    match erro {
+fn shape_code(error: ShapeError) -> i32 {
+    match error {
         ShapeError::WrongType => PSA_ERROR_INVALID_ARGUMENT,
         ShapeError::WrongSize => PSA_ERROR_NOT_SUPPORTED,
     }
@@ -834,8 +834,8 @@ unsafe fn psa_import_key_inner(
     // What the caller says it is importing has to agree with what would be stored. Lenient about zero: a caller
     // that declares nothing keeps the old behaviour, and only a contradicting declaration is refused.
     let declared = declared_shape(attributes);
-    if let Err(erro) = shape_agrees(data_length, declared) {
-        let code = shape_code(erro);
+    if let Err(error) = shape_agrees(data_length, declared) {
+        let code = shape_code(error);
         unsafe {
             *core::ptr::addr_of_mut!(SHAPE_REFUSED) =
                 ((u32::from(declared.key_type) & 0xFFFF) << 16) | (declared.bits & 0xFFFF);
@@ -950,7 +950,7 @@ pub unsafe extern "C" fn psa_destroy_key(key: u32) -> i32 {
         }
     }
     // An unknown id is PSA_ERROR_INVALID_HANDLE (-136), not PSA_ERROR_DOES_NOT_EXIST (-140): `sli_bt_bonding_delete`
-    // accepts only 0 or -136 (`sli_bt_bonding_delete+0x10`, review grade D), and anything else raises a system error.
+    // accepts only 0 or -136 (`sli_bt_bonding_delete+0x10`, review grade D), and anything else raises a system errorr.
     DESTROY_FAILED.fetch_add(1, Ordering::Relaxed);
     PSA_ERROR_INVALID_HANDLE
 }
@@ -1132,7 +1132,7 @@ pub fn stats() -> (usize, u32, u32) {
 // tests; four need P-256 and the attribute structure, and are the next increment.
 //
 // Anything this does not support is **recorded**, not silently answered: a security exchange that fails because an
-// algorithm returned a generic error is the hardest kind of bug to find on a board with no debugger.
+// algorithm returned a generic errorr is the hardest kind of bug to find on a board with no debugger.
 // ---------------------------------------------------------------------------------------------------------------
 
 /// `PSA_ALG_CMAC`
